@@ -34,6 +34,10 @@ Finish each milestone's "done when" checks before starting the next. Prompt numb
 
 Offerwall (prompt 3c), direct sponsored videos and referrals stay off for the pilot. Live Arena, Family Room, country leaderboards, squads, seasons and kids mode come after the pilot, once there are a few thousand daily players. These are switched on afterwards if the vendor answers allow.
 
+### M7 part 2
+
+- Real game sounds: our own short tones for correct, wrong, round end and button taps, played through the media volume, respecting the Sound setting and calm mode. Must work even when Android touch sounds are off. Propose the package or approach and wait for my OK.
+
 ## Before you start
 
 Set these up yourself; Claude Code can write the code but cannot open accounts. Items marked "before M4" or "before M5" can wait until then.
