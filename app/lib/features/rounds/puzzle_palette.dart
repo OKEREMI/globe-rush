@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-/// Proposed puzzle colours. Index 0-5 matches the generator's `color`.
+/// Puzzle colours from tokens.json. Index 0-5 matches the generator's `color`.
 /// Colour is never needed to solve a puzzle: it only repeats another feature.
 abstract final class PuzzlePalette {
   /// On play-navy tiles.

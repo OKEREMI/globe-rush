@@ -68,6 +68,14 @@ Work in small loops: one milestone, one session or a few, reviewed before moving
 
 Tip: start a fresh session for each milestone so earlier conversation doesn't crowd out the specs.
 
+## Device test record
+
+| Milestone | Date | Device | Build | Result |
+| --- | --- | --- | --- | --- |
+| M2 | 2026-11-09 | Android phone styled like an iPhone. RAM reported 12 GB, likely inaccurate; it also reports a fake Android version | Profile APK through a temporary tunnel | Passed: rounds smooth, wrong-answer pause works, XP shows on Result, offline round saved and synced after reopening, Rotate & Fit turning felt fine |
+
+This phone does not prove the 2 GB target; the real 2 GB test is on the checklist below.
+
 ## Pilot launch checklist
 
 All boxes ticked before the first real payout.

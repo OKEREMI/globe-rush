@@ -19,7 +19,7 @@ Two hero colours carry the brand:
 - `brand-blue` is for action and progress: primary buttons, XP, links and the Daily Puzzle card. White text on it.
 - `reward-orange` is for Reward Points and prizes: the Quick Round button, the wallet balance card, points chips. Always `ink` text on it, never white.
 
-`play-navy` is the stage for gameplay and the round-result header. Puzzle pieces use `puzzle-yellow`, `puzzle-mint`, `puzzle-pink`, `puzzle-white` and `star-gold`, which only appear on play-navy or inside puzzle tiles.
+`play-navy` is the stage for gameplay and the round-result header. Puzzle pieces use six colours: `puzzle-yellow`, `puzzle-mint`, `puzzle-pink`, `puzzle-white`, `puzzle-sky` and `puzzle-lilac` on play-navy, and their `-on-white` versions on white answer tiles. `star-gold` is for stars and combos. These only appear on play-navy or inside puzzle tiles. Every puzzle must be solvable without colour: colour only repeats another feature, and no two options differ in colour alone.
 
 Screens sit on `surface` with `surface-card` cards. Text is `ink`, secondary text `ink-muted`, dividers `line`. Soft fills `tint-blue` and `tint-orange` back icon tiles and chips. `success` marks paid, verified and correct states, always with a check icon.
 
