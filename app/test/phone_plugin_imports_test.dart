@@ -5,7 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// Packages that are safe to import anywhere because they work on Linux too.
 /// Add a package here only after confirming it has a Linux implementation or
 /// is pure Dart.
-const safeEverywhere = {'app', 'flutter'};
+const safeEverywhere = {
+  'app',
+  'flutter',
+  'flutter_localizations',
+  'http',
+  'intl',
+  'shared_preferences',
+};
 
 const androidOnlyFolder = 'lib/core/platform/android/';
 

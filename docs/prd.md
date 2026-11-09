@@ -4,7 +4,7 @@
 
 Globe Rush v1 is a language-free mobile puzzle game that launches in Nigeria. Players earn small cash rewards from play, sponsor-funded skill prizes and optional offers; ad-network videos give in-game boosts and cosmetics only. The first release ships the Daily Global Puzzle, Quick Rounds, rewarded videos and withdrawals.
 
-**Problem.** Casual mobile games earn ad revenue from players' attention but give nothing back. In markets like Nigeria, even small, reliable payouts by airtime or mobile money matter. Most "earn money" apps are low quality, unclear about payouts, or close to gambling.
+**Problem.** Casual mobile games earn ad revenue from players' attention but give nothing back. In markets like Nigeria, even small, reliable payouts by bank transfer or airtime matter. Most "earn money" apps are low quality, unclear about payouts, or close to gambling.
 
 **Vision.** One game gives a grandmother in Lagos, a student in Manila and a dad in São Paulo the same fun in under a minute, with no language barrier. Three modes share one loop: Quick Rounds, the Daily Global Puzzle and the Live Arena. All play is skill based, difficulty adapts so every age feels clever, and payouts are honest about what each country's ads actually earn.
 
@@ -62,7 +62,7 @@ v1 is for adult smartphone users in Nigeria who play casual games and value smal
 
 | Persona | Who | Needs | What Globe Rush gives them |
 | --- | --- | --- | --- |
-| Daily commuter | 18–35, urban, plays in short gaps | Fast fun, a small extra income | 60-second rounds, airtime or mobile money payouts |
+| Daily commuter | 18–35, urban, plays in short gaps | Fast fun, a small extra income | 60-second rounds, bank transfer or airtime payouts |
 | Grandparent | 55+, less literate or not English-first | Simple, no reading, comfort | Icon-based puzzles, large text, calm mode; Family Room later |
 | Student | 16–24, budget-conscious, social | Status with friends, data airtime | Daily Puzzle share grid, XP rankings, airtime rewards (18+) |
 | Competitive player | Any age, plays to win | Fair skill contests, leaderboards | Adaptive difficulty; Live Arena and country leaderboards later |
@@ -78,7 +78,7 @@ v1 ships in Nigeria only. Everything else waits until the pilot proves retention
 | Quick Rounds: pattern, number logic, spatial (offline) | Yes | — | — |
 | Daily Global Puzzle + share grid | Yes | — | — |
 | Rewarded video ads (boosts and cosmetics) | Yes | — | — |
-| Reward Points + withdrawals (bank, airtime, mobile money) | Yes | — | — |
+| Reward Points + withdrawals (bank, airtime) | Yes | — | — |
 | XP, streaks, challenges, basic profile | Yes | — | — |
 | Sponsor prize pools | Yes (1 sponsor) | — | — |
 | Interstitial and banner ads | Yes, capped | — | — |
@@ -137,7 +137,7 @@ Every game mode is skill based, needs no reading, and adjusts difficulty to the 
 ### Wallet and withdrawals (P0)
 
 - The wallet shows Reward Points, their local-currency value, and pending vs available balance.
-- Withdrawals go to bank transfer, airtime or mobile money above a minimum payout.
+- Withdrawals go to bank transfer or airtime above a minimum payout. In Nigeria, OPay and PalmPay count as banks; mobile money is for later countries.
 - Each withdrawal passes a review window and fraud checks before it is sent.
 - The app explains plainly that reward rates depend on each country's real revenue.
 - **Acceptance:** a verified adult in Nigeria completes a withdrawal end to end; every payout has an audit record.
@@ -231,7 +231,7 @@ Revenue comes from six streams. Ad-network videos never turn into player cash; s
 
 - Real rewarded and interstitial CPMs in Nigeria from two or three ad networks (draft figure: $2 CPM).
 - Fill rate for ads and for the offerwall in Nigeria.
-- Withdrawal costs per payout rail (bank, airtime, mobile money).
+- Withdrawal costs per payout rail (bank, airtime).
 - Expected fraud loss after controls.
 - Working capital: networks pay 30–60 days after views, but players withdraw sooner. Budget for at least 60 days of payouts up front.
 
@@ -322,7 +322,7 @@ The biggest risk is that players cash out once and leave: the game must be fun w
 - [ ] Minimum payout and daily cap values for Nigeria
 - [ ] Offerwall partner and Nigeria rates (E3)
 - [ ] First sponsor and prize pool budget
-- [ ] Which payout provider(s) handle bank, airtime and mobile money (proposed: Flutterwave)
+- [ ] Which payout provider(s) handle bank and airtime (proposed: Flutterwave)
 - [ ] Tax and reporting rules for player payouts
 
 **Dependencies:** an ad network, a payout provider for Nigeria, a fraud and device-check SDK, a first sponsor, and a Nigerian lawyer.

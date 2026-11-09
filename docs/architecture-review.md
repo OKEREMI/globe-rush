@@ -23,7 +23,7 @@ Fix these before the milestone shown, because they are expensive to change later
 
 ### State at the time of this review
 
-M0 is **not finished or merged**, whatever later notes may say. Check `git log origin/main` for the current state.
+This table is a snapshot from the time of the review. M0 was later finished and merged to `main` at `3155a0d`, with CI green.
 
 | Check | Status |
 | --- | --- |
@@ -240,3 +240,21 @@ Keep the `CLAUDE.md` layout. Proposed additions are marked `+`.
 2. Decide A1 and A2 (they shape Prompt 2), A6 (it blocks M1) and C1.
 3. Bring A3, C4 and C5 to the lawyer along with the existing list.
 4. Update `technical-spec.md`, `puzzle-spec.md` and `build-plan.md` once decisions are made.
+
+## Decisions and follow-up (2026-11-09)
+
+The owner accepted A1, A2, A3, A4, A5 and A7, and decided A6 (Cloudflare Quick Tunnel for development), C1 (one branch per milestone), C3, C4, C5, C9, C12, C15 and C16. These are now in `CLAUDE.md`, `technical-spec.md`, `puzzle-spec.md` and `decisions.md`.
+
+Everything below is still open. Raise each with the owner at its milestone; don't decide it alone.
+
+| Milestone | Items |
+| --- | --- |
+| Start of M1 | Propose updating `gh` from GitHub's official package; show the `cloudflared` install command |
+| M1 (done) | B1, C2, C20, C21 (migration tool: `node-pg-migrate`), M-1, M-4, remote-config gaps |
+| M2 | B3 and B4 (remaining round fields, seed table), B5, B9, B10, B11, B12, B13, C19, M-8; when old generator versions expire (A5) |
+| M3 | B2, B14, C13, leaderboard source; what happens on a crash mid-attempt (A4) |
+| M4 | B6, C7, C23, `callback_log`, C21 (worker tool) |
+| M5 | B7, B8, C8, C17 (offerwall credits over the cap; ask the owner), C18, C24, `staff_users`, `ad_revenue_daily`; what happens to a remaining balance or open withdrawal on account deletion (C12) |
+| M7 | C11, C14, C22 |
+| Before the pilot | C6, C10, M-2, M-5, M-6 |
+

@@ -1,0 +1,177 @@
+import type pg from 'pg';
+import { withTransaction } from '../../db/postgres.js';
+import { getLiveConfig } from '../config/config.service.js';
+import { AuthError } from './auth.errors.js';
+import { ADULT_AGE, ageReachedOn, hasReachedAge, isValidBirthDate } from './age.js';
+import { encryptPhone, keyedHash } from './phone.js';
+import { createSession, readUserSummary, type Tokens, type UserSummary } from './session.service.js';
+
+export interface AuthSecrets {
+  jwtSecret: Uint8Array;
+  phoneEncryptionKey: Buffer;
+  phoneHashKey: Buffer;
+}
+
+const COUNTRY_FOR_PLUS_234 = 'NG';
+
+interface UserRow {
+  id: string;
+  status: string;
+  country: string;
+}
+
+async function findOrCreateUser(
+  client: pg.PoolClient,
+  secrets: AuthSecrets,
+  phone: string,
+): Promise<UserRow> {
+  const phoneHash = keyedHash(secrets.phoneHashKey, 'phone', phone);
+  await client.query(
+    `INSERT INTO users (phone_encrypted, phone_hash, country) VALUES ($1, $2, $3)
+     ON CONFLICT (phone_hash) DO NOTHING`,
+    [encryptPhone(secrets.phoneEncryptionKey, phone), phoneHash, COUNTRY_FOR_PLUS_234],
+  );
+  const result = await client.query<UserRow>(
+    'SELECT id, status, country FROM users WHERE phone_hash = $1 FOR UPDATE',
+    [phoneHash],
+  );
+  return result.rows[0]!;
+}
+
+async function addRiskFlag(
+  client: pg.PoolClient,
+  userId: string,
+  signal: string,
+  details: object,
+): Promise<void> {
+  await client.query(
+    'INSERT INTO risk_flags (user_id, signal, details) VALUES ($1, $2, $3)',
+    [userId, signal, details],
+  );
+}
+
+/** C9: a number returning on a new device may have been reassigned. */
+async function freezeWalletIfRecycled(client: pg.PoolClient, user: UserRow): Promise<void> {
+  const live = await getLiveConfig(client, user.country);
+  if (!live) {
+    throw new Error(`No config for country ${user.country}`);
+  }
+  const result = await client.query<{ inactive: boolean }>(
+    `SELECT COALESCE(MAX(last_seen) <= now() - make_interval(days => $2), false) AS inactive
+     FROM devices WHERE user_id = $1`,
+    [user.id, live.config.phone_reverify_inactive_days],
+  );
+  if (!result.rows[0]!.inactive) {
+    return;
+  }
+  await client.query('UPDATE users SET wallet_frozen_at = now() WHERE id = $1', [user.id]);
+  await addRiskFlag(client, user.id, 'phone_reverified_after_inactivity', {});
+  await client.query(
+    `INSERT INTO audit_log (actor, action, entity, entity_id)
+     VALUES ('system', 'wallet.freeze', 'user', $1)`,
+    [user.id],
+  );
+}
+
+/** One account per device: extra accounts are allowed but flagged for review. */
+async function flagIfDeviceShared(
+  client: pg.PoolClient,
+  userId: string,
+  deviceHash: string,
+): Promise<void> {
+  const result = await client.query(
+    `SELECT 1 FROM devices d JOIN users u ON u.id = d.user_id
+     WHERE d.device_hash = $1 AND d.user_id <> $2 AND u.status <> 'deleted' LIMIT 1`,
+    [deviceHash, userId],
+  );
+  if (result.rowCount !== 0) {
+    await addRiskFlag(client, userId, 'multiple_accounts_on_device', {});
+  }
+}
+
+async function recordDevice(
+  client: pg.PoolClient,
+  user: UserRow,
+  deviceHash: string,
+): Promise<string> {
+  const known = await client.query<{ id: string }>(
+    'UPDATE devices SET last_seen = now() WHERE user_id = $1 AND device_hash = $2 RETURNING id',
+    [user.id, deviceHash],
+  );
+  if (known.rows[0]) {
+    return known.rows[0].id;
+  }
+  await freezeWalletIfRecycled(client, user);
+  await flagIfDeviceShared(client, user.id, deviceHash);
+  const created = await client.query<{ id: string }>(
+    'INSERT INTO devices (user_id, device_hash) VALUES ($1, $2) RETURNING id',
+    [user.id, deviceHash],
+  );
+  return created.rows[0]!.id;
+}
+
+export function signIn(
+  pool: pg.Pool,
+  secrets: AuthSecrets,
+  input: { phone: string; deviceId: string },
+): Promise<Tokens & { user: UserSummary }> {
+  const deviceHash = keyedHash(secrets.phoneHashKey, 'device', input.deviceId);
+  return withTransaction(pool, async (client) => {
+    const user = await findOrCreateUser(client, secrets, input.phone);
+    if (user.status === 'banned') {
+      throw new AuthError('banned', 403);
+    }
+    const deviceId = await recordDevice(client, user, deviceHash);
+    const tokens = await createSession(client, secrets.jwtSecret, user.id, deviceId);
+    return { ...tokens, user: await readUserSummary(client, user.id) };
+  });
+}
+
+/** Birth month and year can be set once. Below the minimum age, nothing is stored. */
+export function setAge(
+  pool: pg.Pool,
+  input: { userId: string; birthYear: number; birthMonth: number; today?: Date },
+): Promise<UserSummary> {
+  const today = input.today ?? new Date();
+  if (!isValidBirthDate(input.birthYear, input.birthMonth, today)) {
+    throw new AuthError('invalid_birth_date', 400);
+  }
+  return withTransaction(pool, async (client) => {
+    const user = await client.query<{ country: string; birth_year: number | null }>(
+      'SELECT country, birth_year FROM users WHERE id = $1 FOR UPDATE',
+      [input.userId],
+    );
+    const row = user.rows[0]!;
+    if (row.birth_year !== null) {
+      throw new AuthError('age_already_set', 409);
+    }
+    const minAge = (await getLiveConfig(client, row.country))?.config.min_age ?? null;
+    if (minAge !== null && !hasReachedAge(input.birthYear, input.birthMonth, minAge, today)) {
+      throw new AuthError('below_min_age', 403);
+    }
+    await client.query(
+      'UPDATE users SET birth_year = $2, birth_month = $3, adult_from = $4 WHERE id = $1',
+      [
+        input.userId,
+        input.birthYear,
+        input.birthMonth,
+        ageReachedOn(input.birthYear, input.birthMonth, ADULT_AGE),
+      ],
+    );
+    return readUserSummary(client, input.userId);
+  });
+}
+
+export async function recordConsents(
+  pool: pg.Pool,
+  userId: string,
+  consents: { document: string; version: string }[],
+): Promise<void> {
+  for (const consent of consents) {
+    await pool.query(
+      `INSERT INTO user_consents (user_id, document, version) VALUES ($1, $2, $3)
+       ON CONFLICT DO NOTHING`,
+      [userId, consent.document, consent.version],
+    );
+  }
+}

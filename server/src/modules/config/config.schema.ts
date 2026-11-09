@@ -1,0 +1,117 @@
+type NullableNumber = number | null;
+
+export interface CountryConfig {
+  currency: string;
+  timezone: string;
+  min_age: NullableNumber;
+  phone_reverify_inactive_days: number;
+  rp_to_minor_unit_rate: { rp: number; minor_units: number } | null;
+  min_payout: { bank: NullableNumber; airtime: NullableNumber };
+  daily_rp_cap: number;
+  daily_rewarded_views: number;
+  boost_types: string[];
+  boost_plus_seconds: number;
+  review_window_hours: number;
+  first_withdrawal_hold_hours: number;
+  offerwall_share: NullableNumber;
+  payout_providers: { bank: string; airtime: string };
+  identity_check_min_kobo: NullableNumber;
+  risk_thresholds: Record<string, number>;
+  fair_play: { min_reaction_ms: number; round_tolerance_ms: number };
+  ad_free_pass_price: NullableNumber;
+  payout_guardrail_pct: number;
+  calm_mode_interstitial_cap: NullableNumber;
+  interstitial_cap: NullableNumber;
+  banner_cap: NullableNumber;
+  preload_ads_on_wifi_only: boolean;
+  offline_seed_limit: number;
+  rewards: {
+    xp_per_round: NullableNumber;
+    rp_per_round: NullableNumber;
+    streak_xp: NullableNumber;
+    streak_rp: NullableNumber;
+    challenge_xp: NullableNumber;
+    challenge_rp: NullableNumber;
+    referral_bonus_rp: NullableNumber;
+    level_curve: number[] | null;
+  };
+  flags: {
+    offerwall: boolean;
+    referrals: boolean;
+    ad_free_pass: boolean;
+    sponsored_videos: boolean;
+    live_arena: boolean;
+    squads: boolean;
+    kids_mode: boolean;
+  };
+}
+
+const count = { type: 'integer', minimum: 0 } as const;
+const nullableCount = { type: ['integer', 'null'], minimum: 0 } as const;
+const percent = { type: 'integer', minimum: 0, maximum: 100 } as const;
+const nullablePercent = { type: ['integer', 'null'], minimum: 0, maximum: 100 } as const;
+const flag = { type: 'boolean' } as const;
+const name = { type: 'string', minLength: 1 } as const;
+
+function strictObject(properties: Record<string, object>) {
+  return {
+    type: 'object',
+    additionalProperties: false,
+    required: Object.keys(properties),
+    properties,
+  } as const;
+}
+
+export const countryConfigSchema = strictObject({
+  currency: { type: 'string', pattern: '^[A-Z]{3}$' },
+  timezone: name,
+  min_age: { type: ['integer', 'null'], minimum: 1, maximum: 18 },
+  phone_reverify_inactive_days: { type: 'integer', minimum: 1 },
+  rp_to_minor_unit_rate: {
+    type: ['object', 'null'],
+    additionalProperties: false,
+    required: ['rp', 'minor_units'],
+    properties: {
+      rp: { type: 'integer', minimum: 1 },
+      minor_units: { type: 'integer', minimum: 1 },
+    },
+  },
+  min_payout: strictObject({ bank: nullableCount, airtime: nullableCount }),
+  daily_rp_cap: count,
+  daily_rewarded_views: count,
+  boost_types: { type: 'array', items: name },
+  boost_plus_seconds: count,
+  review_window_hours: count,
+  first_withdrawal_hold_hours: count,
+  offerwall_share: nullablePercent,
+  payout_providers: strictObject({ bank: name, airtime: name }),
+  identity_check_min_kobo: nullableCount,
+  risk_thresholds: { type: 'object', additionalProperties: { type: 'number' } },
+  fair_play: strictObject({ min_reaction_ms: count, round_tolerance_ms: count }),
+  ad_free_pass_price: nullableCount,
+  payout_guardrail_pct: percent,
+  calm_mode_interstitial_cap: nullableCount,
+  interstitial_cap: nullableCount,
+  banner_cap: nullableCount,
+  preload_ads_on_wifi_only: flag,
+  offline_seed_limit: count,
+  rewards: strictObject({
+    xp_per_round: nullableCount,
+    rp_per_round: nullableCount,
+    streak_xp: nullableCount,
+    streak_rp: nullableCount,
+    challenge_xp: nullableCount,
+    challenge_rp: nullableCount,
+    referral_bonus_rp: nullableCount,
+    level_curve: { type: ['array', 'null'], items: count },
+  }),
+  flags: strictObject({
+    offerwall: flag,
+    referrals: flag,
+    ad_free_pass: flag,
+    sponsored_videos: flag,
+    live_arena: flag,
+    squads: flag,
+    kids_mode: flag,
+  }),
+});

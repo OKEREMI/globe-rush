@@ -9,10 +9,10 @@ Ad-network videos never pay cash. Reward Points come from play, prizes, the Aren
 | # | Decision | Recommendation | Why | Status |
 | --- | --- | --- | --- | --- |
 | E1 | Payout rule | RP comes from play, streaks and challenges (small, capped), Live Arena placement, sponsor prize pools, direct sponsored videos, offerwall tasks and verified referrals, never from ad-network videos. Guardrail: total payouts under about 40% of ad revenue until real data; sponsor-funded prizes and videos tracked separately. | AdMob and Unity ban cash for watching ads; every naira paid out is funded before it's promised. | Changed |
-| E2 | Reward per rewarded video | One in-game boost per verified video: +10 seconds, a hint, or a streak save (or a cosmetic item). No RP. | AdMob allows only in-app items that can't become cash. | Changed |
+| E2 | Reward per rewarded video | One in-game boost per verified video: +10 seconds, a hint, or a streak save (or a cosmetic item). No RP. Rounds using +10 seconds or a hint earn XP only, with no RP or prize rank. A streak save pays no streak RP bonus for the saved day. | AdMob allows only in-app items that can't become cash. | Changed |
 | E3 | RP-to-naira rate | One rate per country that follows that country's real revenue (ad CPM and sponsor value). Rates can differ tenfold between countries, and the wallet says so plainly. Review monthly in remote config. | Needs offerwall rates for Nigeria and the first sponsor's budget. | Needs info |
 | E4 | Minimum payout | The smallest airtime amount your payout provider supports, as long as a regular player reaches it in 2–3 weeks. Higher minimum for bank transfer. | Prizes and offerwall payouts are small, so a high minimum feels unreachable (verify: provider limits). | Needs info |
-| E5 | Daily caps | 10 rewarded videos a day (boosts only). Daily RP cap 300 across play, streaks, challenges, offerwall tasks and sponsored videos; prize pool and Arena wins don't count toward it. | Limits fraud exposure without capping fair prize wins. | Changed |
+| E5 | Daily caps | 10 rewarded videos a day (boosts only). Daily RP cap 300 across play, streaks, challenges, offerwall tasks and sponsored videos; prize pool and Arena wins don't count toward it. Both reset at the country's local midnight (Africa/Lagos for Nigeria). | Limits fraud exposure without capping fair prize wins. | Approved |
 | E6 | Review window | All RP pending for 24 hours. First withdrawal held 72 hours for review. | Time to catch fraud before money leaves; short enough to feel fair. | Approved |
 | E7 | Withdrawal fees | Globe Rush absorbs fees on airtime. Bank transfer fees are passed on, or covered by its higher minimum. | Airtime suits small sums; bank fees would eat small payouts. | Approved |
 | E8 | Sponsored videos | Allow RP only for videos a brand pays Globe Rush for directly, served by our own campaign system, never an ad network SDK. Behind a feature flag, off until the lawyer approves. | Network policies ban cash for ad views; direct deals are our own contracts (verify: lawyer). | Needs info |
@@ -24,14 +24,15 @@ Ship three puzzle types that need no words and can be generated and checked by t
 
 | # | Decision | Recommendation | Why | Status |
 | --- | --- | --- | --- | --- |
-| G1 | Launch puzzle types | 1) **What Comes Next** (pattern matching): finish a shape or colour sequence. 2) **Number Balance** (number logic): make both sides equal using digit tiles. 3) **Rotate & Fit** (spatial): rotate a shape to fill the gap. All one-thumb. | All three are learnable without text, scale in difficulty, and can be regenerated from a seed to verify scores. | Changed |
+| G1 | Launch puzzle types | 1) **What Comes Next** (pattern matching): finish a shape or colour sequence. 2) **Number Balance** (number logic): make both sides equal using digit tiles. 3) **Rotate & Fit** (spatial): rotate a shape to fill the gap. All one-thumb. | All three are learnable without text, scale in difficulty, and can be regenerated from a seed to verify scores. | Approved |
 | G2 | Round length | 60 seconds for Quick Rounds; no time limit on the Daily Puzzle, ranked by time. | Matches the design overview; the Daily Puzzle rewards care over panic. | Approved |
-| G3 | Daily Puzzle reset | 00:00 UTC (01:00 in Lagos). One scored attempt per player. | Same puzzle for everyone worldwide. | Approved |
+| G3 | Daily Puzzle reset | 00:00 UTC (01:00 in Lagos). One scored attempt per player. Streaks count on this UTC day. | Same puzzle for everyone worldwide. | Approved |
 | G4 | Adaptive difficulty | Aim for players to succeed about 65% of the time; a separate skill rating per puzzle type. | Hard enough to feel earned, easy enough to keep playing. | Approved |
-| G5 | Offline play | Cache 20 rounds. Offline rounds show XP right away (confirmed on sync); RP is credited only after the server verifies them on reconnect, within daily caps. | Keeps offline fun without opening a fraud hole. | Approved |
-| G6 | Comfort options | Large text and calm mode in v1 (calm mode: practice play without timer pressure, softer effects, fewer interstitials). | Keeps it comfortable for older players. | Proposed |
+| G5 | Offline play | Cache 20 rounds. Offline rounds show XP right away (confirmed on sync); RP is credited only after the server verifies them on reconnect, within daily caps. Offline rounds never count toward prize rankings. | Keeps offline fun without opening a fraud hole. | Approved |
+| G6 | Comfort options | Large text and calm mode in v1 (calm mode: practice play without timer pressure, softer effects, fewer interstitials). | Keeps it comfortable for older players. | Approved |
+| G9 | Day boundaries | Daily Puzzle and streaks use the UTC day. Daily RP caps, rewarded-video limits and challenges reset at the country's local midnight (Africa/Lagos for Nigeria). | One shared puzzle worldwide; limits follow the player's own day. | Approved |
 | G7 | Seasons and squads | Individual rankings reset every 8 weeks; squads of up to 10 compete in weekly seasons (phase 3). | Late joiners always have a shot; friends pull each other back. | Proposed |
-| G8 | Data saving | Preload ads only on Wi-Fi; sync points when connected. | Data costs are a real barrier in first markets. | Proposed |
+| G8 | Data saving | Preload ads only on Wi-Fi; sync points when connected. | Data costs are a real barrier in first markets. | Approved |
 
 ## Tech and vendors
 
@@ -45,6 +46,13 @@ Build Android-first in Flutter on a TypeScript backend.
 | T4 | Ad network | AdMob and Unity ban cash for ad views. With ads now giving boosts only, AdMob or AppLovin MAX both fit; pick on Nigeria eCPM and confirm in writing. | [AdMob reward policy](https://support.google.com/admob/answer/7313578?hl=en); [Unity rewarded inventory policy](https://unity.com/legal/rewarded-inventory-policy). | Needs info |
 | T5 | Payout provider | **Nigeria and Africa: Flutterwave** (bank transfers incl. OPay/PalmPay accounts, airtime, African mobile money). **Rest of world: Tremendous** (PayPal, gift cards, prepaid Visa) and **Reloadly** (airtime in 140+ countries). All behind one payout adapter, picked per country in config. Paystack not chosen: it only pays out within your own country and has no airtime API. | [Flutterwave payouts](https://developer.flutterwave.com/docs/making-payments/overview), [Tremendous](https://tremendous.com/products/global-payouts/), [Reloadly](https://www.reloadly.com/blog/virtual-airtime-suppliers/). Still confirm fees and minimums with each. | Proposed |
 | T6 | Signup | Phone number + SMS code (OTP); no email or password in v1. | Matches how most users in Nigeria identify; works with airtime payouts. | Approved |
+| T12 | Over-cap credits | Play, streaks and challenges are paid up to the 300 RP cap and the rest is dropped. Offerwall credits stay undecided (C17, M5) and are never dropped silently. | A completed offer must not be lost without a decision. | Approved |
+| T13 | Admin access before M5 | One secret token in the environment, recorded as `bootstrap-admin`; admin endpoints are off when it isn't set. | Real staff accounts arrive in M5. | Approved |
+| T7 | SMS provider | `TBD_SMS_PROVIDER`. M1 builds `SmsProvider` with a dev version that prints the OTP in the server log. | Lets signup be built and tested before a vendor is chosen. | Needs info |
+| T8 | Phone access to the local API in development | Temporary cloudflared Quick Tunnel until the DevOps phase. | The test phone can't reach the API inside WSL. | Approved |
+| T9 | Nigeria payout methods | Bank transfer (OPay and PalmPay count as banks) and airtime. Mobile money is for later countries. | Matches how these accounts are paid through Flutterwave. | Approved |
+| T10 | Ledger design | Rows never change. Pending versus available comes from `available_at`. Withdrawals debit the available balance at once, under a per-user lock. | Keeps the ledger append-only and stops the same RP being withdrawn twice. | Approved |
+| T11 | Round integrity | Generators and scoring are versioned. The Daily Puzzle attempt starts on the server, which only then releases the seed. | Older rounds still verify after an update, and the clock can't be dodged. | Approved |
 
 ## Trust and safety
 
@@ -52,11 +60,15 @@ Keep the pilot small and locked down: adults only for cash, no referrals and no 
 
 | # | Decision | Recommendation | Why | Status |
 | --- | --- | --- | --- | --- |
-| S1 | Age rule | 18+ for any cash feature. Under-18s can play for XP only; wallet hidden. No Kids mode in v1. | Keeps minors away from money. | Proposed |
-| S2 | Identity check | Verified phone + payout account name match for every withdrawal. Full ID check (e.g. BVN or NIN) only above a set amount or when risk flags fire. | Light enough for small payouts, strong where it matters (verify: lawyer and provider requirements). | Needs info |
+| S1 | Age rule | 18+ for any cash feature. Under-18s can play for XP only; wallet hidden; no RP rows at all. Minimum signup age is `TBD_MIN_AGE` (lawyer decides). No Kids mode in v1. | Keeps minors away from money. | Proposed |
+| S2 | Identity check | Verified phone + payout account name match for every bank withdrawal. Airtime goes only to the verified sign-up phone, with no name match. Full ID check (e.g. BVN or NIN) only above a set amount or when risk flags fire. | Light enough for small payouts, strong where it matters (verify: lawyer and provider requirements). | Needs info |
 | S3 | Referrals in v1 | Built but switched off for the pilot; turn on once fraud checks have run for a few weeks. | Referral bonuses attract fake accounts. | Proposed |
 | S4 | Ad-free pass in v1 | Off for the pilot; launch after you know real ad revenue per heavy viewer. | The pass must be priced above that revenue. | Proposed |
-| S5 | Device limit | One account per device and per payout destination; extra accounts flagged for review. | Simplest defence against multi-account farming. | Proposed |
+| S9 | Age data | Ask for birth month and year. A player counts as adult from the first day of the month after their 18th birthday. | Stores little, needs no daily job, and nobody qualifies early. | Approved |
+| S10 | Phone numbers at rest | Encrypted, with a keyed hash for matching. | Protects numbers if the database leaks. | Approved |
+| S7 | Recycled phone numbers | If a phone number is re-verified on a new device after 90+ days of inactivity, freeze the wallet for manual review. | A reassigned number must not inherit someone else's balance. | Approved |
+| S8 | Account deletion | Anonymise personal data; keep ledger rows under the anonymous user id for legal records. | Respects deletion requests while keeping money records. | Approved |
+| S5 | Device limit | One account per device and per payout destination; extra accounts flagged for review. | Simplest defence against multi-account farming. | Approved |
 | S6 | Kids mode | Cosmetic items only, no cash; any money via a linked guardian account (phase 3). | Keeps minors away from cash while still rewarding play. | Proposed |
 
 ## Pilot

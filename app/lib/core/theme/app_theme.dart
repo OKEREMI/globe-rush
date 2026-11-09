@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+
+/// Light values from docs/design/tokens.json.
+abstract final class AppColors {
+  static const brandBlue = Color(0xFF2B4BF2);
+  static const surface = Color(0xFFF4F6FB);
+  static const surfaceCard = Color(0xFFFFFFFF);
+  static const ink = Color(0xFF14162B);
+  static const inkMuted = Color(0xFF5A5F7A);
+  static const line = Color(0xFFE3E6F0);
+  static const tintBlue = Color(0xFFE8ECFF);
+  static const tintOrange = Color(0xFFFFF1E3);
+  static const success = Color(0xFF1E7F50);
+  static const successTint = Color(0xFFE3F6EC);
+  static const cashOutOrange = Color(0xFFE36A00);
+  static const inputBorder = Color(0xFFDDE2F2);
+  static const placeholder = Color(0xFF757575);
+  static const consentText = Color(0xFF3A3F5C);
+  static const puzzleYellow = Color(0xFFFFB25C);
+  static const puzzleMint = Color(0xFF7CE0B5);
+  static const puzzlePink = Color(0xFFFF8AB3);
+}
+
+const cardShadow = [
+  BoxShadow(color: Color(0x1414162B), offset: Offset(0, 1), blurRadius: 2),
+];
+
+abstract final class AppSpace {
+  static const s2 = 8.0;
+  static const s3 = 12.0;
+  static const s4 = 16.0;
+  static const s5 = 20.0;
+  static const s6 = 24.0;
+  static const s8 = 32.0;
+}
+
+abstract final class AppRadius {
+  static const md = 14.0;
+  static const button = 16.0;
+  static const lg = 20.0;
+  static const hero = 28.0;
+}
+
+/// The fonts are variable, so each weight needs a matching variation.
+TextStyle _style(
+  String family,
+  double size,
+  double lineHeight,
+  double weight, {
+  Color color = AppColors.ink,
+}) {
+  return TextStyle(
+    fontFamily: family,
+    fontSize: size,
+    height: lineHeight / size,
+    fontWeight: FontWeight.values[(weight / 100).round() - 1],
+    fontVariations: [
+      FontVariation('wght', weight),
+      if (family == 'Inter') FontVariation('opsz', size.clamp(14, 32)),
+    ],
+    color: color,
+  );
+}
+
+abstract final class AppText {
+  static final title = _style('Fredoka', 28, 32.2, 600);
+  static final heading = _style('Fredoka', 22, 28, 600);
+  static final logo = _style(
+    'Fredoka',
+    40,
+    46,
+    700,
+    color: Colors.white,
+  ).copyWith(letterSpacing: -0.4);
+  static final body = _style('Inter', 15, 22, 400);
+  static final rowTitle = _style('Inter', 15, 18, 700);
+  static final bodyStrong = _style('Inter', 15, 22, 700);
+  static final label = _style('Inter', 13, 16, 600);
+  static final mutedLabel = _style(
+    'Inter',
+    13,
+    16,
+    600,
+    color: AppColors.inkMuted,
+  );
+  static final mutedBody = _style(
+    'Inter',
+    15,
+    22,
+    400,
+    color: AppColors.inkMuted,
+  );
+  static final consent = _style(
+    'Inter',
+    13,
+    18.2,
+    400,
+    color: AppColors.consentText,
+  );
+  static final consentLink = _style(
+    'Inter',
+    13,
+    18.2,
+    600,
+    color: AppColors.brandBlue,
+  ).copyWith(
+    decoration: TextDecoration.underline,
+    decorationColor: AppColors.brandBlue,
+  );
+  static final fine = _style('Inter', 11, 15.4, 400, color: AppColors.inkMuted);
+  static final field = _style('Inter', 17, 22, 600);
+  static final fieldHint = _style(
+    'Inter',
+    17,
+    22,
+    400,
+    color: AppColors.inkMuted,
+  );
+  static final bodyNote = _style(
+    'Inter',
+    13,
+    18,
+    400,
+    color: AppColors.inkMuted,
+  );
+  static final caption = _style(
+    'Inter',
+    12,
+    16,
+    400,
+    color: AppColors.inkMuted,
+  );
+  static final button = _style('Inter', 17, 22, 700, color: Colors.white);
+  static final secondaryButton = _style(
+    'Inter',
+    15,
+    22,
+    700,
+    color: AppColors.brandBlue,
+  );
+  static final input = _style('Inter', 16, 22, 400);
+  static final prefix = _style('Inter', 16, 22, 600);
+}
+
+OutlineInputBorder _inputBorder(Color color) {
+  return OutlineInputBorder(
+    borderRadius: BorderRadius.circular(AppRadius.md),
+    borderSide: BorderSide(color: color, width: 2),
+  );
+}
+
+ThemeData buildAppTheme() {
+  return ThemeData(
+    useMaterial3: true,
+    fontFamily: 'Inter',
+    scaffoldBackgroundColor: AppColors.surface,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: AppColors.brandBlue,
+      primary: AppColors.brandBlue,
+      surface: AppColors.surfaceCard,
+      onSurface: AppColors.ink,
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.brandBlue,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(56),
+        textStyle: AppText.button,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.button),
+        ),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.brandBlue,
+        minimumSize: const Size.fromHeight(48),
+        textStyle: AppText.secondaryButton,
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.surfaceCard,
+      labelStyle: AppText.mutedLabel,
+      hintStyle: AppText.input.copyWith(color: AppColors.placeholder),
+      enabledBorder: _inputBorder(AppColors.inputBorder),
+      focusedBorder: _inputBorder(AppColors.brandBlue),
+      border: _inputBorder(AppColors.inputBorder),
+    ),
+  );
+}

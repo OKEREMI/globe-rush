@@ -168,7 +168,7 @@ Globe Rush is a free-to-play mobile puzzle game launching in Nigeria (Android). 
 - Adults can earn small, capped Reward Points from play, streaks and challenges.
 - Adults can earn Reward Points by completing third-party offers (surveys, app trials) through an offerwall partner.
 - Planned: brands pay us directly to show their videos, and watching credits Reward Points (switched off until you advise).
-- Reward Points can be withdrawn as bank transfer, airtime or mobile money through a licensed payment provider (Flutterwave), above a minimum amount, after a review window.
+- Reward Points can be withdrawn as bank transfer (including OPay and PalmPay accounts) or airtime through a licensed payment provider (Flutterwave), above a minimum amount, after a review window.
 - One-level referral bonus, paid only after the new player is verified and active, never tied to anyone paying.
 - Under-18s can play for XP and cosmetic items only and never receive cash. A later kids mode would route any money through a guardian account.
 - We collect phone numbers, device IDs, gameplay data and payout details.
@@ -188,5 +188,8 @@ Globe Rush is a free-to-play mobile puzzle game launching in Nigeria (Android). 
 10. Tax: do we withhold or report anything on player prizes, and how is our own revenue taxed?
 11. Which company structure and registrations do we need before launch?
 12. Which terms of service, prize rules and privacy policy clauses should we have, and can you draft them?
+13. What minimum age should we set for creating an account, and is a guardian's consent needed at any age? Under-18s play for XP and cosmetic items only, and we never record Reward Points for them.
+14. Ad-earned boosts: a rewarded ad can give +10 seconds or a hint, but a round using one earns XP only, with no Reward Points and no prize rank. A "streak save" boost keeps a streak alive but pays no streak bonus for that day. Does this keep cash rewards legally separate from ad viewing and purely skill based, or is more needed?
+15. Airtime payouts go only to the player's own verified sign-up phone number, with no name match (bank payouts do have a name match). Is that a sufficient check for airtime, and above what amount would more be required?
 
-When the answers come back, update rows S2, E4 and E8 in `decisions.md` and the Regulation risk in `prd.md`.
+When the answers come back, update rows S1, S2, E2, E4 and E8 and `TBD_MIN_AGE` in `decisions.md` and `CLAUDE.md`, and the Regulation risk in `prd.md`.

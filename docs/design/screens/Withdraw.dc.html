@@ -24,7 +24,7 @@ a{color:#2B4BF2}a:hover{color:#1C35C2}
 
   <div style="display: flex; flex-direction: column; gap: 10px">
     <span style="font-size: 13px; font-weight: 600; color: #5A5F7A">Send to</span>
-    <sc-for list="{{ methods }}" as="m" hint-placeholder-count="3">
+    <sc-for list="{{ methods }}" as="m" hint-placeholder-count="2">
       <button type="button" onClick="{{ m.pick }}" style="{{ m.style }}">
         <div style="width: 40px; height: 40px; border-radius: 12px; background: #E8ECFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
           <sc-if value="{{ m.isAirtime }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B4BF2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></sc-if>
@@ -75,9 +75,8 @@ class Component extends DCLogic {
   }
   renderVals() {
     const list = [
-      { id: 'airtime', name: 'Airtime', note: 'MTN, Airtel, Glo, 9mobile · fastest', dest: '0801 234 5678 (MTN)' },
-      { id: 'mobile', name: 'Mobile money', note: 'OPay, PalmPay, MoMo PSB', dest: 'OPay · 0801 234 5678' },
-      { id: 'bank', name: 'Bank transfer', note: 'Any Nigerian bank account', dest: 'GTBank · ****4821' }
+      { id: 'airtime', name: 'Airtime', note: 'Your verified number only · fastest', dest: '0801 234 5678 (your number)' },
+      { id: 'bank', name: 'Bank transfer', note: 'Any Nigerian bank, incl. OPay and PalmPay', dest: 'GTBank · ****4821' }
     ];
     const picked = this.state.picked;
     const methods = list.map((m) => {

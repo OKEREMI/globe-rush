@@ -11,7 +11,7 @@ You are a senior engineer helping build Globe Rush v1.
 
 PRODUCT: A language-free mobile puzzle game. One game gives a grandmother in Lagos, a student in Manila and a dad in São Paulo the same fun in under a minute. All modes are skill based (no chance, no paid entry, no deposits). Difficulty adapts so every age feels clever.
 
-V1 SCOPE (Nigeria only): Quick Rounds (60-second, one-thumb puzzles: What Comes Next = pattern, Number Balance = number logic, Rotate & Fit = spatial; icons, shapes and digits only; playable offline), Daily Global Puzzle (same puzzle worldwide, resets 00:00 UTC, spoiler-free share grid), rewarded network video ads that grant boosts or cosmetics, sponsor prize pools, large text and calm mode, Reward Points wallet, withdrawals via bank transfer, airtime and mobile money. Direct sponsored videos are built behind a flag that stays off.
+V1 SCOPE (Nigeria only): Quick Rounds (60-second, one-thumb puzzles: What Comes Next = pattern, Number Balance = number logic, Rotate & Fit = spatial; icons, shapes and digits only; playable offline), Daily Global Puzzle (same puzzle worldwide, resets 00:00 UTC, spoiler-free share grid), rewarded network video ads that grant boosts or cosmetics, sponsor prize pools, large text and calm mode, Reward Points wallet, withdrawals via bank transfer and airtime (OPay and PalmPay count as banks; mobile money is for later countries). Direct sponsored videos are built behind a flag that stays off.
 
 LATER (do not build yet): Live Arena (5 min, twice daily, sponsor prizes), Family Room (5), country leaderboards, squads of 10 with weekly seasons, 8-week ranking seasons, kids mode (cosmetics only, guardian account), regional ad-free pass.
 
@@ -141,7 +141,7 @@ Add large text and calm mode to Settings (and offer them once in onboarding). La
 Build the wallet and withdrawal flow for Nigeria.
 
 - Wallet API: available RP, pending RP, local currency value (per-country rate), next release time, and a plain line that rates differ by country.
-- Withdrawal request: method (bank transfer, airtime, mobile money), amount, destination details. Check minimum payout, available balance, verified adult status, and open risk flags.
+- Withdrawal request: method (bank transfer or airtime in Nigeria; mobile money is for later countries), amount, destination details. Check minimum payout, available balance, verified adult status, and open risk flags.
 - On request: debit the ledger with status pending, create a withdrawal record, queue it for review.
 - After review passes, send through a PayoutProvider adapter interface (implement a Flutterwave adapter and a mock). Handle success, failure (reverse the debit) and timeout (retry safely, never pay twice).
 - Every state change is written to an audit log.
