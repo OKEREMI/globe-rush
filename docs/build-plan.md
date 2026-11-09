@@ -1,0 +1,85 @@
+# Globe Rush — Build Plan (v1)
+
+Build v1 in 9 milestones across 4 phases, then run a 4-week closed pilot. Two gates stop real money from moving until vendors are chosen and a lawyer has signed off.
+
+## Roadmap
+
+Phase 1 needs no vendor answers, so building can start today while the outreach emails are out.
+
+| Phase | Milestones | What | Gate after it |
+| --- | --- | --- | --- |
+| 1 · Build the core | M0–M3 | Setup, sign-up, ledger, 3 puzzles, Daily Puzzle | **Gate 1:** ad network and payout provider confirmed |
+| 2 · Earning & money | M4–M6 (sandbox only) | Boosts, prize pools, wallet, payouts, fair-play checks | — |
+| 3 · Polish & ready | M7–M8 | All 21 screens, analytics, QA, Play Store listing | **Gate 2:** lawyer sign-off, terms live, sponsor funded |
+| 4 · Closed pilot | 4 weeks, ~300 players | Real payouts start; public launch only if pass bars are met | — |
+
+Phase 2 uses test ads and the Flutterwave sandbox; real money only flows in the pilot, after Gate 2.
+
+## Milestones
+
+Finish each milestone's "done when" checks before starting the next. Prompt numbers refer to `docs/prompt-pack.md`; specs are `technical-spec.md`, `puzzle-spec.md` and `screen-flow-map.md`.
+
+| # | Milestone | What gets built | Prompts | Done when |
+| --- | --- | --- | --- | --- |
+| M0 | Project setup | Repo with `/app`, `/server`, `/admin`, `/docs`; CLAUDE.md; CI running tests; staging server | 1 | Empty app runs on a phone; CI is green; staging API answers `/health` |
+| M1 | Backbone | Phone + OTP signup, age gate, sessions, country config, append-only ledger | 2, 5, 13 | You can sign up on a real phone; config loads; ledger tests (double credit, cap, reversal) pass |
+| M2 | Game core | Shared random generator with test vectors; 3 puzzle generators (What Comes Next, Number Balance, Rotate & Fit); Quick Round engine; server score check; adaptive difficulty; offline play | 6, 7, 8, 11 | 60-second rounds play smoothly on a 2 GB phone; server and app scores always match; offline rounds sync correctly |
+| M3 | Daily & ranks | Daily Puzzle (15 items), share grid, leaderboards, streaks | 9, 10 | Two phones get the same daily puzzle; second attempt blocked; share grid reveals no answers |
+| M4 | Boosts | Rewarded network video with server verification, boost and cosmetic rewards, daily limit; ads preload on Wi-Fi only; direct sponsored videos built behind a flag that stays off | 3, 3d, 3e | Test ads grant boosts only after the server callback; the "no ad view earns points" test passes |
+| M5 | Money | Prize pools, wallet, payout accounts, withdrawals through Flutterwave sandbox, admin console | 3b, 4, 14 | A test prize pool settles correctly; a sandbox withdrawal goes requested → paid; a failed one returns the points; every step is in the audit log |
+| M6 | Fair play & safety | Risk scoring, fair-play checks, device limits, rate limits | 12 | Sample cheats (scripted taps, device farm, shared payout account) are rejected or flagged |
+| M7 | Polish | All 21 screens and their states, large text and calm mode, design system applied, messages localized, analytics events | 16, 17, 20 | Every screen in the Screen & Flow Map exists with loading, error and offline states; events reach the dashboard |
+| M8 | Pilot ready | Test plan run, economics simulator, Play Store closed-testing listing, in-app FAQ | 21, 22, 23, 24 | Test plan passes; app under 30 MB; closed-testing build approved by Google Play |
+
+Offerwall (prompt 3c), direct sponsored videos and referrals stay off for the pilot. Live Arena, Family Room, country leaderboards, squads, seasons and kids mode come after the pilot, once there are a few thousand daily players. These are switched on afterwards if the vendor answers allow.
+
+## Before you start
+
+Set these up yourself; Claude Code can write the code but cannot open accounts. Items marked "before M4" or "before M5" can wait until then.
+
+**Tools**
+
+- [ ] A computer with Claude Code, Git, Flutter SDK, Node.js (LTS) and the Android command-line tools installed (see `setup-guide.md`)
+- [ ] A low-end Android test phone (2 GB RAM, Android 7.0+) and one newer phone
+- [ ] A GitHub (or similar) account for the code
+
+**Accounts**
+
+- [ ] Google Play Console developer account
+- [ ] Hosting account for the API and database (staging and production)
+- [ ] SMS provider for OTP codes
+- [ ] Crash reporting (e.g. Firebase Crashlytics)
+- [ ] Ad network account — before M4 (after Gate 1)
+- [ ] Flutterwave business account with sandbox keys — before M5
+- [ ] Registered company and business bank account — before real payouts
+
+## Running a milestone with Claude Code
+
+Work in small loops: one milestone, one session or a few, reviewed before moving on.
+
+1. Open the project folder in Claude Code. It reads CLAUDE.md automatically.
+2. Say which milestone you're on and point it to the spec sections, e.g. "We're on M2. Read docs/puzzle-spec.md and build the shared random generator with test vectors first."
+3. Paste the milestone's prompts from the Prompt Pack one at a time.
+4. Ask it to state a plan and the files it will touch before it writes code.
+5. Run the app on the low-end phone and run the tests after each prompt.
+6. Check the milestone's "done when" items yourself, then commit with a clear message.
+7. If a decision is missing, Claude Code uses the `TBD_` placeholders from CLAUDE.md. Fill them in once vendors and the lawyer answer.
+
+Tip: start a fresh session for each milestone so earlier conversation doesn't crowd out the specs.
+
+## Pilot launch checklist
+
+All boxes ticked before the first real payout.
+
+- [ ] Gate 1 passed: ad network confirmed in writing; Flutterwave onboarding complete
+- [ ] Gate 2 passed: lawyer's written answers received; terms, prize rules and privacy policy live in the app
+- [ ] All `TBD_` values replaced in production config (RP rate, minimum payouts)
+- [ ] First sponsor signed and prize pool funded in the payout balance
+- [ ] Working capital set aside for at least 60 days of payouts
+- [ ] Admin reviewers trained on the withdrawal queue and risk flags
+- [ ] Alerts working: payout failures, callback rejections, payout coverage
+- [ ] Closed-testing build approved on Google Play; ~300 invites ready
+- [ ] Pilot invite message and in-app FAQ final
+- [ ] Daily metrics dashboard shows D1/D7/D30, revenue by stream, payouts and fraud holds
+
+After 4 weeks, compare results with the pilot pass bars (P2–P4 in `decisions.md`) before planning public launch.

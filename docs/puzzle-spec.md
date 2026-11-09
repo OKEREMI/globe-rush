@@ -1,0 +1,167 @@
+# Globe Rush — Puzzle Spec (v1)
+
+Three puzzle types launch in v1: What Comes Next (pattern matching), Number Balance (number logic) and Rotate & Fit (spatial), all played with one thumb. Every puzzle is generated from a seed, played with no text, and scored again on the server from the player's moves.
+
+## Shared rules
+
+A Quick Round is 60 seconds of short puzzles ("items") of one type, solved one after another. The score rewards correct answers, speed and streaks. The same generator code runs on the app and the server, so the server can rebuild every item from the seed.
+
+### Seeds and generation
+
+- Each round gets a 64-bit `round_seed` from the server. Item *i* uses `item_seed = hash(round_seed, i)`.
+- One shared pseudo-random generator (e.g. xoshiro128\*\*) implemented identically in Dart and TypeScript. A shared file of test vectors (seed → expected item) must pass in both.
+- Generators are pure functions: `generate(type, item_seed, level) → item`. No device time, locale or randomness outside the seed.
+
+### Scoring
+
+Each correct item scores:
+
+```
+item = base(L) × (1 + 0.5 × max(0, 1 − t / t_target(L))) × (1 + 0.1 × min(c, 5))
+```
+
+- *L* = item level (1–10); base(L) = 50 + 10 × L.
+- *t* = seconds taken; t_target(L) is set per type (tables below). Faster than target earns up to +50%.
+- *c* = current combo (correct answers in a row); up to +50%.
+- A wrong answer scores 0, resets the combo, and locks input for 1.5 s.
+- Round score = sum of item scores, rounded to an integer. Accuracy = correct ÷ attempted.
+- Stars: 1 star for any finish, 2 for accuracy ≥ 80%, 3 for accuracy ≥ 90% and a personal-best or top-quartile score.
+
+### Difficulty levels
+
+Each type has levels 1–10. Within a round, the level starts at the player's rating level and moves up one after 3 correct in a row and down one after 2 wrong in a row (capped ±2 from the start).
+
+### Server verification
+
+The app submits: `round_seed`, puzzle type, starting level, and for each item its index, the answer chosen, and the monotonic time when it was shown and answered. The server regenerates each item, checks the answer, applies the level rule and recomputes the score. The client's score is display-only.
+
+### Visual vocabulary
+
+- 48 icons in 8 groups (fruit, animals, transport, weather, tools, food, sports, nature), plus 8 basic shapes and the digits 0–9 with + − × (the only characters allowed in play).
+- 6 colours chosen to differ in lightness as well as hue, so colour-blind players can tell them apart; never rely on red vs green alone.
+- Icons are flat vector, readable at 32 px, with no text, gestures, flags, religious or political symbols.
+
+## What Comes Next (pattern matching)
+
+A row of tiles follows a pattern and ends in an empty slot. The player picks the tile that comes next from 3 or 4 options.
+
+### Pattern rules
+
+| Rule | Example |
+| --- | --- |
+| Repeat | circle, square, circle, square, ? |
+| Cycle of 3 | sun, cloud, rain, sun, cloud, ? |
+| Rotation step | arrow turns 90° each tile |
+| Count step | 1 dot, 2 dots, 3 dots, ? |
+| Size step | small, medium, large, small, ? |
+| Two rules at once | colour cycles while rotation steps |
+
+### Generation
+
+1. Pick one or two rules and their parameters from the level table.
+2. Build the sequence and the correct next tile.
+3. Build distractors that each break exactly one rule (wrong colour, wrong rotation, wrong count). No distractor may also be a valid answer.
+4. Shuffle the options with the seed.
+
+### Levels
+
+| Level | Tiles shown | Rules | Options | t_target (s) |
+| --- | --- | --- | --- | --- |
+| 1–2 | 4 | Repeat | 3 | 3.0 |
+| 3–4 | 5 | Cycle of 3 or count step | 3 | 3.5 |
+| 5–6 | 5 | Rotation or size step | 4 | 4.0 |
+| 7–8 | 6 | Two rules at once | 4 | 5.0 |
+| 9–10 | 6 | Two rules, one with step of 2 (skip) | 4 | 6.0 |
+
+### Rules
+
+- The pattern must be solvable from the tiles shown; at least one full cycle of each rule plus one more tile is visible.
+- Validator test: for every generated item, exactly one option fits all rules.
+
+## Number Balance (number logic)
+
+Two sides of a balance show numbers as digits or dot groups. One side has empty slots. The player taps tiles from a tray to make both sides equal. Only digits and +, −, × symbols appear, so nothing needs translating.
+
+### Generation
+
+1. Pick the operation, number range and slot count from the level table.
+2. Build a true equation, then remove the numbers that become slots.
+3. Fill the tray with the correct tiles plus distractors that are off by 1–3 or would fit a different operation. Exactly one combination must balance.
+4. Shuffle the tray with the seed.
+
+### Levels
+
+| Level | Shows | Slots | Range | Tray tiles | t_target (s) |
+| --- | --- | --- | --- | --- | --- |
+| 1–2 | Dot groups, adding | 1 | Up to 5 | 3 | 3.0 |
+| 3–4 | Digits, adding | 1 | Up to 10 | 4 | 3.5 |
+| 5–6 | Digits, adding | 2 | Up to 20 | 5 | 4.5 |
+| 7–8 | Adding and subtracting | 2 | Up to 50 | 5 | 5.5 |
+| 9–10 | Multiplying by 2–5, mixed | 2–3 | Up to 100 | 6 | 7.0 |
+
+### Rules
+
+- Tap a tile to place it in the next slot; tap a placed tile to send it back. The item is answered when all slots are full.
+- Wrong answer: the balance tips, 1.5 s lockout, combo reset.
+- Validator test: for every generated item, exactly one tile combination balances.
+
+## Rotate & Fit (spatial)
+
+A shape has a gap cut out of it. The player picks, and at higher levels rotates, the piece that fills the gap. Everything is done with taps, one thumb.
+
+### Generation
+
+1. Build a base shape from a grid of squares and cut a piece from it; that piece is the answer.
+2. Make distractors: the mirror image, a piece one square different, or the right piece at a size that doesn't fit.
+3. Show each option rotated by a random multiple of 90° (from the seed).
+
+### Levels
+
+| Level | Options | Rotation | Distractors | t_target (s) |
+| --- | --- | --- | --- | --- |
+| 1–2 | 3 | None (already upright) | Clearly different shapes | 2.5 |
+| 3–4 | 3 | 90° or 180° | Different shapes | 3.0 |
+| 5–6 | 4 | Any 90° step | Includes a mirror image | 4.0 |
+| 7–8 | 4 | Player taps the piece to rotate it 90°, then taps the gap to place it | Mirror and one-square-off | 5.0 |
+| 9–10 | 4 | Player rotates; gap needs two pieces | Mirror, one-square-off, wrong size | 6.0 |
+
+### Rules
+
+- A wrong piece snaps back with a shake, 1.5 s lockout, combo reset.
+- At levels 7–10 the server checks the final rotation and the number of rotation taps.
+- Pieces are at least 56 px; mirror images must differ in silhouette, never colour alone.
+
+## Daily Puzzle, difficulty and fair play
+
+### Daily Global Puzzle
+
+- 15 items: 5 of each type, in a fixed order generated from the date seed. Levels ramp from 3 to 8.
+- No round timer. Ranking is by total time, plus 10 seconds per wrong answer. One scored attempt per player.
+- Share grid: 15 squares in 3 rows of 5. Green = correct and under t_target, yellow = correct but slower, grey = wrong. It shows nothing about the answers.
+- The grid also uses shape or pattern marks (e.g. a dot in yellow squares) so it reads without colour.
+
+### Adaptive difficulty
+
+- Each player has a rating per puzzle type, starting at 900. Level = clamp(round((rating − 800) ÷ 100) + 1, 1, 10), so new players start at level 2.
+- After each round: rating += K × (accuracy − 0.65), with K = 100 for a player's first 10 rounds of that type, then 40.
+- This aims for about 65% success. Only the server updates ratings.
+
+### Fair-play checks (server)
+
+| Check | Rule | Result |
+| --- | --- | --- |
+| Reaction time | No answer faster than 150 ms after an item appears | Reject round |
+| Round length | Moves must fit in 60 s plus 2 s tolerance | Reject round |
+| Seed reuse | Each round seed accepted once | Reject round |
+| Robotic timing | Answer intervals too regular (very low variance) over many rounds | Risk flag |
+| Impossible streaks | Accuracy and speed far above the player's history or the top 0.1% | Risk flag, hold prizes |
+| Offline clock | Device clock and monotonic clock disagree | Reject round |
+
+Rejected rounds earn nothing and are logged. Flags go to the review queue in the admin console.
+
+### Accessibility
+
+- Tap targets at least 56 px in play.
+- Every difference that matters also shows in shape, size or pattern, not colour alone.
+- Optional haptics and sounds for correct and wrong answers; both can be turned off.
+- A first-round animated hint shows how each type works, with no text.

@@ -1,0 +1,192 @@
+# Globe Rush — Vendor & Lawyer Outreach Pack
+
+Six ready-to-send emails and a lawyer brief that close the open rows in the decisions sheet (E3, E4, E8, T4, T5, S2). Replace anything in [brackets] before sending.
+
+## Tracker
+
+Send the lawyer brief and the AppLovin email first: they decide whether the earning model works.
+
+| Contact | Answers | Where to reach them | Status |
+| --- | --- | --- | --- |
+| Nigerian lawyer | S2, E8; whether sponsor prizes, play points, offerwall cash and referrals are legal | A fintech/gaming lawyer in Lagos | Not sent |
+| AppLovin | T4: policy confirmation, Nigeria eCPM | Sales/partnerships form on applovin.com | Not sent |
+| Adscend Media | E3: offerwall fill and rates in Nigeria | Publisher sign-up or support on adscendmedia.com | Not sent |
+| BitLabs | E3: survey fill and rates in Nigeria | Contact form on bitlabs.ai | Not sent |
+| Flutterwave | T5/E4: payout types, fees, minimums in Nigeria | Sales form on flutterwave.com | Not sent |
+| Tremendous | T5: global payouts for later phases | Sales form on tremendous.com | Not sent |
+| Reloadly | T5: airtime outside Nigeria | Sales form on reloadly.com | Not sent |
+
+## Payout emails
+
+### Flutterwave
+
+```text
+Subject: Payouts for a skill-game rewards app in Nigeria — fees and requirements
+
+Hello Flutterwave team,
+
+I'm building Globe Rush, a free-to-play mobile puzzle game launching in Nigeria. Adult players can win small cash prizes funded by sponsors and earn rewards from play and partner offers. We want to pay players through Flutterwave.
+
+Expected volume at pilot: about 300 players and [number] payouts a month, mostly between ₦[min] and ₦[max]. We plan to grow across Africa.
+
+Could you confirm:
+1. Can we send bank transfers (including to OPay, PalmPay and Moniepoint accounts), and airtime through the Bills API, from one Flutterwave balance?
+2. Fees per transfer and per airtime purchase, and any minimum amounts.
+3. Bulk payout limits and how fast payouts arrive.
+4. What business documents and compliance checks you need to onboard us for this use case.
+5. Mobile money and bank payout support in Ghana, Kenya and South Africa for our next phase.
+
+Thank you,
+[Your name]
+[Company name, phone, website]
+```
+
+### Tremendous
+
+```text
+Subject: Global payouts API for a mobile game's prize winners
+
+Hello Tremendous team,
+
+I'm building Globe Rush, a free-to-play skill puzzle game. Adult players can win small sponsor-funded cash prizes. We launch in Nigeria and plan to expand to India, the Philippines, Indonesia, Brazil, Europe and North America.
+
+We'd like to send winners PayPal, gift card or prepaid card payouts through your API, in amounts often under $5.
+
+Could you confirm:
+1. Which payout options are available in those countries, and in Nigeria?
+2. Fees for PayPal International and other premium options, and any minimum amount per payout.
+3. Whether payouts to winners of free skill competitions are an approved use case.
+4. Onboarding and verification requirements for our business.
+
+Thank you,
+[Your name]
+[Company name, phone, website]
+```
+
+### Reloadly
+
+```text
+Subject: Airtime API for prize payouts in multiple countries
+
+Hello Reloadly team,
+
+I'm building Globe Rush, a free-to-play skill puzzle game. Adult players can win small sponsor-funded prizes, and many would like them as mobile airtime. We launch in Nigeria and plan to expand to Ghana, Kenya, South Africa, India, the Philippines, Indonesia and Brazil.
+
+Could you confirm:
+1. Local-currency airtime coverage in those countries and the smallest top-up amount in each.
+2. Pricing, discounts and any fees per top-up.
+3. How we fund the wallet, and in which currencies.
+4. Whether rewards for skill-game winners are an approved use case, and what onboarding checks you need.
+
+Thank you,
+[Your name]
+[Company name, phone, website]
+```
+
+## Ad and offerwall emails
+
+Be upfront about the cash prizes in every email. A written "yes" protects the account from being banned later.
+
+### AppLovin
+
+```text
+Subject: Policy check before integrating MAX — skill game with sponsor-funded cash prizes
+
+Hello AppLovin team,
+
+I'm building Globe Rush, a free-to-play mobile puzzle game launching in Nigeria (Android first), and I'd like to use AppLovin MAX.
+
+How the game works:
+- Rewarded video ads give only in-game boosts and cosmetic items (extra time, hints, avatars). Watching an ad never earns cash or points that convert to cash.
+- Separately, adult players can win small cash prizes for top skill scores and earn small capped points from play. Sponsors fund the prizes, and entry is always free.
+- Interstitial and banner ads show between rounds.
+
+Could you confirm in writing:
+1. Is this setup allowed under your publisher policies?
+2. Typical rewarded and interstitial eCPM ranges for Android traffic in Nigeria.
+3. Any requirements for apps that pay real-money prizes.
+
+Thank you,
+[Your name]
+[Company name, phone, website]
+```
+
+### Adscend Media
+
+```text
+Subject: Offerwall for a rewards game in Nigeria — fill and payouts
+
+Hello Adscend Media team,
+
+I'm building Globe Rush, a free-to-play mobile puzzle game launching in Nigeria (Android). Players earn Reward Points that adults can cash out by bank transfer or airtime. We'd like to add your offerwall as one way to earn points.
+
+Could you share:
+1. How many offers and surveys are typically available to Android users in Nigeria, and average revenue per completion?
+2. Your revenue share and payment terms for publishers.
+3. Whether cash-redeemable points are allowed (your help centre suggests yes) and any rules on how we present them.
+4. Your fraud and reversal policy, and how reversals are reported to us.
+5. Coverage in Ghana, Kenya, India, the Philippines and Brazil for later.
+
+Thank you,
+[Your name]
+[Company name, phone, website]
+```
+
+### BitLabs
+
+```text
+Subject: Survey offerwall for a rewards game in Nigeria (Flutter app)
+
+Hello BitLabs team,
+
+I'm building Globe Rush, a free-to-play mobile puzzle game built in Flutter, launching in Nigeria. Adult players earn Reward Points they can cash out by bank transfer or airtime. We'd like to add BitLabs surveys.
+
+Could you share:
+1. Survey availability and average revenue per completion for Nigerian users.
+2. Revenue share and payment terms.
+3. Confirmation that cash-redeemable points are allowed.
+4. Screen-out rewards, reversals and fraud rules.
+5. Whether your Flutter plugin is current and supports Android 7.0 (API 24) and up.
+
+Thank you,
+[Your name]
+[Company name, phone, website]
+```
+
+## Lawyer brief
+
+Send this with `prd.md` to a Nigerian lawyer who knows gaming and fintech. Ask for written answers and a quote before they start.
+
+### Background to send
+
+```text
+Globe Rush is a free-to-play mobile puzzle game launching in Nigeria (Android). Key facts:
+
+- All modes are skill based (timed puzzles scored by speed and accuracy). No chance elements, no paid entry, no deposits.
+- Rewarded video ads from ad networks give only in-game boosts and cosmetic items. Those ad views never earn cash.
+- Adults (18+) can win small cash prizes for top skill scores. Brands sponsor the prize pools. Entry is always free. A future Live Arena (5-minute live contest twice a day) works the same way.
+- Adults can earn small, capped Reward Points from play, streaks and challenges.
+- Adults can earn Reward Points by completing third-party offers (surveys, app trials) through an offerwall partner.
+- Planned: brands pay us directly to show their videos, and watching credits Reward Points (switched off until you advise).
+- Reward Points can be withdrawn as bank transfer, airtime or mobile money through a licensed payment provider (Flutterwave), above a minimum amount, after a review window.
+- One-level referral bonus, paid only after the new player is verified and active, never tied to anyone paying.
+- Under-18s can play for XP and cosmetic items only and never receive cash. A later kids mode would route any money through a guardian account.
+- We collect phone numbers, device IDs, gameplay data and payout details.
+```
+
+### Questions
+
+1. Do free-entry, sponsor-funded skill prizes fall under lottery, gaming or promotional-competition law in Nigeria? Do we need a licence or permit, and from which authority (federal or state)?
+2. Does the answer change for Daily Puzzle prizes (one attempt per day), Quick Round weekly leaderboards (unlimited attempts) and a future Live Arena (5-minute live contest twice a day with sponsor prizes)?
+3. Do sponsor-branded prize pools need any approval or specific terms (e.g. consumer promotion rules)?
+4. Is holding player Reward Points before withdrawal a regulated stored-value or e-money activity, or is it covered because a licensed provider makes the payouts?
+5. What identity checks are required before paying a player (phone only, name match, BVN/NIN), and at what amounts? (Decision S2.)
+6. Are offerwall earnings that convert to cash allowed, and do they change our status? The same for videos a brand pays us to show directly, where watching credits Reward Points (decision E8), and for small capped points earned from play, streaks and challenges.
+7. Is a one-level referral bonus with no payment requirement safe from pyramid or referral-scheme rules?
+8. What do we need to comply with the Nigeria Data Protection Act for this data, including consent, storage location and appointing a data protection officer?
+9. How should we handle under-18 users: age gate only, or stronger checks? What would a guardian-linked kids mode require?
+10. Tax: do we withhold or report anything on player prizes, and how is our own revenue taxed?
+11. Which company structure and registrations do we need before launch?
+12. Which terms of service, prize rules and privacy policy clauses should we have, and can you draft them?
+
+When the answers come back, update rows S2, E4 and E8 in `decisions.md` and the Regulation risk in `prd.md`.

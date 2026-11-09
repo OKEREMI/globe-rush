@@ -1,0 +1,215 @@
+# Globe Rush — Technical Spec (v1)
+
+The v1 system has a Flutter Android app, a TypeScript API with background workers, PostgreSQL and Redis, plus outside providers behind adapters. Rules in CLAUDE.md override anything here.
+
+## Architecture
+
+The app and admin console talk only to the API. Providers call back into the server with signed requests, and workers send payouts. The app shows ads through the ad network's SDK, but only the server's callback grants a boost.
+
+```
+Flutter app (Android 7.0+, offline rounds) ──HTTPS──▶ API (TypeScript/Node: scoring, wallet, callbacks)
+Admin console (reviews, prize pools, config) ───────▶ API
+API + Workers (payouts, prizes, risk, release) ─────▶ PostgreSQL (ledger + data), Redis (caps, rate limits)
+Providers ◀──signed traffic──▶ API / Workers:
+  - Ad network (TBD): boost callbacks only
+  - Offerwall (P1): offer credit callbacks
+  - Flutterwave: bank + airtime payouts
+  - SMS provider: signup OTP codes
+```
+
+Each provider sits behind an adapter (`AdProvider`, `OfferwallProvider`, `PayoutProvider`, `SmsProvider`), so swapping one is a config change, not a rewrite.
+
+## Data model
+
+PostgreSQL holds everything. The ledger is the source of truth for XP and RP; balances are derived from it. Money and points are integers (kobo, RP); all times are UTC (`timestamptz`).
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| users | id, phone (unique), country, birth_year, is_adult, status (active, frozen, banned), created_at | `is_adult` gates every cash feature |
+| devices | id, user_id, device_hash, integrity_verdict, first_seen, last_seen | Unique device_hash per active account |
+| sessions | id, user_id, device_id, refresh_token_hash, expires_at | Short access token + rotating refresh token |
+| skill_ratings | user_id, puzzle_type, rating, deviation, updated_at | PK (user_id, puzzle_type) |
+| rounds | id, user_id, puzzle_type, seed, difficulty, moves (jsonb), client_started_at, client_ended_at, server_score, status (pending, verified, rejected), played_offline | Score always recomputed on the server |
+| daily_puzzles | date (PK), seed, puzzle_type, published | Pre-generated 7 days ahead |
+| daily_attempts | user_id, date, round_id, time_ms, accuracy | PK (user_id, date) enforces one attempt |
+| streaks | user_id, current, longest, last_played_date | |
+| ad_views | id, user_id, token, boost_type, network, status (issued, verified, rejected), reject_reason, created_at, verified_at | Never referenced by ledger_entries |
+| boosts | id, user_id, type, source_ad_view_id, consumed_at | In-game only |
+| prize_pools | id, sponsor_id, country, mode, period_start, period_end, total_rp, winners_count, payout_split (jsonb), status (draft, live, settling, settled) | |
+| prize_awards | id, pool_id, user_id, rank, rp_amount | Unique (pool_id, user_id) |
+| sponsors | id, name, logo_url, contact, notes | |
+| offer_events | id, user_id, provider, provider_txn_id (unique), payout_usd_micros, rp_amount, status (credited, reversed) | |
+| referrals | referrer_id, referred_id (unique), status (pending, qualified, paid, blocked) | |
+| ledger_entries | id, user_id, currency (XP, RP), amount (signed), reason, ref_type, ref_id, status (pending, available, reversed), available_at, created_at | Append-only. Unique (currency, reason, ref_type, ref_id) |
+| withdrawals | id, user_id, method (bank, airtime, mobile_money), amount_rp, amount_kobo, destination (encrypted), provider, provider_ref, status (requested, in_review, approved, sent, paid, failed, reversed), created_at | |
+| payout_destinations | id, user_id, method, details_hash, verified_name | details_hash unique across users |
+| risk_flags | id, user_id, signal, score, details (jsonb), resolved_by, resolved_at | |
+| country_config | country, version, config (jsonb), changed_by, changed_at | Versioned; latest version is live |
+| audit_log | id, actor, action, entity, entity_id, before, after, at | Every admin and money action |
+
+**Ledger rule:** a balance is `SUM(amount)` grouped by currency and status. Corrections are new `reversal` rows, never updates.
+
+**Added for the 9 Nov brief** (v1 unless marked):
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| user_settings | user_id (PK), large_text, calm_mode, sound, haptics, language | Large text and calm mode are v1 |
+| cosmetics | id, type (avatar, tile_theme), name, asset_url | Earned from network videos, events, kids mode |
+| user_cosmetics | user_id, cosmetic_id, source, earned_at | Never cash-convertible |
+| sponsor_campaigns | id, sponsor_id, country, video_url, rp_per_view, daily_cap_per_user, budget_rp, spent_rp, status | Direct deals only; feature flag `sponsored_videos` off until lawyer approves |
+| sponsor_video_views | id, campaign_id, user_id, token, started_at, completed_at, status | Our own player reports completion; server verifies watch time |
+| arena_sessions (P2) | id, starts_at, ends_at, prize_pool_id, status | Twice daily, 5 minutes |
+| arena_answers (P2) | session_id, user_id, item_index, answer, answered_at_ms | Scored live on the server |
+| seasons (P3) | id, country, starts_at, ends_at (8 weeks) | Individual rankings reset per season |
+| squads (P3) | id, name, owner_id; squad_members (squad_id, user_id), max 10 | Weekly squad seasons |
+| guardians (P3) | child_user_id, guardian_user_id, verified_at | Kids mode money flows only here |
+
+`sponsor_video_views` may create RP ledger entries (`ref_type = sponsor_view`); `ad_views` never may.
+
+## API endpoints
+
+REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer access token; callbacks verify the provider's signature; admin calls need a staff role.
+
+### Client
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | /v1/auth/otp/request | Send SMS code to a phone number |
+| POST | /v1/auth/otp/verify | Verify code, register device, return tokens |
+| POST | /v1/auth/refresh | Rotate tokens |
+| POST | /v1/profile/age | Set birth year (one time); sets `is_adult` |
+| GET | /v1/config | Country config for this user (cached on device) |
+| GET | /v1/home | Level, XP, streak, wallet summary, today's puzzle, live prize pools |
+| POST | /v1/rounds/start | Get seed + difficulty for a Quick Round |
+| GET | /v1/rounds/offline-seeds | Up to 20 seeds for offline play |
+| POST | /v1/rounds/submit | Submit seed, moves, timestamps (single or batch for offline sync) |
+| GET | /v1/daily/today | Today's Daily Puzzle seed (if not yet attempted) |
+| POST | /v1/daily/submit | Submit the one scored attempt |
+| GET | /v1/leaderboards/{scope} | Daily or weekly, country or global |
+| GET | /v1/prizes/live | Live pools, rules, sponsor, the player's current rank |
+| POST | /v1/ads/reward-token | Get a single-use token for a rewarded ad and boost type |
+| GET | /v1/boosts | Unused boosts |
+| GET | /v1/wallet | Available and pending RP, local value, next release time |
+| GET | /v1/wallet/activity | Ledger history, paged |
+| POST | /v1/payout-destinations | Add a bank account, airtime number or mobile money account (name check) |
+| POST | /v1/withdrawals | Request a withdrawal (idempotency key required) |
+| GET | /v1/withdrawals/{id} | Withdrawal status |
+| GET | /v1/offerwall/url | Signed offerwall link for this user (P1) |
+| GET | /v1/referrals | Referral code and status (P1, flag off in pilot) |
+| GET/PUT | /v1/settings | Large text, calm mode, sound, haptics, language |
+| GET | /v1/cosmetics | Owned and available cosmetic items |
+| GET | /v1/sponsored-videos/next | Next eligible direct sponsor video (flag-gated) |
+| POST | /v1/sponsored-videos/{viewId}/complete | Report completion; server checks watch time, then credits RP |
+| GET | /v1/arena/next (P2) | Next Arena session time and prize |
+| WS | /v1/arena/live (P2) | Live Arena items and answers over a WebSocket |
+| GET | /v1/leaderboards/countries (P2) | Country vs country rankings |
+| GET/POST | /v1/squads (P3) | Create, join and view squads |
+
+### Provider callbacks
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET/POST | /v1/callbacks/ads/{network} | Rewarded ad server-side verification; grants a boost only |
+| POST | /v1/callbacks/offerwall/{provider} | Offer completed or reversed; credits or reverses RP |
+| POST | /v1/callbacks/payouts/{provider} | Payout succeeded or failed |
+
+### Admin
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET/POST | /admin/withdrawals | Review queue; approve, reject or hold with a reason |
+| GET | /admin/users/{id} | Profile, ledger, devices, risk flags |
+| POST | /admin/users/{id}/status | Freeze, unfreeze or ban |
+| GET/POST | /admin/prize-pools | Create, edit and publish pools; view results |
+| GET/POST | /admin/sponsor-campaigns | Create and monitor direct sponsor video campaigns |
+| GET/POST | /admin/config/{country} | View and publish a new config version |
+| GET/POST | /admin/daily-puzzles | Preview or replace upcoming puzzles |
+| GET | /admin/audit | Audit log |
+
+## Key flows
+
+Every flow that touches money ends in a ledger entry with a unique `ref_id` and an audit record.
+
+### 1. Quick Round scoring
+
+1. App calls `/rounds/start`; server picks difficulty from the skill rating and returns a seed.
+2. Player plays; app records each move with a monotonic timestamp.
+3. App calls `/rounds/submit` with seed, moves and timings.
+4. Server regenerates the puzzle from the seed, replays the moves and computes the score. Impossible timings or reused seeds are rejected.
+5. Server updates the skill rating, writes an XP ledger entry (and small capped RP if configured), and updates the weekly leaderboard.
+
+Offline: the app plays from cached seeds, stores results, and submits them in order on reconnect. The same checks apply.
+
+### 2. Rewarded ad boost
+
+1. Player taps "Watch a video for +10 seconds" after seeing the reward and a No option.
+2. App calls `/ads/reward-token`; server checks the daily cap and returns a signed single-use token.
+3. App shows the ad, passing the token as custom data.
+4. Ad network calls `/callbacks/ads/{network}`; server verifies signature, token and user.
+5. Server creates a `boosts` row. No ledger entry is ever written.
+
+### 3. Prize pool settlement
+
+1. Admin creates and publishes a pool (sponsor, period, mode, total RP, winners, split).
+2. During the period, verified scores feed the pool's leaderboard.
+3. At `period_end`, a job locks the pool (status `settling`), ranks eligible adults, skips frozen or ineligible users, and breaks ties by earliest finish.
+4. Job writes `prize_awards` and pending RP ledger entries (`ref_type = prize_award`), never exceeding `total_rp`.
+5. Pool becomes `settled`; winners are notified. Re-running the job gives the same result.
+
+### 4. Offerwall credit (P1)
+
+1. App opens a signed offerwall URL for the user.
+2. Provider calls `/callbacks/offerwall/{provider}` on completion; server verifies the signature and checks `provider_txn_id` is new.
+3. Server converts revenue to RP using the config share and writes a pending RP entry, within the daily cap.
+4. On a reversal callback, server writes a reversal entry.
+
+### 5. Withdrawal
+
+1. Player picks method and amount; app calls `/withdrawals` with an idempotency key.
+2. Server checks adult status, minimum payout, available balance, verified destination and open risk flags.
+3. Server writes a negative pending RP entry and a `withdrawals` row (`in_review`). First withdrawals wait 72 hours.
+4. Reviewer or rules approve; worker sends through the country's `PayoutProvider` (Flutterwave in Nigeria).
+5. Provider callback marks it `paid`, or `failed` with a reversal entry that returns the RP. Timeouts retry with the same reference, so a payout is never sent twice.
+
+### 6. Direct sponsored video (behind flag)
+
+1. App asks `/sponsored-videos/next`; server checks the flag, the player's daily cap and campaign budget, and returns a video and a single-use view ID.
+2. Before playing, the app shows the RP reward and a No option. The video plays in Globe Rush's own player, not an ad network SDK.
+3. On completion the app calls `/complete`; server checks the view ID and that elapsed time is at least the video length.
+4. Server writes a pending RP entry (`ref_type = sponsor_view`) and adds to the campaign's `spent_rp`.
+
+### 7. Data saving
+
+Ads are preloaded only on Wi-Fi. On mobile data the app loads one ad at a time on request. Offline rounds and any point changes sync in one batch when the phone reconnects.
+
+## Jobs, config, security and monitoring
+
+### Background jobs
+
+| Job | Schedule | What it does |
+| --- | --- | --- |
+| release-pending | Every 15 min | Moves RP from pending to available after `available_at` |
+| settle-prize-pools | Every 5 min | Settles pools whose period has ended |
+| generate-daily | Daily | Keeps 7 days of Daily Puzzles generated ahead |
+| send-payouts | Every 1 min | Sends approved withdrawals; retries timeouts safely |
+| risk-scan | Hourly | Recomputes risk scores; holds withdrawals above threshold |
+| reconcile | Daily | Matches payouts and offer events against provider reports |
+
+### Remote config (per country)
+
+`currency`, `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
+
+### Security
+
+- Play Integrity check at signup and before each withdrawal; emulators and rooted devices flagged.
+- Rate limits per user, device and IP in Redis (OTP, round submits, token requests).
+- Signatures verified on every callback; tokens single-use and short-lived.
+- Payout destinations encrypted at rest; only hashes used for matching.
+- Admin access by role (viewer, reviewer, admin) with 2FA; every action in `audit_log`.
+- Minimal personal data, consent at signup, and data protection steps from the lawyer's answers.
+
+### Monitoring
+
+- Crash reporting in the app; structured logs and error alerts on the server.
+- Alerts: payout failures above 2%, callback rejection spikes, payout coverage above 100%, job delays.
+- Daily metrics dashboard: D1/D7/D30 retention, revenue by stream, payouts, payout coverage, fraud holds.

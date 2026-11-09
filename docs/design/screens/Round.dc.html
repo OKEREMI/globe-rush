@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quick Round gameplay</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2B4BF2}a:hover{color:#1C35C2}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #141A4A; font-family: Inter, sans-serif; color: #FFFFFF; display: flex; flex-direction: column; padding: 24px 20px 32px; gap: 24px; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <a href="Main.dc.html" aria-label="Quit round" style="width: 44px; height: 44px; border-radius: 22px; background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+    </a>
+    <div style="position: relative; width: 84px; height: 84px">
+      <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="36" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="#FF8A1F" stroke-width="8" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="68" transform="rotate(-90 42 42)"/></svg>
+      <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 26px">0:42</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.12); border-radius: 999px; padding: 10px 14px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="#FFD166" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.6L18.4 21 12 17.3 5.6 21l1.7-6.8L2 9.6 9 9z"/></svg>
+      <span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 18px">1,280</span>
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: center; gap: 6px" aria-hidden="true">
+    <div style="width: 28px; height: 6px; border-radius: 3px; background: #7CE0B5"></div>
+    <div style="width: 28px; height: 6px; border-radius: 3px; background: #7CE0B5"></div>
+    <div style="width: 28px; height: 6px; border-radius: 3px; background: #7CE0B5"></div>
+    <div style="width: 28px; height: 6px; border-radius: 3px; background: #FFFFFF"></div>
+    <div style="width: 28px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.2)"></div>
+    <div style="width: 28px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.2)"></div>
+  </div>
+
+  <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; gap: 40px">
+    <div role="img" aria-label="Pattern: arrow pointing up, right, down, left, up, then a gap" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <div style="height: 92px; border-radius: 18px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FFB25C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M5 11l7-7 7 7"/></svg></div>
+      <div style="height: 92px; border-radius: 18px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#7CE0B5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M13 5l7 7-7 7"/></svg></div>
+      <div style="height: 92px; border-radius: 18px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FF8AB3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15"/><path d="M5 13l7 7 7-7"/></svg></div>
+      <div style="height: 92px; border-radius: 18px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FFB25C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5"/><path d="M11 5l-7 7 7 7"/></svg></div>
+      <div style="height: 92px; border-radius: 18px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#7CE0B5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M5 11l7-7 7 7"/></svg></div>
+      <div style="height: 92px; border-radius: 18px; border: 3px dashed rgba(255,255,255,0.5); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 40px">?</div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+      <button type="button" aria-label="Pink arrow pointing down" style="height: 76px; border: none; border-radius: 18px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#D6457A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15"/><path d="M5 13l7 7 7-7"/></svg></button>
+      <a href="Result.dc.html" aria-label="Pink arrow pointing right, the answer" style="height: 76px; border-radius: 18px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#D6457A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M13 5l7 7-7 7"/></svg></a>
+      <button type="button" aria-label="Green arrow pointing right" style="height: 76px; border: none; border-radius: 18px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1E7F50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M13 5l7 7-7 7"/></svg></button>
+      <button type="button" aria-label="Pink arrow pointing left" style="height: 76px; border: none; border-radius: 18px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#D6457A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5"/><path d="M11 5l-7 7 7 7"/></svg></button>
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: center; align-items: center; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 6px; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 18px; color: #7CE0B5">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7CE0B5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>×3
+    </div>
+    <div style="width: 1px; height: 20px; background: rgba(255,255,255,0.2)"></div>
+    <div style="display: flex; align-items: center; gap: 6px; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 18px; color: #FFD166">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD166" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>×2
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
