@@ -80,6 +80,7 @@ All boxes ticked before the first real payout.
 - [ ] Admin reviewers trained on the withdrawal queue and risk flags
 - [ ] Alerts working: payout failures, callback rejections, payout coverage
 - [ ] Closed-testing build approved on Google Play; ~300 invites ready
+- [ ] Quick Rounds tested on a real 2 GB RAM phone with a profile build: smooth 60-second rounds
 - [ ] Pilot invite message and in-app FAQ final
 - [ ] Daily metrics dashboard shows D1/D7/D30, revenue by stream, payouts and fraud holds
 

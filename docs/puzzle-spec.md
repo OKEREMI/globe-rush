@@ -8,24 +8,27 @@ A Quick Round is 60 seconds of short puzzles ("items") of one type, solved one a
 
 ### Seeds and generation
 
-- Each round gets a 64-bit `round_seed` from the server. Item *i* uses `item_seed = hash(round_seed, i)`.
-- One shared pseudo-random generator (e.g. xoshiro128\*\*) implemented identically in Dart and TypeScript. A shared file of test vectors (seed → expected item) must pass in both.
+- Each round gets a 64-bit `round_seed` from the server, sent as 16 hex characters and split into two 32-bit halves. Item *i* mixes the halves and *i* with MurmurHash3's `fmix32` to fill the generator state. No 64-bit arithmetic is used.
+- One shared generator (xoshiro128\*\*) implemented identically in Dart and TypeScript. Test vectors in `/shared/puzzle-vectors/` must pass in both; a published version's vectors are frozen.
 - Generators are pure functions: `generate(type, item_seed, level) → item`. No device time, locale or randomness outside the seed.
-- Generators and scoring constants carry a `generator_version`. The server issues it with each seed, records it on the round, and keeps every version still in use so older and offline rounds re-score correctly.
+- Level tables, round length, item limits and scoring numbers live in the versioned rules file `/shared/puzzle-rules/`. Each seed records its `generator` (code) and `rules_version` (data), and a round is always scored with the versions on its seed. Offline seeds expire after 14 days; the server keeps a generator for at least 44 days after its last seed.
 
 ### Scoring
 
 Each correct item scores:
 
 ```
-item = base(L) × (1 + 0.5 × max(0, 1 − t / t_target(L))) × (1 + 0.1 × min(c, 5))
+base  = 50 + 10 × L
+speed = 10000 + 5000 × max(0, target − t) ÷ target      (whole-number division, t in ms)
+combo = 10000 + 1000 × min(c, 5)
+item  = base × speed × combo ÷ 100000000                (whole-number division)
 ```
 
 - *L* = item level (1–10); base(L) = 50 + 10 × L.
 - *t* = seconds taken; t_target(L) is set per type (tables below). Faster than target earns up to +50%.
-- *c* = current combo (correct answers in a row); up to +50%.
+- *c* = correct answers in a row before this one; up to +50%.
 - A wrong answer scores 0, resets the combo, and locks input for 1.5 s.
-- Round score = sum of item scores, rounded to an integer. Accuracy = correct ÷ attempted.
+- Round score = sum of item scores. Accuracy = correct ÷ attempted, in hundredths of a percent.
 - Stars: 1 star for any finish, 2 for accuracy ≥ 80%, 3 for accuracy ≥ 90% and a personal-best or top-quartile score.
 
 ### Difficulty levels
@@ -34,7 +37,7 @@ Each type has levels 1–10. Within a round, the level starts at the player's ra
 
 ### Server verification
 
-The app submits: `round_seed`, `generator_version`, puzzle type, starting level, any boosts used, and for each item its index, the answer chosen, and the monotonic time when it was shown and answered. The server regenerates each item, checks the answer, applies the level rule and recomputes the score. The client's score is display-only.
+The app submits `round_seed`, any boosts used, and for each item the monotonic times it was shown and answered plus its answer: `choice` (What Comes Next), `placed` tile indexes (Number Balance), or `pieces` with `option` and `rotations` (Rotate & Fit). The server takes the type, level and versions from the seed. The server regenerates each item, checks the answer, applies the level rule and recomputes the score. The client's score is display-only.
 
 ### Boosts, offline rounds and rewards
 
@@ -45,7 +48,7 @@ The app submits: `round_seed`, `generator_version`, puzzle type, starting level,
 ### Visual vocabulary
 
 - 48 icons in 8 groups (fruit, animals, transport, weather, tools, food, sports, nature), plus 8 basic shapes and the digits 0–9 with + − × (the only characters allowed in play).
-- 6 colours chosen to differ in lightness as well as hue, so colour-blind players can tell them apart; never rely on red vs green alone.
+- 6 colours chosen to differ in lightness as well as hue. **Every puzzle must be solvable without colour:** colour only repeats another feature, and no two options may differ in colour alone.
 - Icons are flat vector, readable at 32 px, with no text, gestures, flags, religious or political symbols.
 
 ## What Comes Next (pattern matching)
@@ -61,13 +64,13 @@ A row of tiles follows a pattern and ends in an empty slot. The player picks the
 | Rotation step | arrow turns 90° each tile |
 | Count step | 1 dot, 2 dots, 3 dots, ? |
 | Size step | small, medium, large, small, ? |
-| Two rules at once | colour cycles while rotation steps |
+| Two rules at once | size cycles while rotation steps |
 
 ### Generation
 
 1. Pick one or two rules and their parameters from the level table.
 2. Build the sequence and the correct next tile.
-3. Build distractors that each break exactly one rule (wrong colour, wrong rotation, wrong count). No distractor may also be a valid answer.
+3. Build distractors that each differ from the answer in one of shape, rotation, size or count, never colour alone. No distractor may also be a valid answer.
 4. Shuffle the options with the seed.
 
 ### Levels
@@ -110,7 +113,7 @@ Two sides of a balance show numbers as digits or dot groups. One side has empty 
 
 - Tap a tile to place it in the next slot; tap a placed tile to send it back. The item is answered when all slots are full.
 - Wrong answer: the balance tips, 1.5 s lockout, combo reset.
-- Validator test: for every generated item, exactly one tile combination balances.
+- Validator test: for every generated item, every arrangement that balances uses the same set of tiles. The server accepts any order that balances.
 
 ## Rotate & Fit (spatial)
 
@@ -152,7 +155,7 @@ A shape has a gap cut out of it. The player picks, and at higher levels rotates,
 ### Adaptive difficulty
 
 - Each player has a rating per puzzle type, starting at 900. Level = clamp(round((rating − 800) ÷ 100) + 1, 1, 10), so new players start at level 2.
-- After each round: rating += K × (accuracy − 0.65), with K = 100 for a player's first 10 rounds of that type, then 40.
+- Ratings are stored ×100 and limited to 750–1750. After each round: rating_x100 += K × (accuracy_bp − 6500) ÷ 100, with K = 100 for a player's first 10 rounds of that type, then 40.
 - This aims for about 65% success. Only the server updates ratings.
 
 ### Fair-play checks (server)
@@ -160,7 +163,7 @@ A shape has a gap cut out of it. The player picks, and at higher levels rotates,
 | Check | Rule | Result |
 | --- | --- | --- |
 | Reaction time | No answer faster than 150 ms after an item appears | Reject round |
-| Round length | Moves must fit in 60 s plus 2 s tolerance | Reject round |
+| Round length | Quick Round moves must fit in 60 s plus 2 s tolerance. The Daily Puzzle is exempt. Boost time arrives in M4 | Reject round |
 | Seed reuse | Each round seed accepted once | Reject round |
 | Robotic timing | Answer intervals too regular (very low variance) over many rounds | Risk flag |
 | Impossible streaks | Accuracy and speed far above the player's history or the top 0.1% | Risk flag, hold prizes |
