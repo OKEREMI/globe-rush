@@ -11,6 +11,7 @@ Phase 1 needs no vendor answers, so building can start today while the outreach 
 | 1 · Build the core | M0–M3 | Setup, sign-up, ledger, 3 puzzles, Daily Puzzle | **Gate 1:** ad network and payout provider confirmed |
 | 2 · Earning & money | M4–M6 (sandbox only) | Boosts, prize pools, wallet, payouts, fair-play checks | — |
 | 3 · Polish & ready | M7–M8 | All 21 screens, analytics, QA, Play Store listing | **Gate 2:** lawyer sign-off, terms live, sponsor funded |
+| DevOps phase | After M8 | Real staging, CI/CD, monitoring | — |
 | 4 · Closed pilot | 4 weeks, ~300 players | Real payouts start; public launch only if pass bars are met | — |
 
 Phase 2 uses test ads and the Flutterwave sandbox; real money only flows in the pilot, after Gate 2.

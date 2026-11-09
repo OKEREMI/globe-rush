@@ -109,8 +109,9 @@ Follow `docs/design/README.md` and `docs/design/tokens.json` (exact values win o
 
 ## Git workflow (always follow)
 
-- After finishing each task, when tests pass, commit with a clear message (e.g. "M0: add /health endpoint") and push to origin main.
-- At the end of each milestone, commit and push, then tell the user the commit hash.
+- Use one branch per milestone (e.g. `m1`). Don't commit milestone work directly to main.
+- After finishing each task, when tests pass, commit with a clear message (e.g. "M0: add /health endpoint") and push the milestone branch.
+- When the milestone's "done when" checks in docs/build-plan.md pass, merge its branch into main, push main, then tell the user the commit hash.
 - Never commit .env files, secrets, keys or build outputs; check .gitignore first.
 - Never force-push, rewrite history or delete branches without asking the user.
 - If a push fails, tell the user the error in plain words.
