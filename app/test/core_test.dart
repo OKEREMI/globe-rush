@@ -2,12 +2,15 @@ import 'package:app/core/config/config_repository.dart';
 import 'package:app/core/network/api_client.dart';
 import 'package:app/core/platform/app_platform.dart';
 import 'package:app/features/auth/auth_controller.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/test_app.dart';
+
+final server0Token = ValueNotifier<int>(1);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -150,6 +153,29 @@ void main() {
       expect(services.auth.user, isNotNull);
       await services.auth.submitAge(year: 1990, month: 5);
       expect(consentCalls, 2);
+    });
+
+    test('two calls that both find the token expired refresh only once', () async {
+      var refreshes = 0;
+      final server = FakeServer((path, body) {
+        if (path == '/v1/auth/refresh') {
+          refreshes += 1;
+          return jsonResponse({...session(), 'access_token': 'fresh'});
+        }
+        if (path == '/v1/auth/otp/verify') return jsonResponse(session());
+        if (path == '/v1/consents') return http.Response('', 204);
+        return server0Token.value == 0
+            ? errorResponse('unauthorized', 401)
+            : jsonResponse({});
+      });
+      final (services, _) = await buildServices(server);
+      await services.auth.verifyCode('+2348012345678', '123456');
+      server0Token.value = 0;
+      final first = services.auth.authorizedPost('/x', {});
+      final second = services.auth.authorizedPost('/y', {});
+      await expectLater(first, throwsA(isA<ApiException>()));
+      await expectLater(second, throwsA(isA<ApiException>()));
+      expect(refreshes, 1);
     });
 
     test('refreshes an expired access token once, then retries', () async {

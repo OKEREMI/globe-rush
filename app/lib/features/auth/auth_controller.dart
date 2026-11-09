@@ -39,6 +39,7 @@ class AuthController {
 
   String? _accessToken;
   bool _consentsPending = false;
+  Future<void>? _refreshing;
   UserSummary? user;
 
   /// Decides the first screen. Being offline keeps a signed-in player signed in.
@@ -133,7 +134,7 @@ class AuthController {
     } on ApiException catch (error) {
       final refreshToken = await _store.read(_refreshTokenKey);
       if (error.status != 401 || refreshToken == null) rethrow;
-      await _refresh(refreshToken);
+      await (_refreshing ??= _refresh(refreshToken).whenComplete(() => _refreshing = null));
       return call(_accessToken!);
     }
   }

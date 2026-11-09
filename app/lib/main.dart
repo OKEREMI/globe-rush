@@ -11,6 +11,7 @@ import 'features/auth/auth_controller.dart';
 import 'features/auth/splash_screen.dart';
 import 'features/rounds/round_repository.dart';
 import 'features/rounds/round_store.dart';
+import 'features/rounds/round_sync.dart';
 import 'l10n/generated/app_localizations.dart';
 
 Future<void> main() async {
@@ -19,17 +20,19 @@ Future<void> main() async {
   final api = ApiClient(http.Client());
   final config = ConfigRepository(api, prefs);
   final auth = AuthController(api, createTokenStore());
+  final rounds = RoundRepository(
+    auth: auth,
+    config: config,
+    prefs: prefs,
+    store: FileRoundStore.inAppSupport(),
+  );
   runApp(
     GlobeRushApp(
       services: AppServices(
         config: config,
         auth: auth,
-        rounds: RoundRepository(
-          auth: auth,
-          config: config,
-          prefs: prefs,
-          store: FileRoundStore.inAppSupport(),
-        ),
+        rounds: rounds,
+        sync: RoundSync(rounds),
       ),
     ),
   );

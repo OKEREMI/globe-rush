@@ -7,6 +7,7 @@ import 'package:app/core/platform/token_store.dart';
 import 'package:app/features/auth/auth_controller.dart';
 import 'package:app/features/rounds/round_repository.dart';
 import 'package:app/features/rounds/round_store.dart';
+import 'package:app/features/rounds/round_sync.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -70,17 +71,14 @@ Future<(AppServices, InMemoryTokenStore)> buildServices(FakeServer server) async
   final store = InMemoryTokenStore();
   final config = ConfigRepository(api, prefs);
   final auth = AuthController(api, store);
+  final rounds = RoundRepository(
+    auth: auth,
+    config: config,
+    prefs: prefs,
+    store: InMemoryRoundStore(),
+  );
   return (
-    AppServices(
-      config: config,
-      auth: auth,
-      rounds: RoundRepository(
-        auth: auth,
-        config: config,
-        prefs: prefs,
-        store: InMemoryRoundStore(),
-      ),
-    ),
+    AppServices(config: config, auth: auth, rounds: rounds, sync: RoundSync(rounds)),
     store,
   );
 }

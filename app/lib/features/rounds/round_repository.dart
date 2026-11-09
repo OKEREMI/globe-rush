@@ -172,6 +172,8 @@ class RoundRepository {
     return results;
   }
 
+  Future<int> pendingCount() async => (await _store.pending()).length;
+
   /// Uploads saved rounds in play order, and refreshes the offline seeds.
   Future<void> syncInBackground() async {
     try {

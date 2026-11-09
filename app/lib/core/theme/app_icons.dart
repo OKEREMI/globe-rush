@@ -116,6 +116,12 @@ abstract final class AppIcons {
     _line(c, p, 18, 6, 6, 18);
   }
 
+  static void timer(Canvas c, Paint p) {
+    c.drawCircle(const Offset(12, 13), 8, p);
+    _polyline(c, p, const [Offset(12, 9), Offset(12, 13), Offset(14, 15)]);
+    _line(c, p, 10, 2, 14, 2);
+  }
+
   static void bolt(Canvas c, Paint p) {
     _polyline(c, p, const [
       Offset(13, 2),

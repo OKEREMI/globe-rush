@@ -162,6 +162,7 @@ class _RoundScreenState extends State<RoundScreen> {
     };
     final services = widget.services;
     final outcome = await services.rounds.finishRound(round);
+    await services.sync.refreshCount();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(

@@ -483,6 +483,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A new version is ready. Update to keep playing.'**
   String get updateRequired;
+
+  /// No description provided for @roundsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 round waiting to sync} other{{count} rounds waiting to sync}}'**
+  String roundsWaiting(int count);
+
+  /// No description provided for @synced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get synced;
 }
 
 class _AppLocalizationsDelegate

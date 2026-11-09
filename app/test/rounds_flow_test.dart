@@ -156,6 +156,8 @@ void main() {
     );
     await playToEnd(tester, services, (v) => now = v);
     expect(find.textContaining('update when'), findsOneWidget);
+    expect(services.sync.waiting, 1);
+    services.sync.stop();
   });
 
   testWidgets('input is locked for the wrong-answer time', (tester) async {

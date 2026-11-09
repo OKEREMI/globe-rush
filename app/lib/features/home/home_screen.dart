@@ -5,6 +5,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../rounds/round_flow.dart';
+import '../rounds/round_sync.dart';
 
 /// A working Quick Round button for now. The full Home arrives in M7.
 class HomeScreen extends StatefulWidget {
@@ -22,7 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    widget.services.rounds.syncInBackground();
+    widget.services.sync.start();
   }
 
   Future<void> _play() async {
@@ -30,7 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _starting = true);
     await startQuickRound(context, widget.services);
     if (mounted) setState(() => _starting = false);
-    widget.services.rounds.syncInBackground();
+    widget.services.sync.sync();
   }
 
   @override
@@ -39,12 +40,85 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5),
-          child: Center(
-            child: QuickRoundButton(
-              label: AppLocalizations.of(context).quickRound,
-              onPressed: _play,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Spacer(),
+              QuickRoundButton(
+                label: AppLocalizations.of(context).quickRound,
+                onPressed: _play,
+              ),
+              // The equal Spacer keeps the button centred, with or without the pill.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.s4),
+                    child: SyncIndicator(sync: widget.services.sync),
+                  ),
+                ),
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shows rounds waiting to upload, then a brief confirmation.
+class SyncIndicator extends StatelessWidget {
+  const SyncIndicator({required this.sync, super.key});
+
+  final RoundSync sync;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListenableBuilder(
+      listenable: sync,
+      builder: (context, _) {
+        if (sync.waiting > 0) {
+          return _pill(
+            const StrokeIcon(AppIcons.timer, size: 18, color: AppColors.inkMuted),
+            l10n.roundsWaiting(sync.waiting),
+            AppText.pill.copyWith(color: AppColors.inkMuted),
+          );
+        }
+        if (sync.justSynced) {
+          return _pill(
+            const StrokeIcon(
+              AppIcons.check,
+              size: 18,
+              color: AppColors.success,
+              strokeWidth: 2.4,
+            ),
+            l10n.synced,
+            AppText.pill.copyWith(color: AppColors.success),
+          );
+        }
+        return const SizedBox.shrink();
+      },
+    );
+  }
+
+  Widget _pill(Widget icon, String text, TextStyle style) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceCard,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: cardShadow,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            icon,
+            const SizedBox(width: 6),
+            Flexible(child: Text(text, style: style)),
+          ],
         ),
       ),
     );

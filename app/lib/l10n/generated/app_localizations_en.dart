@@ -226,4 +226,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateRequired =>
       'A new version is ready. Update to keep playing.';
+
+  @override
+  String roundsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rounds waiting to sync',
+      one: '1 round waiting to sync',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get synced => 'Synced';
 }

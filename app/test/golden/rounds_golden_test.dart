@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:app/core/app_services.dart';
 import 'package:app/core/theme/app_theme.dart';
+import 'package:app/features/home/home_screen.dart';
 import 'package:app/features/rounds/engine/generators.dart';
 import 'package:app/features/rounds/puzzle_palette.dart';
 import 'package:app/features/rounds/result_screen.dart';
@@ -14,6 +15,7 @@ import 'package:app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/test_app.dart';
@@ -189,6 +191,33 @@ void main() {
       await expectGolden(name);
     });
   }
+
+  testWidgets('Home: rounds waiting and synced', (tester) async {
+    final server = FakeServer((_, _) => throw http.ClientException('down'));
+    final app = (await tester.runAsync(() => buildServices(server)))!.$1;
+    await tester.runAsync(
+      () => app.rounds.finishRound({'seed': 'one', 'device_ended_ms': 1, 'moves': <Object>[]}),
+    );
+    await pumpScreen(tester, HomeScreen(services: app));
+    await tester.pump();
+    await tester.pump();
+    debugDisableShadows = false;
+    await expectGolden('home_sync_waiting');
+
+    server.handler = (path, body) => path == '/v1/rounds/submit'
+        ? jsonResponse({
+            'results': [
+              {'seed': 'one', 'status': 'verified'},
+            ],
+          })
+        : errorResponse('not_found', 404);
+    await app.sync.sync();
+    await tester.pump();
+    debugDisableShadows = false;
+    await expectGolden('home_synced');
+    await tester.pump(app.sync.syncedShown);
+    app.sync.stop();
+  });
 
   testWidgets('Result (Result.png)', (tester) async {
     final app = await tester.runAsync(services);

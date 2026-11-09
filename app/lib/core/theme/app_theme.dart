@@ -130,6 +130,7 @@ abstract final class AppText {
     color: AppColors.inkMuted,
   );
   static final playChip = _style('Fredoka', 18, 22, 600);
+  static final pill = _style('Inter', 15, 20, 700);
   static final score = _style('Fredoka', 64, 64, 700);
   static final rewardButton = _style('Fredoka', 22, 28, 600);
   static final overlineOnNavy = _style(
