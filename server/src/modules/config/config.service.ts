@@ -78,6 +78,7 @@ export function toPublicConfig(config: CountryConfig) {
     offline_seed_limit: config.offline_seed_limit,
     min_generator_version: config.min_generator_version,
     puzzle_types: config.puzzle_types,
+    share_url: config.share_url,
     xp: {
       per_round: config.rewards.xp_per_round,
       per_correct: config.rewards.xp_per_correct,

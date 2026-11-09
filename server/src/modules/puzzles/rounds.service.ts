@@ -8,6 +8,8 @@ import { creditInTransaction } from '../ledger/ledger.service.js';
 import { latestRules, rulesByVersion, type VersionedRules } from './rules.service.js';
 import { PUZZLE_TYPES, type PuzzleRules, type PuzzleType } from './rules.types.js';
 import { levelForRating, starsFor, updatedRating, type ReplayResult } from './scoring.js';
+import { advanceChallenges } from './challenges.service.js';
+import { weeklyRankOf } from './leaderboards.service.js';
 import { verifyRound, type Submission } from './verify.js';
 
 type Db = pg.Pool | pg.PoolClient;
@@ -34,9 +36,11 @@ export interface RoundOutcome {
   xp: number;
   new_best: boolean;
   played_offline: boolean;
+  /** Only for online rounds, which are the only ones ranked. */
+  weekly_rank?: number | null;
 }
 
-async function configForUser(db: Db, userId: string): Promise<CountryConfig> {
+export async function configForUser(db: Db, userId: string): Promise<CountryConfig> {
   const user = await db.query<{ country: string }>('SELECT country FROM users WHERE id = $1', [
     userId,
   ]);
@@ -317,7 +321,21 @@ async function acceptRound(
     played_offline: seed.offline,
   };
   const roundId = await storeRound(client, seed, submission, hash, outcome);
-  if (replay.attempted > 0) await updateRating(client, seed, rules, replay.accuracy_bp);
+  if (replay.attempted > 0) {
+    await updateRating(client, seed, rules, replay.accuracy_bp);
+    await advanceChallenges(client, {
+      userId: seed.user_id,
+      config,
+      nowMs: Date.now(),
+      event: {
+        rounds: 1,
+        correct: replay.correct,
+        bestCombo: replay.best_combo,
+        stars: outcome.stars,
+        finishedDaily: false,
+      },
+    });
+  }
   if (outcome.xp > 0) {
     await creditInTransaction(client, {
       userId: seed.user_id,
@@ -395,7 +413,11 @@ export async function submitRounds(
 ): Promise<RoundOutcome[]> {
   const outcomes: RoundOutcome[] = [];
   for (const submission of submissions) {
-    outcomes.push(await processRound(pool, userId, submission));
+    const outcome = await processRound(pool, userId, submission);
+    if (outcome.status === 'verified' && !outcome.played_offline) {
+      outcome.weekly_rank = await weeklyRankOf(pool, userId, Date.now());
+    }
+    outcomes.push(outcome);
   }
   return outcomes;
 }
