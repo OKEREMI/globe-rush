@@ -2,6 +2,7 @@ import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createPostgres, pingPostgres } from './db/postgres.js';
 import { createRedis, pingRedis } from './db/redis.js';
+import { DevSmsProvider } from './providers/sms/sms.provider.js';
 
 const config = loadConfig();
 const pool = createPostgres(config.databaseUrl);
@@ -12,6 +13,17 @@ const app = buildApp({
   checks: {
     postgres: () => pingPostgres(pool),
     redis: () => pingRedis(redis),
+  },
+  config: { pool, adminToken: config.adminApiToken },
+  auth: {
+    pool,
+    redis,
+    sms: new DevSmsProvider(),
+    secrets: {
+      jwtSecret: config.jwtSecret,
+      phoneEncryptionKey: config.phoneEncryptionKey,
+      phoneHashKey: config.phoneHashKey,
+    },
   },
 });
 

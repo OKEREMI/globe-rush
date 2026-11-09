@@ -1,0 +1,415 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import { Redis } from 'ioredis';
+import type pg from 'pg';
+import { buildApp } from '../../app.js';
+import type { SmsProvider } from '../../providers/sms/sms.provider.js';
+import { appPool } from '../../test/db.js';
+import { getLiveConfig, publishConfig } from '../config/config.service.js';
+import { credit } from '../ledger/ledger.service.js';
+import { keyedHash } from './phone.js';
+
+const secrets = {
+  jwtSecret: randomBytes(32),
+  phoneEncryptionKey: randomBytes(32),
+  phoneHashKey: randomBytes(32),
+};
+const up = async () => {};
+
+let pool: pg.Pool;
+let redis: Redis;
+let app: FastifyInstance;
+let sentCodes: Map<string, string>;
+let smsBehaviour: 'ok' | 'fail' | 'hang';
+
+const sms: SmsProvider = {
+  sendOtp(phone, code) {
+    if (smsBehaviour === 'fail') return Promise.reject(new Error('provider down'));
+    if (smsBehaviour === 'hang') return new Promise(() => {});
+    sentCodes.set(phone, code);
+    return Promise.resolve();
+  },
+};
+
+beforeAll(() => {
+  pool = appPool();
+  redis = new Redis(process.env.REDIS_URL!);
+  app = buildApp({
+    checks: { postgres: up, redis: up },
+    auth: { pool, redis, sms, secrets, smsTimeoutMs: 50 },
+  });
+});
+
+afterAll(async () => {
+  await app.close();
+  await pool.end();
+  redis.disconnect();
+});
+
+beforeEach(() => {
+  sentCodes = new Map();
+  smsBehaviour = 'ok';
+});
+
+const newPhone = () => `+23480${String(randomInt(0, 1e8)).padStart(8, '0')}`;
+const newDevice = () => randomUUID();
+const randomIp = () => `10.${randomInt(0, 255)}.${randomInt(0, 255)}.${randomInt(1, 255)}`;
+
+function post(url: string, payload: object, token?: string, remoteAddress = randomIp()) {
+  return app.inject({
+    method: 'POST',
+    url,
+    payload,
+    remoteAddress,
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+}
+
+const requestCode = (phone: string, ip?: string) =>
+  post('/v1/auth/otp/request', { phone }, undefined, ip);
+const verify = (phone: string, code: string, deviceId: string) =>
+  post('/v1/auth/otp/verify', { phone, code, device_id: deviceId });
+
+function wrongCodeFor(code: string): string {
+  return code === '000000' ? '000001' : '000000';
+}
+
+async function signUp(phone = newPhone(), deviceId = newDevice()) {
+  await requestCode(phone);
+  const response = await verify(phone, sentCodes.get(phone)!, deviceId);
+  expect(response.statusCode).toBe(200);
+  await clearCooldown(phone);
+  return { phone, deviceId, ...response.json() };
+}
+
+async function clearCooldown(phone: string): Promise<void> {
+  await redis.del(`otp:cooldown:${keyedHash(secrets.phoneHashKey, 'otp-key', phone)}`);
+}
+
+const refresh = (token: string) => post('/v1/auth/refresh', { refresh_token: token });
+const setAge = (token: string, year: number, month = 1) =>
+  post('/v1/profile/age', { birth_year: year, birth_month: month }, token);
+
+async function flags(userId: string): Promise<string[]> {
+  const result = await pool.query<{ signal: string }>(
+    'SELECT signal FROM risk_flags WHERE user_id = $1',
+    [userId],
+  );
+  return result.rows.map((row) => row.signal);
+}
+
+describe('requesting a code', () => {
+  it('sends a 6-digit code', async () => {
+    const phone = newPhone();
+    expect((await requestCode(phone)).statusCode).toBe(202);
+    expect(sentCodes.get(phone)).toMatch(/^\d{6}$/);
+  });
+
+  it('rejects a number that is not Nigerian', async () => {
+    const response = await requestCode('+14155550100');
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error).toBe('invalid_phone');
+  });
+
+  it('enforces the resend cooldown', async () => {
+    const phone = newPhone();
+    await requestCode(phone);
+    const second = await requestCode(phone);
+    expect(second.statusCode).toBe(429);
+    expect(second.json().error).toBe('otp_cooldown');
+    expect(second.json().retry_after).toBeGreaterThan(0);
+  });
+
+  it('limits requests per phone', async () => {
+    const phone = newPhone();
+    for (let i = 0; i < 5; i += 1) {
+      expect((await requestCode(phone)).statusCode).toBe(202);
+      await clearCooldown(phone);
+    }
+    expect((await requestCode(phone)).json().error).toBe('rate_limited');
+  });
+
+  it('limits requests per IP address', async () => {
+    const ip = randomIp();
+    for (let i = 0; i < 20; i += 1) {
+      expect((await requestCode(newPhone(), ip)).statusCode).toBe(202);
+    }
+    expect((await requestCode(newPhone(), ip)).json().error).toBe('rate_limited');
+  });
+
+  it.each(['fail', 'hang'] as const)(
+    'reports SMS trouble (%s), then allows an immediate retry',
+    async (behaviour) => {
+      const phone = newPhone();
+      smsBehaviour = behaviour;
+      const failed = await requestCode(phone);
+      expect(failed.statusCode).toBe(503);
+      expect(failed.json().error).toBe('sms_unavailable');
+
+      smsBehaviour = 'ok';
+      expect((await requestCode(phone)).statusCode).toBe(202);
+    },
+  );
+});
+
+describe('verifying a code', () => {
+  it('signs up a new player and stores the phone only in protected form', async () => {
+    const { user, access_token, refresh_token, phone } = await signUp();
+    expect(user).toMatchObject({ age_set: false, is_adult: false, wallet_frozen: false });
+    expect(access_token).toBeTruthy();
+    expect(refresh_token).toBeTruthy();
+
+    const row = await pool.query<{ phone_encrypted: string; phone_hash: string }>(
+      'SELECT phone_encrypted, phone_hash FROM users WHERE id = $1',
+      [user.id],
+    );
+    expect(JSON.stringify(row.rows[0])).not.toContain(phone.slice(4));
+  });
+
+  it('returns the same account for the same number', async () => {
+    const first = await signUp();
+    const second = await signUp(first.phone, first.deviceId);
+    expect(second.user.id).toBe(first.user.id);
+  });
+
+  it('rejects a wrong code', async () => {
+    const phone = newPhone();
+    await requestCode(phone);
+    const response = await verify(phone, wrongCodeFor(sentCodes.get(phone)!), newDevice());
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error).toBe('otp_wrong');
+  });
+
+  it('rejects a replayed code', async () => {
+    const phone = newPhone();
+    await requestCode(phone);
+    const code = sentCodes.get(phone)!;
+    expect((await verify(phone, code, newDevice())).statusCode).toBe(200);
+    expect((await verify(phone, code, newDevice())).json().error).toBe('otp_expired');
+  });
+
+  it('accepts a correct code only once under concurrent requests', async () => {
+    const phone = newPhone();
+    await requestCode(phone);
+    const code = sentCodes.get(phone)!;
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => verify(phone, code, newDevice())),
+    );
+    expect(results.filter((r) => r.statusCode === 200)).toHaveLength(1);
+  });
+
+  it('reports an expired code', async () => {
+    const phone = newPhone();
+    await requestCode(phone);
+    const code = sentCodes.get(phone)!;
+    await redis.del(`otp:code:${keyedHash(secrets.phoneHashKey, 'otp-key', phone)}`);
+    expect((await verify(phone, code, newDevice())).json().error).toBe('otp_expired');
+  });
+
+  it('locks the code after too many wrong attempts, even for the right code', async () => {
+    const phone = newPhone();
+    await requestCode(phone);
+    const code = sentCodes.get(phone)!;
+    for (let i = 0; i < 5; i += 1) {
+      await verify(phone, wrongCodeFor(code), newDevice());
+    }
+    expect((await verify(phone, code, newDevice())).json().error).toBe('otp_too_many');
+    expect((await verify(phone, code, newDevice())).json().error).toBe('otp_expired');
+  });
+
+  it('refuses a banned player', async () => {
+    const { user, phone } = await signUp();
+    await pool.query(`UPDATE users SET status = 'banned' WHERE id = $1`, [user.id]);
+    await requestCode(phone);
+    const response = await verify(phone, sentCodes.get(phone)!, newDevice());
+    expect(response.statusCode).toBe(403);
+    expect(response.json().error).toBe('banned');
+  });
+});
+
+describe('devices and recycled numbers', () => {
+  async function makeInactive(userId: string, days: number): Promise<void> {
+    await pool.query(
+      `UPDATE devices SET last_seen = now() - make_interval(days => $2) WHERE user_id = $1`,
+      [userId, days],
+    );
+  }
+
+  it('flags a second account on the same device but still lets it sign up', async () => {
+    const first = await signUp();
+    const second = await signUp(newPhone(), first.deviceId);
+    expect(await flags(second.user.id)).toEqual(['multiple_accounts_on_device']);
+    expect(await flags(first.user.id)).toEqual([]);
+  });
+
+  it('freezes the wallet after 90+ inactive days on a new device', async () => {
+    const first = await signUp();
+    await makeInactive(first.user.id, 91);
+    const second = await signUp(first.phone, newDevice());
+    expect(second.user.wallet_frozen).toBe(true);
+    expect(await flags(first.user.id)).toEqual(['phone_reverified_after_inactivity']);
+  });
+
+  it('does not freeze after only 89 inactive days', async () => {
+    const first = await signUp();
+    await makeInactive(first.user.id, 89);
+    expect((await signUp(first.phone, newDevice())).user.wallet_frozen).toBe(false);
+  });
+
+  it('does not freeze when the same device returns after 90+ days', async () => {
+    const first = await signUp();
+    await makeInactive(first.user.id, 120);
+    expect((await signUp(first.phone, first.deviceId)).user.wallet_frozen).toBe(false);
+  });
+});
+
+describe('refreshing a session', () => {
+  it('rotates the token and returns the player state', async () => {
+    const { refresh_token, user } = await signUp();
+    const response = await refresh(refresh_token);
+    expect(response.statusCode).toBe(200);
+    const next = response.json();
+    expect(next.refresh_token).not.toBe(refresh_token);
+    expect(next.user.id).toBe(user.id);
+  });
+
+  it('treats a quick retry of the last token as a lost response', async () => {
+    const { refresh_token } = await signUp();
+    await refresh(refresh_token);
+    expect((await refresh(refresh_token)).statusCode).toBe(200);
+  });
+
+  it('ends the session when an old token is reused after the grace period', async () => {
+    const { refresh_token, user } = await signUp();
+    const next = (await refresh(refresh_token)).json();
+    await pool.query(
+      `UPDATE sessions SET rotated_at = now() - interval '1 minute' WHERE user_id = $1`,
+      [user.id],
+    );
+    expect((await refresh(refresh_token)).statusCode).toBe(401);
+    expect((await refresh(next.refresh_token)).statusCode).toBe(401);
+  });
+
+  it('rejects an unknown token', async () => {
+    expect((await refresh('not-a-real-token')).statusCode).toBe(401);
+  });
+
+  it('rejects an expired session', async () => {
+    const { refresh_token, user } = await signUp();
+    await pool.query(
+      `UPDATE sessions SET expires_at = now() - interval '1 second' WHERE user_id = $1`,
+      [user.id],
+    );
+    expect((await refresh(refresh_token)).statusCode).toBe(401);
+  });
+
+  it('ends a banned player session', async () => {
+    const { refresh_token, user } = await signUp();
+    await pool.query(`UPDATE users SET status = 'banned' WHERE id = $1`, [user.id]);
+    expect((await refresh(refresh_token)).statusCode).toBe(403);
+  });
+
+  it('updates the device last_seen', async () => {
+    const { refresh_token, user } = await signUp();
+    await pool.query(
+      `UPDATE devices SET last_seen = now() - interval '5 days' WHERE user_id = $1`,
+      [user.id],
+    );
+    await refresh(refresh_token);
+    const row = await pool.query<{ recent: boolean }>(
+      `SELECT last_seen > now() - interval '1 minute' AS recent FROM devices WHERE user_id = $1`,
+      [user.id],
+    );
+    expect(row.rows[0]!.recent).toBe(true);
+  });
+});
+
+describe('age gate', () => {
+  const thisYear = new Date().getUTCFullYear();
+  const policy = { dailyRpCap: 300, reviewWindowHours: 24, timezone: 'Africa/Lagos' };
+
+  const rpFor = (userId: string) =>
+    credit(pool, {
+      userId,
+      currency: 'RP',
+      amount: 10,
+      reason: 'round',
+      refType: 'round',
+      refId: randomUUID(),
+      policy,
+    });
+
+  it('marks an adult, who can then earn RP', async () => {
+    const { access_token, user } = await signUp();
+    const response = await setAge(access_token, thisYear - 30);
+    expect(response.json()).toMatchObject({ age_set: true, is_adult: true });
+    expect(await rpFor(user.id)).toMatchObject({ outcome: 'credited' });
+  });
+
+  it('keeps an under-18 on XP only: no RP row can be written', async () => {
+    const { access_token, user } = await signUp();
+    const response = await setAge(access_token, thisYear - 15);
+    expect(response.json()).toMatchObject({ age_set: true, is_adult: false });
+    await expect(rpFor(user.id)).rejects.toThrow('non-adult');
+  });
+
+  it('can be set only once', async () => {
+    const { access_token } = await signUp();
+    await setAge(access_token, thisYear - 15);
+    const second = await setAge(access_token, thisYear - 30);
+    expect(second.statusCode).toBe(409);
+    expect(second.json().error).toBe('age_already_set');
+  });
+
+  it('needs a valid session', async () => {
+    expect((await setAge('garbage', thisYear - 30)).statusCode).toBe(401);
+  });
+
+  it.each([
+    ['a future year', thisYear + 1, 1],
+    ['a month out of range', thisYear - 30, 13],
+  ])('rejects %s', async (_label, year, month) => {
+    const { access_token } = await signUp();
+    expect((await setAge(access_token, year, month)).statusCode).toBe(400);
+  });
+
+  it('stops a player below the minimum age and stores nothing', async () => {
+    const nigeria = (await getLiveConfig(pool, 'NG'))!.config;
+    const country = `Y${String.fromCharCode(65 + randomInt(0, 26))}`;
+    await publishConfig(pool, { country, config: { ...nigeria, min_age: 13 }, actor: 'test' });
+
+    const { access_token, user } = await signUp();
+    await pool.query('UPDATE users SET country = $1 WHERE id = $2', [country, user.id]);
+    const response = await setAge(access_token, thisYear - 10);
+    expect(response.statusCode).toBe(403);
+    expect(response.json().error).toBe('below_min_age');
+
+    const row = await pool.query('SELECT birth_year, adult_from FROM users WHERE id = $1', [
+      user.id,
+    ]);
+    expect(row.rows[0]).toEqual({ birth_year: null, adult_from: null });
+  });
+});
+
+describe('consents', () => {
+  it('records acceptance, and a repeat is harmless', async () => {
+    const { access_token, user } = await signUp();
+    const payload = { consents: [{ document: 'terms', version: 'v1' }] };
+    expect((await post('/v1/consents', payload, access_token)).statusCode).toBe(204);
+    expect((await post('/v1/consents', payload, access_token)).statusCode).toBe(204);
+    const rows = await pool.query('SELECT 1 FROM user_consents WHERE user_id = $1', [user.id]);
+    expect(rows.rowCount).toBe(1);
+  });
+
+  it('rejects an unknown document', async () => {
+    const { access_token } = await signUp();
+    const payload = { consents: [{ document: 'other', version: 'v1' }] };
+    expect((await post('/v1/consents', payload, access_token)).statusCode).toBe(400);
+  });
+
+  it('needs a valid session', async () => {
+    const payload = { consents: [{ document: 'terms', version: 'v1' }] };
+    expect((await post('/v1/consents', payload)).statusCode).toBe(401);
+  });
+});

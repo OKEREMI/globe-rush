@@ -1,4 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import { AuthError } from './modules/auth/auth.errors.js';
+import { registerAuthRoutes, type AuthRouteDeps } from './modules/auth/auth.routes.js';
 import { registerConfigRoutes, type ConfigRouteDeps } from './modules/config/config.routes.js';
 import { registerHealthRoutes, type HealthChecks } from './modules/health/health.routes.js';
 
@@ -7,6 +9,7 @@ export interface AppOptions {
   healthTimeoutMs?: number;
   logger?: boolean;
   config?: ConfigRouteDeps;
+  auth?: AuthRouteDeps;
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
@@ -15,9 +18,20 @@ export function buildApp(options: AppOptions): FastifyInstance {
     // Reject bad input instead of quietly coercing it or dropping fields.
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false, allowUnionTypes: true } },
   });
+  app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof AuthError) {
+      return reply
+        .code(error.statusCode)
+        .send({ error: error.code, retry_after: error.retryAfterSeconds });
+    }
+    return reply.send(error);
+  });
   registerHealthRoutes(app, options.checks, options.healthTimeoutMs);
   if (options.config) {
     registerConfigRoutes(app, options.config);
+  }
+  if (options.auth) {
+    registerAuthRoutes(app, options.auth);
   }
   return app;
 }
