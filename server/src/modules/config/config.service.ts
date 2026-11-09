@@ -1,0 +1,89 @@
+import type pg from 'pg';
+import { withTransaction } from '../../db/postgres.js';
+import type { CreditPolicy } from '../ledger/ledger.service.js';
+import type { CountryConfig } from './config.schema.js';
+
+export interface VersionedConfig {
+  country: string;
+  version: number;
+  config: CountryConfig;
+}
+
+export class InvalidConfigError extends Error {}
+
+export async function getLiveConfig(
+  db: pg.Pool | pg.PoolClient,
+  country: string,
+): Promise<VersionedConfig | null> {
+  const result = await db.query<{ version: number; config: CountryConfig }>(
+    `SELECT version, config FROM country_config
+     WHERE country = $1 ORDER BY version DESC LIMIT 1`,
+    [country],
+  );
+  const row = result.rows[0];
+  return row ? { country, version: row.version, config: row.config } : null;
+}
+
+function assertValidTimezone(timezone: string): void {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: timezone });
+  } catch {
+    throw new InvalidConfigError(`Unknown timezone: ${timezone}`);
+  }
+}
+
+export function publishConfig(
+  pool: pg.Pool,
+  input: { country: string; config: CountryConfig; actor: string },
+): Promise<VersionedConfig> {
+  assertValidTimezone(input.config.timezone);
+  return withTransaction(pool, async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+      `country_config:${input.country}`,
+    ]);
+    const previous = await getLiveConfig(client, input.country);
+    const version = (previous?.version ?? 0) + 1;
+    await client.query(
+      `INSERT INTO country_config (country, version, config, changed_by)
+       VALUES ($1, $2, $3, $4)`,
+      [input.country, version, input.config, input.actor],
+    );
+    await client.query(
+      `INSERT INTO audit_log (actor, action, entity, entity_id, before, after)
+       VALUES ($1, 'config.publish', 'country_config', $2, $3, $4)`,
+      [input.actor, `${input.country}:${version}`, previous?.config ?? null, input.config],
+    );
+    return { country: input.country, version, config: input.config };
+  });
+}
+
+/** Only what the app needs. Thresholds and revenue shares stay on the server. */
+export function toPublicConfig(config: CountryConfig) {
+  return {
+    currency: config.currency,
+    timezone: config.timezone,
+    min_age: config.min_age,
+    rp_to_minor_unit_rate: config.rp_to_minor_unit_rate,
+    min_payout: config.min_payout,
+    daily_rp_cap: config.daily_rp_cap,
+    daily_rewarded_views: config.daily_rewarded_views,
+    boost_types: config.boost_types,
+    boost_plus_seconds: config.boost_plus_seconds,
+    review_window_hours: config.review_window_hours,
+    first_withdrawal_hold_hours: config.first_withdrawal_hold_hours,
+    calm_mode_interstitial_cap: config.calm_mode_interstitial_cap,
+    interstitial_cap: config.interstitial_cap,
+    banner_cap: config.banner_cap,
+    preload_ads_on_wifi_only: config.preload_ads_on_wifi_only,
+    offline_seed_limit: config.offline_seed_limit,
+    flags: config.flags,
+  };
+}
+
+export function toCreditPolicy(config: CountryConfig): CreditPolicy {
+  return {
+    dailyRpCap: config.daily_rp_cap,
+    reviewWindowHours: config.review_window_hours,
+    timezone: config.timezone,
+  };
+}
