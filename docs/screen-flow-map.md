@@ -43,7 +43,7 @@ The bottom nav (Home, Play, Ranks, Wallet) jumps to the top of each path.
 | 13 | Boost offer | Confirm "Watch a video for +10 s" with a No option | Result, Quick Round start | Needed (sheet) |
 | 14 | Wallet | Balance, pending, activity | Home, Wallet tab | Yes (Wallet) |
 | 15 | Withdraw | Method, amount, summary | Wallet | Yes (Withdraw) |
-| 16 | Add payout account | Bank account, airtime number or mobile money, name check | Withdraw | Needed |
+| 16 | Add payout account | Bank account (OPay and PalmPay count as banks) with name check, or airtime to the verified sign-up phone | Withdraw | Needed |
 | 17 | Withdrawal status | Requested → in review → sent → paid / failed | Withdraw, Wallet activity | Needed |
 | 18 | Verify identity | Extra check above a set amount (hook for BVN/NIN) | Withdraw (when required) | Needed |
 | 19 | Offers (P1) | Partner offerwall, opened in-app | Wallet | Partner's UI |

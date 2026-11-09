@@ -13,18 +13,18 @@ Globe Rush is a language-free mobile puzzle game: one game gives a grandmother i
 - **Large text and calm mode:** comfort settings for older players (v1).
 - **Sponsored videos (behind flag `sponsored_videos`, off):** videos a brand pays Globe Rush for directly, played in our own player, may credit RP. Off until the lawyer approves.
 - **Offerwall (P1):** surveys and app trials that credit Reward Points, if a partner serves Nigeria.
-- **Wallet and withdrawals:** Reward Points cash out by bank transfer, airtime or mobile money.
+- **Wallet and withdrawals:** Reward Points cash out by bank transfer or airtime in Nigeria (OPay and PalmPay count as banks). Mobile money is for later countries.
 - **Later phases (do not build in v1):** Live Arena (5 min, twice daily, sponsor prizes), Family Room (5 players), country leaderboards, squads of 10 with weekly seasons, 8-week ranking seasons, kids mode (cosmetics only, guardian account), regional ad-free pass.
 
 Reference docs (read the ones the task needs): `docs/prd.md`, `docs/decisions.md`, `docs/technical-spec.md`, `docs/puzzle-spec.md`, `docs/screen-flow-map.md`, `docs/build-plan.md`, `docs/prompt-pack.md`, `docs/design/README.md`, `docs/design/tokens.json`, mockups in `docs/design/screens/`.
 
 ## Rules that must never break
 
-1. **Watching an ad-network video NEVER grants Reward Points or anything cash-convertible.** Network rewarded ads grant boosts or cosmetics only (AdMob and Unity Ads policy). No code path may connect `ad_views` to the RP ledger; keep a test that proves it. The only videos that may credit RP are direct sponsor campaigns (`sponsor_video_views`), behind the `sponsored_videos` flag.
+1. **Watching an ad-network video NEVER grants Reward Points or anything cash-convertible.** Network rewarded ads grant boosts or cosmetics only (AdMob and Unity Ads policy). No code path may connect `ad_views` to the RP ledger; keep a test that proves it. The only videos that may credit RP are direct sponsor campaigns (`sponsor_video_views`), behind the `sponsored_videos` flag. Ad rewards must not reach cash indirectly either: a round using a +10 seconds or hint boost earns XP only, never RP or prize rank, and a streak save keeps the streak but pays no streak RP bonus for the saved day.
 2. **The client is never trusted.** All scoring, rankings, boosts, points and payouts are decided on the server. The client sends seeds, moves and timestamps; the server recomputes scores.
 3. **Server-side verification only.** Boosts and offerwall credits are granted only after a verified, signed server-to-server callback. Every callback (accepted or rejected) is logged with a reason.
-4. **The ledger is append-only.** Never update or delete ledger rows; correct with reversal entries. Balances are derived from the ledger. Every credit has a unique `ref_id` (idempotent).
-5. **No cash for under-18s.** Under-18 accounts play for XP only; wallet hidden; cannot win prizes.
+4. **The ledger is append-only.** Never update or delete ledger rows; correct with reversal entries. Balances are derived from the ledger, and pending versus available comes from each row's `available_at`, never from changing a row. Every credit has a unique `ref_id` (idempotent).
+5. **No cash for under-18s.** Under-18 accounts play for XP only; wallet hidden; cannot win prizes. No RP ledger rows are ever written for them.
 6. **Nothing economic is hard-coded.** Rates, caps, minimum payouts, review windows, boost types, prize rules and feature flags live in per-country remote config.
 7. **Skill only.** No chance-based rewards, no paid entry, no deposits, no loot boxes.
 8. **Never pay twice.** Payout requests are idempotent; timeouts are retried safely; failures reverse the debit.
@@ -54,6 +54,13 @@ Reward rates differ by country (sometimes tenfold). The wallet must say so plain
 - Offline: cache 20 rounds. XP shows immediately (confirmed on sync); anything else is credited only after server verification.
 - Signup: phone number + SMS OTP. No email or password in v1.
 - One account per device and per payout destination; extras are flagged.
+- Day boundaries: the Daily Puzzle resets at 00:00 UTC and streaks count on that UTC day. Daily RP caps, rewarded-video limits and challenges reset at the country's local midnight (Africa/Lagos for Nigeria).
+- Prizes: offline rounds and boosted rounds never count toward prize rankings.
+- Daily Puzzle: the attempt starts on the server (`POST /v1/daily/start`), which only then returns the seed.
+- Puzzle generators and scoring are versioned; every round records its `generator_version`.
+- Nigeria payouts: bank transfer and airtime. Airtime goes only to the user's verified sign-up phone, with no name match.
+- Recycled numbers: if a phone number is re-verified on a new device after 90+ days of inactivity, the wallet is frozen for manual review.
+- Account deletion anonymises personal data and keeps ledger rows under the anonymous user id for legal records.
 
 ## Open decisions (use placeholders, do not guess)
 
@@ -61,6 +68,8 @@ Reward rates differ by country (sometimes tenfold). The wallet must say so plain
 - `TBD_OFFERWALL` — Adscend Media or BitLabs (awaiting Nigeria fill and rates). Build behind an `OfferwallProvider` interface.
 - `TBD_RP_RATE_NG` — RP-to-naira rate.
 - `TBD_MIN_PAYOUT_NG` — minimum payout per method.
+- `TBD_MIN_AGE` — minimum signup age (lawyer decides).
+- `TBD_SMS_PROVIDER` — production SMS provider. Build behind an `SmsProvider` interface, with a dev version that prints the OTP in the server log.
 - `sponsored_videos` flag — stays off until the lawyer confirms direct sponsor videos may credit RP (decision E8).
 - Identity checks before payout (lawyer pending). Implement phone verification + payout account name match now; leave a hook for BVN/NIN checks above a configurable amount.
 

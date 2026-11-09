@@ -25,14 +25,14 @@ PostgreSQL holds everything. The ledger is the source of truth for XP and RP; ba
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| users | id, phone (unique), country, birth_year, is_adult, status (active, frozen, banned), created_at | `is_adult` gates every cash feature |
+| users | id, phone (unique, cleared on deletion), country, birth_year, is_adult, status (active, frozen, banned, deleted), wallet_frozen_at, created_at | `is_adult` gates every cash feature. No RP rows are ever written for under-18s. `wallet_frozen_at` blocks withdrawals while play continues |
 | devices | id, user_id, device_hash, integrity_verdict, first_seen, last_seen | Unique device_hash per active account |
 | sessions | id, user_id, device_id, refresh_token_hash, expires_at | Short access token + rotating refresh token |
 | skill_ratings | user_id, puzzle_type, rating, deviation, updated_at | PK (user_id, puzzle_type) |
-| rounds | id, user_id, puzzle_type, seed, difficulty, moves (jsonb), client_started_at, client_ended_at, server_score, status (pending, verified, rejected), played_offline | Score always recomputed on the server |
+| rounds | id, user_id, puzzle_type, seed, generator_version, difficulty, moves (jsonb), boosts_used (jsonb), client_started_at, client_ended_at, server_received_at, server_score, status (pending, verified, rejected), played_offline | Score always recomputed on the server, with the recorded generator version. Rounds with a +10 seconds or hint boost earn XP only. Boosted and offline rounds never count toward prize rankings |
 | daily_puzzles | date (PK), seed, puzzle_type, published | Pre-generated 7 days ahead |
-| daily_attempts | user_id, date, round_id, time_ms, accuracy | PK (user_id, date) enforces one attempt |
-| streaks | user_id, current, longest, last_played_date | |
+| daily_attempts | user_id, date, started_at (server), round_id, time_ms, accuracy | Row created by `/daily/start`; PK (user_id, date) enforces one attempt |
+| streaks | user_id, current, longest, last_played_date | `last_played_date` is the Daily Puzzle's UTC date. A streak save keeps the streak but pays no streak RP bonus for the saved day |
 | ad_views | id, user_id, token, boost_type, network, status (issued, verified, rejected), reject_reason, created_at, verified_at | Never referenced by ledger_entries |
 | boosts | id, user_id, type, source_ad_view_id, consumed_at | In-game only |
 | prize_pools | id, sponsor_id, country, mode, period_start, period_end, total_rp, winners_count, payout_split (jsonb), status (draft, live, settling, settled) | |
@@ -40,14 +40,14 @@ PostgreSQL holds everything. The ledger is the source of truth for XP and RP; ba
 | sponsors | id, name, logo_url, contact, notes | |
 | offer_events | id, user_id, provider, provider_txn_id (unique), payout_usd_micros, rp_amount, status (credited, reversed) | |
 | referrals | referrer_id, referred_id (unique), status (pending, qualified, paid, blocked) | |
-| ledger_entries | id, user_id, currency (XP, RP), amount (signed), reason, ref_type, ref_id, status (pending, available, reversed), available_at, created_at | Append-only. Unique (currency, reason, ref_type, ref_id) |
-| withdrawals | id, user_id, method (bank, airtime, mobile_money), amount_rp, amount_kobo, destination (encrypted), provider, provider_ref, status (requested, in_review, approved, sent, paid, failed, reversed), created_at | |
-| payout_destinations | id, user_id, method, details_hash, verified_name | details_hash unique across users |
+| ledger_entries | id, user_id, currency (XP, RP), amount (signed), reason, ref_type, ref_id, reversal_of, available_at, created_at | Append-only: no row ever changes. Unique (currency, reason, ref_type, ref_id) |
+| withdrawals | id, user_id, method (bank, airtime; mobile_money in later countries), amount_rp, amount_kobo, destination (encrypted), provider, provider_ref, status (requested, in_review, approved, sent, paid, failed, reversed), created_at | |
+| payout_destinations | id, user_id, method, details_hash, verified_name | details_hash unique across users. Airtime destinations are only the user's verified sign-up phone, so `verified_name` stays empty |
 | risk_flags | id, user_id, signal, score, details (jsonb), resolved_by, resolved_at | |
 | country_config | country, version, config (jsonb), changed_by, changed_at | Versioned; latest version is live |
 | audit_log | id, actor, action, entity, entity_id, before, after, at | Every admin and money action |
 
-**Ledger rule:** a balance is `SUM(amount)` grouped by currency and status. Corrections are new `reversal` rows, never updates.
+**Ledger rule:** a balance is `SUM(amount)` by currency. Available means `available_at <= now()`; pending is the rest. Corrections are new `reversal` rows that set `reversal_of` and copy the original's `available_at`, never updates. Debits use `available_at = now()`.
 
 **Added for the 9 Nov brief** (v1 unless marked):
 
@@ -77,13 +77,15 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | POST | /v1/auth/otp/request | Send SMS code to a phone number |
 | POST | /v1/auth/otp/verify | Verify code, register device, return tokens |
 | POST | /v1/auth/refresh | Rotate tokens |
-| POST | /v1/profile/age | Set birth year (one time); sets `is_adult` |
+| POST | /v1/profile/age | Set birth year (one time); sets `is_adult`; enforces `TBD_MIN_AGE` |
+| DELETE | /v1/account | Delete the account: anonymise personal data, keep ledger rows |
 | GET | /v1/config | Country config for this user (cached on device) |
 | GET | /v1/home | Level, XP, streak, wallet summary, today's puzzle, live prize pools |
-| POST | /v1/rounds/start | Get seed + difficulty for a Quick Round |
-| GET | /v1/rounds/offline-seeds | Up to 20 seeds for offline play |
+| POST | /v1/rounds/start | Get seed, difficulty and generator version for a Quick Round |
+| GET | /v1/rounds/offline-seeds | Up to 20 seeds, each with its generator version, for offline play |
 | POST | /v1/rounds/submit | Submit seed, moves, timestamps (single or batch for offline sync) |
-| GET | /v1/daily/today | Today's Daily Puzzle seed (if not yet attempted) |
+| GET | /v1/daily/today | Whether today's Daily Puzzle is available or already attempted; never the seed |
+| POST | /v1/daily/start | Record the one attempt's server start time, then return the seed |
 | POST | /v1/daily/submit | Submit the one scored attempt |
 | GET | /v1/leaderboards/{scope} | Daily or weekly, country or global |
 | GET | /v1/prizes/live | Live pools, rules, sponsor, the player's current rank |
@@ -91,7 +93,7 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | GET | /v1/boosts | Unused boosts |
 | GET | /v1/wallet | Available and pending RP, local value, next release time |
 | GET | /v1/wallet/activity | Ledger history, paged |
-| POST | /v1/payout-destinations | Add a bank account, airtime number or mobile money account (name check) |
+| POST | /v1/payout-destinations | Add a bank account (name check) or the verified sign-up phone for airtime (no name check) |
 | POST | /v1/withdrawals | Request a withdrawal (idempotency key required) |
 | GET | /v1/withdrawals/{id} | Withdrawal status |
 | GET | /v1/offerwall/url | Signed offerwall link for this user (P1) |
@@ -119,7 +121,7 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | --- | --- | --- |
 | GET/POST | /admin/withdrawals | Review queue; approve, reject or hold with a reason |
 | GET | /admin/users/{id} | Profile, ledger, devices, risk flags |
-| POST | /admin/users/{id}/status | Freeze, unfreeze or ban |
+| POST | /admin/users/{id}/status | Freeze, unfreeze or ban; release a frozen wallet after review |
 | GET/POST | /admin/prize-pools | Create, edit and publish pools; view results |
 | GET/POST | /admin/sponsor-campaigns | Create and monitor direct sponsor video campaigns |
 | GET/POST | /admin/config/{country} | View and publish a new config version |
@@ -135,10 +137,10 @@ Every flow that touches money ends in a ledger entry with a unique `ref_id` and 
 1. App calls `/rounds/start`; server picks difficulty from the skill rating and returns a seed.
 2. Player plays; app records each move with a monotonic timestamp.
 3. App calls `/rounds/submit` with seed, moves and timings.
-4. Server regenerates the puzzle from the seed, replays the moves and computes the score. Impossible timings or reused seeds are rejected.
-5. Server updates the skill rating, writes an XP ledger entry (and small capped RP if configured), and updates the weekly leaderboard.
+4. Server regenerates the puzzle from the seed using the round's generator version, replays the moves and computes the score. Impossible timings or reused seeds are rejected.
+5. Server updates the skill rating, writes an XP ledger entry (and small capped RP if configured), and updates the weekly leaderboard. A round with a +10 seconds or hint boost gets the XP entry only: no RP and no prize rank.
 
-Offline: the app plays from cached seeds, stores results, and submits them in order on reconnect. The same checks apply.
+Offline: the app plays from cached seeds, stores results, and submits them in order on reconnect. The same checks apply. Offline rounds never count toward prize rankings.
 
 ### 2. Rewarded ad boost
 
@@ -152,7 +154,7 @@ Offline: the app plays from cached seeds, stores results, and submits them in or
 
 1. Admin creates and publishes a pool (sponsor, period, mode, total RP, winners, split).
 2. During the period, verified scores feed the pool's leaderboard.
-3. At `period_end`, a job locks the pool (status `settling`), ranks eligible adults, skips frozen or ineligible users, and breaks ties by earliest finish.
+3. At `period_end`, a job locks the pool (status `settling`), ranks eligible adults, ignores boosted and offline rounds, skips frozen or ineligible users, and breaks ties by earliest finish.
 4. Job writes `prize_awards` and pending RP ledger entries (`ref_type = prize_award`), never exceeding `total_rp`.
 5. Pool becomes `settled`; winners are notified. Re-running the job gives the same result.
 
@@ -166,8 +168,8 @@ Offline: the app plays from cached seeds, stores results, and submits them in or
 ### 5. Withdrawal
 
 1. Player picks method and amount; app calls `/withdrawals` with an idempotency key.
-2. Server checks adult status, minimum payout, available balance, verified destination and open risk flags.
-3. Server writes a negative pending RP entry and a `withdrawals` row (`in_review`). First withdrawals wait 72 hours.
+2. In one transaction holding a per-user lock, server checks adult status, frozen wallet, minimum payout, available balance, verified destination and open risk flags. Airtime goes only to the verified sign-up phone; bank payouts need a name match.
+3. In the same transaction, server writes a negative RP entry with `available_at = now()`, so the available balance falls at once, and a `withdrawals` row (`in_review`). First withdrawals wait 72 hours.
 4. Reviewer or rules approve; worker sends through the country's `PayoutProvider` (Flutterwave in Nigeria).
 5. Provider callback marks it `paid`, or `failed` with a reversal entry that returns the RP. Timeouts retry with the same reference, so a payout is never sent twice.
 
@@ -182,13 +184,31 @@ Offline: the app plays from cached seeds, stores results, and submits them in or
 
 Ads are preloaded only on Wi-Fi. On mobile data the app loads one ad at a time on request. Offline rounds and any point changes sync in one batch when the phone reconnects.
 
+### 8. Daily Puzzle attempt
+
+1. App calls `/daily/today` to see if today's puzzle is available. The response has no seed.
+2. App calls `/daily/start`. Server creates the `daily_attempts` row with `started_at`, then returns the seed and generator version. Calling it again cannot start a second attempt.
+3. App submits moves and timings to `/daily/submit`. Server recomputes the result and rejects a reported time longer than the server-observed time between start and submit, plus tolerance.
+4. A boosted attempt earns XP only and gets no prize rank.
+
+### 9. Recycled phone number
+
+When a phone number is verified on a new device and the account has had no activity for `phone_reverify_inactive_days` (90) or more, server sets `wallet_frozen_at` and adds a `risk_flags` row. Inactivity comes from the latest `devices.last_seen`. A reviewer must release the wallet.
+
+### 10. Account deletion
+
+`DELETE /v1/account` clears personal data such as the phone number, birth year and payout details, and sets status to `deleted`. Ledger rows stay under the now-anonymous user id for legal records.
+
+### 11. Day boundaries
+
+The Daily Puzzle resets at 00:00 UTC, and streaks count on that UTC day. Daily RP caps, rewarded-video limits and challenges reset at local midnight in the country's `timezone` (Africa/Lagos for Nigeria).
+
 ## Jobs, config, security and monitoring
 
 ### Background jobs
 
 | Job | Schedule | What it does |
 | --- | --- | --- |
-| release-pending | Every 15 min | Moves RP from pending to available after `available_at` |
 | settle-prize-pools | Every 5 min | Settles pools whose period has ended |
 | generate-daily | Daily | Keeps 7 days of Daily Puzzles generated ahead |
 | send-payouts | Every 1 min | Sends approved withdrawals; retries timeouts safely |
@@ -197,13 +217,14 @@ Ads are preloaded only on Wi-Fi. On mobile data the app loads one ad at a time o
 
 ### Remote config (per country)
 
-`currency`, `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
+`currency`, `timezone` (Africa/Lagos), `min_age` (`TBD_MIN_AGE`), `phone_reverify_inactive_days` (90), `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
 
 ### Security
 
 - Play Integrity check at signup and before each withdrawal; emulators and rooted devices flagged.
 - Rate limits per user, device and IP in Redis (OTP, round submits, token requests).
 - Signatures verified on every callback; tokens single-use and short-lived.
+- SMS goes through `SmsProvider` (`TBD_SMS_PROVIDER`). The dev version prints the OTP in the server log; it must be switched on by a setting and refuse to run in production.
 - Payout destinations encrypted at rest; only hashes used for matching.
 - Admin access by role (viewer, reviewer, admin) with 2FA; every action in `audit_log`.
 - Minimal personal data, consent at signup, and data protection steps from the lawyer's answers.

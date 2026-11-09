@@ -11,6 +11,7 @@ A Quick Round is 60 seconds of short puzzles ("items") of one type, solved one a
 - Each round gets a 64-bit `round_seed` from the server. Item *i* uses `item_seed = hash(round_seed, i)`.
 - One shared pseudo-random generator (e.g. xoshiro128\*\*) implemented identically in Dart and TypeScript. A shared file of test vectors (seed → expected item) must pass in both.
 - Generators are pure functions: `generate(type, item_seed, level) → item`. No device time, locale or randomness outside the seed.
+- Generators and scoring constants carry a `generator_version`. The server issues it with each seed, records it on the round, and keeps every version still in use so older and offline rounds re-score correctly.
 
 ### Scoring
 
@@ -33,7 +34,13 @@ Each type has levels 1–10. Within a round, the level starts at the player's ra
 
 ### Server verification
 
-The app submits: `round_seed`, puzzle type, starting level, and for each item its index, the answer chosen, and the monotonic time when it was shown and answered. The server regenerates each item, checks the answer, applies the level rule and recomputes the score. The client's score is display-only.
+The app submits: `round_seed`, `generator_version`, puzzle type, starting level, any boosts used, and for each item its index, the answer chosen, and the monotonic time when it was shown and answered. The server regenerates each item, checks the answer, applies the level rule and recomputes the score. The client's score is display-only.
+
+### Boosts, offline rounds and rewards
+
+- A round that uses a +10 seconds or hint boost earns XP only: no RP and no prize rank. This also applies to the Daily Puzzle.
+- A streak save keeps the streak going but pays no streak RP bonus for the saved day.
+- Offline rounds never count toward prize rankings.
 
 ### Visual vocabulary
 
@@ -136,7 +143,9 @@ A shape has a gap cut out of it. The player picks, and at higher levels rotates,
 ### Daily Global Puzzle
 
 - 15 items: 5 of each type, in a fixed order generated from the date seed. Levels ramp from 3 to 8.
+- Resets at 00:00 UTC; streaks count on that UTC day.
 - No round timer. Ranking is by total time, plus 10 seconds per wrong answer. One scored attempt per player.
+- The attempt starts on the server, which only then releases the seed. A reported time longer than the server-observed time between start and submit, plus tolerance, is rejected.
 - Share grid: 15 squares in 3 rows of 5. Green = correct and under t_target, yellow = correct but slower, grey = wrong. It shows nothing about the answers.
 - The grid also uses shape or pattern marks (e.g. a dot in yellow squares) so it reads without colour.
 
