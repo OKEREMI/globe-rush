@@ -34,7 +34,7 @@ Future<void> startApp(WidgetTester tester, FakeServer server) async {
 
 Future<void> fillWelcome(WidgetTester tester, {String number = phone}) async {
   await tester.enterText(find.byType(TextField), number);
-  await tester.tap(find.byType(CheckboxListTile));
+  await tester.tap(find.byKey(consentCheckboxKey));
   await tester.pump();
 }
 
@@ -58,8 +58,8 @@ Future<void> enterCode(WidgetTester tester, String code) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> choose(WidgetTester tester, String field, String value) async {
-  await tester.tap(find.text(field));
+Future<void> choose(WidgetTester tester, Key field, String value) async {
+  await tester.tap(find.byKey(field));
   await tester.pumpAndSettle();
   await tester.tap(find.text(value).last);
   await tester.pumpAndSettle();
@@ -91,12 +91,17 @@ void main() {
 
   group('Welcome', () {
     testWidgets('needs consent before a code can be sent', (tester) async {
-      await startApp(tester, FakeServer(happyPath));
-      final button = find.widgetWithText(FilledButton, 'Send code');
-      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+      final server = FakeServer(happyPath);
+      await startApp(tester, server);
+      await tester.enterText(find.byType(TextField), phone);
+      await tapButton(tester, 'Send code');
+      expect(find.textContaining('Please agree'), findsOneWidget);
+      expect(server.requests, isNot(contains('/v1/auth/otp/request')));
+    });
 
-      await fillWelcome(tester);
-      expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+    testWidgets('the consent box has a 44 px touch area', (tester) async {
+      await startApp(tester, FakeServer(happyPath));
+      expect(tester.getSize(find.byKey(consentCheckboxKey)), const Size(44, 44));
     });
 
     testWidgets('rejects a short number without calling the server', (
@@ -130,7 +135,7 @@ void main() {
 
     testWidgets('shows the placeholder terms', (tester) async {
       await startApp(tester, FakeServer(happyPath));
-      await tester.tap(find.text('Read the Terms and Privacy Policy'));
+      await tester.tapOnText(find.textRange.ofSubstring('Privacy Policy'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Draft text'), findsOneWidget);
     });
@@ -206,18 +211,15 @@ void main() {
       await reachAgeScreen(tester, FakeServer(happyPath));
       final button = find.widgetWithText(FilledButton, 'Continue');
       expect(tester.widget<FilledButton>(button).onPressed, isNull);
-      await choose(tester, 'Month', 'May');
+      await choose(tester, ageMonthKey, 'May');
       expect(tester.widget<FilledButton>(button).onPressed, isNull);
     });
 
     testWidgets('submits month and year, then opens Home', (tester) async {
       final server = FakeServer(happyPath);
       await reachAgeScreen(tester, server);
-      await choose(tester, 'Month', 'May');
-      await tester.tap(find.text('Year'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('${DateTime.now().year}').last);
-      await tester.pumpAndSettle();
+      await choose(tester, ageMonthKey, 'May');
+      await choose(tester, ageYearKey, '${DateTime.now().year}');
       await tapButton(tester, 'Continue');
 
       expect(server.bodies['/v1/profile/age'], {
@@ -234,12 +236,9 @@ void main() {
             : happyPath(path, body);
       });
       await reachAgeScreen(tester, server);
-      expect(find.textContaining('Under 18?'), findsOneWidget);
-      await choose(tester, 'Month', 'May');
-      await tester.tap(find.text('Year'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('${DateTime.now().year}').last);
-      await tester.pumpAndSettle();
+      expect(find.text('Under 18'), findsOneWidget);
+      await choose(tester, ageMonthKey, 'May');
+      await choose(tester, ageYearKey, '${DateTime.now().year}');
       await tapButton(tester, 'Continue');
       expect(find.byType(HomeScreen), findsOneWidget);
     });
@@ -251,11 +250,8 @@ void main() {
             : happyPath(path, body);
       });
       await reachAgeScreen(tester, server);
-      await choose(tester, 'Month', 'May');
-      await tester.tap(find.text('Year'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('${DateTime.now().year}').last);
-      await tester.pumpAndSettle();
+      await choose(tester, ageMonthKey, 'May');
+      await choose(tester, ageYearKey, '${DateTime.now().year}');
       await tapButton(tester, 'Continue');
       expect(find.textContaining('too young'), findsOneWidget);
       expect(find.byType(AgeScreen), findsOneWidget);

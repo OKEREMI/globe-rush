@@ -136,18 +136,6 @@ abstract class AppLocalizations {
   /// **'801 234 5678'**
   String get phoneHint;
 
-  /// No description provided for @consentText.
-  ///
-  /// In en, this message translates to:
-  /// **'I agree to the Terms and Privacy Policy.'**
-  String get consentText;
-
-  /// No description provided for @consentRead.
-  ///
-  /// In en, this message translates to:
-  /// **'Read the Terms and Privacy Policy'**
-  String get consentRead;
-
   /// No description provided for @consentPlaceholder.
   ///
   /// In en, this message translates to:
@@ -217,7 +205,7 @@ abstract class AppLocalizations {
   /// No description provided for @ageBody.
   ///
   /// In en, this message translates to:
-  /// **'We use this to keep cash rewards for adults only.'**
+  /// **'Only your month and year. It keeps cash rewards for adults and is never shown to other players.'**
   String get ageBody;
 
   /// No description provided for @ageMonth.
@@ -231,12 +219,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Year'**
   String get ageYear;
-
-  /// No description provided for @ageUnder18.
-  ///
-  /// In en, this message translates to:
-  /// **'Under 18? You can still play, but cash rewards are turned off.'**
-  String get ageUnder18;
 
   /// No description provided for @homeSignedIn.
   ///
@@ -321,6 +303,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sorry, you\'re too young to use Globe Rush.'**
   String get belowMinAge;
+
+  /// No description provided for @consentPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the '**
+  String get consentPrefix;
+
+  /// No description provided for @consentTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get consentTerms;
+
+  /// No description provided for @consentAnd.
+  ///
+  /// In en, this message translates to:
+  /// **' and '**
+  String get consentAnd;
+
+  /// No description provided for @consentPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get consentPrivacy;
+
+  /// No description provided for @consentSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'. We ask your age after the code.'**
+  String get consentSuffix;
+
+  /// No description provided for @consentNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Please agree to the Terms and Privacy Policy to continue.'**
+  String get consentNeeded;
+
+  /// No description provided for @consentCheckboxLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the Terms and Privacy Policy'**
+  String get consentCheckboxLabel;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @ageSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get ageSelect;
+
+  /// No description provided for @ageAdultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'18 or older'**
+  String get ageAdultTitle;
+
+  /// No description provided for @ageAdultBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Play, win prizes and cash out Reward Points.'**
+  String get ageAdultBody;
+
+  /// No description provided for @ageMinorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 18'**
+  String get ageMinorTitle;
+
+  /// No description provided for @ageMinorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Play for XP, boosts and cosmetics. Cash rewards switch on when you turn 18.'**
+  String get ageMinorBody;
+
+  /// No description provided for @ageFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t change this later, so please be honest.'**
+  String get ageFooter;
 }
 
 class _AppLocalizationsDelegate

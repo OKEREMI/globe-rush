@@ -7,25 +7,34 @@
   "valueCashOut": "Cash out",
   "phoneLabel": "Phone number",
   "phoneHint": "801 234 5678",
-  "consentText": "I agree to the Terms and Privacy Policy.",
-  "consentRead": "Read the Terms and Privacy Policy",
   "consentPlaceholder": "Draft text. The final Terms and Privacy Policy will be added here before launch.",
   "close": "Close",
   "sendCode": "Send code",
   "welcomeFooter": "Skill game. Free to enter. Cash prizes are small, sponsor-funded and for adults only.",
   "codeTitle": "Enter your code",
   "codeSentTo": "We sent a 6-digit code to {phone}.",
-  "@codeSentTo": { "placeholders": { "phone": { "type": "String" } } },
+  "@codeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "codeLabel": "6-digit code",
   "continueButton": "Continue",
   "resendCode": "Send a new code",
   "resendIn": "Send a new code in {seconds} s",
-  "@resendIn": { "placeholders": { "seconds": { "type": "int" } } },
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "ageTitle": "When were you born?",
-  "ageBody": "We use this to keep cash rewards for adults only.",
+  "ageBody": "Only your month and year. It keeps cash rewards for adults and is never shown to other players.",
   "ageMonth": "Month",
   "ageYear": "Year",
-  "ageUnder18": "Under 18? You can still play, but cash rewards are turned off.",
   "homeSignedIn": "You're signed in.",
   "retry": "Try again",
   "startupFailed": "We couldn't start the game. Check your connection and try again.",
@@ -39,5 +48,19 @@
   "smsUnavailable": "We couldn't send your code. Please try again.",
   "networkError": "You're offline. Check your connection and try again.",
   "genericError": "Something went wrong. Please try again.",
-  "belowMinAge": "Sorry, you're too young to use Globe Rush."
+  "belowMinAge": "Sorry, you're too young to use Globe Rush.",
+  "consentPrefix": "I agree to the ",
+  "consentTerms": "Terms",
+  "consentAnd": " and ",
+  "consentPrivacy": "Privacy Policy",
+  "consentSuffix": ". We ask your age after the code.",
+  "consentNeeded": "Please agree to the Terms and Privacy Policy to continue.",
+  "consentCheckboxLabel": "I agree to the Terms and Privacy Policy",
+  "back": "Back",
+  "ageSelect": "Select",
+  "ageAdultTitle": "18 or older",
+  "ageAdultBody": "Play, win prizes and cash out Reward Points.",
+  "ageMinorTitle": "Under 18",
+  "ageMinorBody": "Play for XP, boosts and cosmetics. Cash rewards switch on when you turn 18.",
+  "ageFooter": "You can't change this later, so please be honest."
 }

@@ -10,11 +10,20 @@ abstract final class AppColors {
   static const line = Color(0xFFE3E6F0);
   static const tintBlue = Color(0xFFE8ECFF);
   static const tintOrange = Color(0xFFFFF1E3);
-  static const rewardOrangeDeep = Color(0xFFA34E00);
+  static const success = Color(0xFF1E7F50);
+  static const successTint = Color(0xFFE3F6EC);
+  static const cashOutOrange = Color(0xFFE36A00);
+  static const inputBorder = Color(0xFFDDE2F2);
+  static const placeholder = Color(0xFF757575);
+  static const consentText = Color(0xFF3A3F5C);
   static const puzzleYellow = Color(0xFFFFB25C);
   static const puzzleMint = Color(0xFF7CE0B5);
   static const puzzlePink = Color(0xFFFF8AB3);
 }
+
+const cardShadow = [
+  BoxShadow(color: Color(0x1414162B), offset: Offset(0, 1), blurRadius: 2),
+];
 
 abstract final class AppSpace {
   static const s2 = 8.0;
@@ -27,6 +36,7 @@ abstract final class AppSpace {
 
 abstract final class AppRadius {
   static const md = 14.0;
+  static const button = 16.0;
   static const lg = 20.0;
   static const hero = 28.0;
 }
@@ -44,23 +54,73 @@ TextStyle _style(
     fontSize: size,
     height: lineHeight / size,
     fontWeight: FontWeight.values[(weight / 100).round() - 1],
-    fontVariations: [FontVariation('wght', weight)],
+    fontVariations: [
+      FontVariation('wght', weight),
+      if (family == 'Inter') FontVariation('opsz', size.clamp(14, 32)),
+    ],
     color: color,
   );
 }
 
 abstract final class AppText {
-  static final title = _style('Fredoka', 28, 34, 600);
+  static final title = _style('Fredoka', 28, 32.2, 600);
   static final heading = _style('Fredoka', 22, 28, 600);
-  static final logo = _style('Fredoka', 40, 46, 700, color: Colors.white);
+  static final logo = _style(
+    'Fredoka',
+    40,
+    46,
+    700,
+    color: Colors.white,
+  ).copyWith(letterSpacing: -0.4);
   static final body = _style('Inter', 15, 22, 400);
+  static final rowTitle = _style('Inter', 15, 18, 700);
   static final bodyStrong = _style('Inter', 15, 22, 700);
-  static final label = _style('Inter', 13, 18, 600);
+  static final label = _style('Inter', 13, 16, 600);
   static final mutedLabel = _style(
     'Inter',
     13,
-    18,
+    16,
     600,
+    color: AppColors.inkMuted,
+  );
+  static final mutedBody = _style(
+    'Inter',
+    15,
+    22,
+    400,
+    color: AppColors.inkMuted,
+  );
+  static final consent = _style(
+    'Inter',
+    13,
+    18.2,
+    400,
+    color: AppColors.consentText,
+  );
+  static final consentLink = _style(
+    'Inter',
+    13,
+    18.2,
+    600,
+    color: AppColors.brandBlue,
+  ).copyWith(
+    decoration: TextDecoration.underline,
+    decorationColor: AppColors.brandBlue,
+  );
+  static final fine = _style('Inter', 11, 15.4, 400, color: AppColors.inkMuted);
+  static final field = _style('Inter', 17, 22, 600);
+  static final fieldHint = _style(
+    'Inter',
+    17,
+    22,
+    400,
+    color: AppColors.inkMuted,
+  );
+  static final bodyNote = _style(
+    'Inter',
+    13,
+    18,
+    400,
     color: AppColors.inkMuted,
   );
   static final caption = _style(
@@ -107,7 +167,7 @@ ThemeData buildAppTheme() {
         minimumSize: const Size.fromHeight(56),
         textStyle: AppText.button,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.button),
         ),
       ),
     ),
@@ -122,10 +182,10 @@ ThemeData buildAppTheme() {
       filled: true,
       fillColor: AppColors.surfaceCard,
       labelStyle: AppText.mutedLabel,
-      hintStyle: AppText.input.copyWith(color: AppColors.inkMuted),
-      enabledBorder: _inputBorder(AppColors.line),
+      hintStyle: AppText.input.copyWith(color: AppColors.placeholder),
+      enabledBorder: _inputBorder(AppColors.inputBorder),
       focusedBorder: _inputBorder(AppColors.brandBlue),
-      border: _inputBorder(AppColors.line),
+      border: _inputBorder(AppColors.inputBorder),
     ),
   );
 }

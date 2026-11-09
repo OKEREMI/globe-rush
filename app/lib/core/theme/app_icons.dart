@@ -1,0 +1,188 @@
+import 'package:flutter/widgets.dart';
+
+typedef IconDraw = void Function(Canvas canvas, Paint paint);
+
+/// Stroke icons drawn from the mockups' 24x24 artwork (design README).
+class StrokeIcon extends StatelessWidget {
+  const StrokeIcon(
+    this.draw, {
+    required this.size,
+    required this.color,
+    this.strokeWidth = 2,
+    super.key,
+  });
+
+  final IconDraw draw;
+  final double size;
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: CustomPaint(painter: _StrokePainter(draw, color, strokeWidth)),
+    );
+  }
+}
+
+class _StrokePainter extends CustomPainter {
+  const _StrokePainter(this.draw, this.color, this.strokeWidth);
+
+  final IconDraw draw;
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    draw(
+      canvas,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_StrokePainter old) {
+    return old.draw != draw ||
+        old.color != color ||
+        old.strokeWidth != strokeWidth;
+  }
+}
+
+void _roundRect(Canvas c, Paint p, double x, double y, double w, double h, double r) {
+  c.drawRRect(
+    RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(r)),
+    p,
+  );
+}
+
+void _line(Canvas c, Paint p, double x1, double y1, double x2, double y2) {
+  c.drawLine(Offset(x1, y1), Offset(x2, y2), p);
+}
+
+void _polyline(Canvas c, Paint p, List<Offset> points, {bool close = false}) {
+  c.drawPath(Path()..addPolygon(points, close), p);
+}
+
+abstract final class AppIcons {
+  static void globe(Canvas c, Paint p) {
+    c.drawCircle(const Offset(12, 12), 9, p);
+    _line(c, p, 3, 12, 21, 12);
+    c.drawPath(
+      Path()
+        ..moveTo(12, 3)
+        ..relativeCubicTo(3, 3, 3, 15, 0, 18)
+        ..moveTo(12, 3)
+        ..relativeCubicTo(-3, 3, -3, 15, 0, 18),
+      p,
+    );
+  }
+
+  static void shapes(Canvas c, Paint p) {
+    _roundRect(c, p, 3, 3, 7, 7, 2);
+    c.drawCircle(const Offset(17.5, 6.5), 3.5, p);
+    _polyline(c, p, const [
+      Offset(6.5, 14),
+      Offset(10.5, 21),
+      Offset(2.5, 21),
+    ], close: true);
+    _roundRect(c, p, 14, 14, 7, 7, 2);
+  }
+
+  static void trophy(Canvas c, Paint p) {
+    _line(c, p, 8, 21, 16, 21);
+    _line(c, p, 12, 17, 12, 21);
+    c.drawPath(
+      Path()
+        ..moveTo(7, 4)
+        ..relativeLineTo(10, 0)
+        ..relativeLineTo(0, 5)
+        ..relativeArcToPoint(
+          const Offset(-10, 0),
+          radius: const Radius.circular(5),
+        )
+        ..close(),
+      p,
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(17, 6)
+        ..relativeLineTo(3, 0)
+        ..relativeArcToPoint(
+          const Offset(-3, 4),
+          radius: const Radius.circular(3),
+        )
+        ..moveTo(7, 6)
+        ..lineTo(4, 6)
+        ..relativeArcToPoint(
+          const Offset(3, 4),
+          radius: const Radius.circular(3),
+          clockwise: false,
+        ),
+      p,
+    );
+  }
+
+  static void wallet(Canvas c, Paint p) {
+    _roundRect(c, p, 3, 6, 18, 13, 3);
+    _line(c, p, 16, 12, 18, 12);
+    c.drawPath(
+      Path()
+        ..moveTo(3, 9)
+        ..relativeLineTo(13, 0)
+        ..relativeArcToPoint(
+          const Offset(2, -2),
+          radius: const Radius.circular(2),
+          clockwise: false,
+        )
+        ..lineTo(18, 5),
+      p,
+    );
+  }
+
+  static void calendar(Canvas c, Paint p) {
+    _roundRect(c, p, 3, 5, 18, 16, 3);
+    _line(c, p, 3, 10, 21, 10);
+    _line(c, p, 8, 3, 8, 7);
+    _line(c, p, 16, 3, 16, 7);
+  }
+
+  static void envelope(Canvas c, Paint p) {
+    _roundRect(c, p, 3, 5, 18, 14, 3);
+    _polyline(c, p, const [Offset(3, 8), Offset(12, 14), Offset(21, 8)]);
+  }
+
+  static void check(Canvas c, Paint p) {
+    _polyline(c, p, const [Offset(5, 12), Offset(10, 17), Offset(19, 7)]);
+  }
+
+  static void star(Canvas c, Paint p) {
+    _polyline(c, p, const [
+      Offset(12, 2),
+      Offset(15, 8),
+      Offset(21, 8.9),
+      Offset(16.5, 13.2),
+      Offset(17.5, 19.5),
+      Offset(12, 16.6),
+      Offset(6.5, 19.5),
+      Offset(7.5, 13.2),
+      Offset(3, 8.9),
+      Offset(9, 8),
+    ], close: true);
+  }
+
+  static void chevronDown(Canvas c, Paint p) {
+    _polyline(c, p, const [Offset(6, 9), Offset(12, 15), Offset(18, 9)]);
+  }
+
+  static void back(Canvas c, Paint p) {
+    _polyline(c, p, const [Offset(15, 18), Offset(9, 12), Offset(15, 6)]);
+  }
+}

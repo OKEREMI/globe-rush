@@ -1,13 +1,20 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_services.dart';
 import '../../core/network/api_client.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'auth_controller.dart';
 import 'auth_messages.dart';
 import 'code_screen.dart';
+
+const consentCheckboxKey = Key('consent-checkbox');
+
+const _heroHeight = 330.0;
+const _heroShareOfScreen = 0.4;
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({required this.services, super.key});
@@ -20,18 +27,33 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   final _phone = TextEditingController();
+  final _termsTap = TapGestureRecognizer();
+  final _privacyTap = TapGestureRecognizer();
   bool _consented = false;
   bool _busy = false;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _termsTap.onTap = _showTerms;
+    _privacyTap.onTap = _showTerms;
+  }
+
+  @override
   void dispose() {
     _phone.dispose();
+    _termsTap.dispose();
+    _privacyTap.dispose();
     super.dispose();
   }
 
   Future<void> _send() async {
     final l10n = AppLocalizations.of(context);
+    if (!_consented) {
+      setState(() => _error = l10n.consentNeeded);
+      return;
+    }
     final phone = internationalPhone(_phone.text);
     if (phone == null) {
       setState(() => _error = l10n.phoneInvalid);
@@ -96,20 +118,19 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
     final height = MediaQuery.sizeOf(context).height;
+    final heroHeight = (height * _heroShareOfScreen).clamp(200.0, _heroHeight);
     return Scaffold(
       backgroundColor: AppColors.brandBlue,
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: height * 0.3, child: const _Hero()),
-            // The white card always reaches the bottom of the screen.
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: height * 0.7),
-              child: _form(context),
-            ),
-          ],
-        ),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: SizedBox(height: heroHeight, child: const _Hero()),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: _form(context),
+          ),
+        ],
       ),
     );
   }
@@ -117,16 +138,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget _form(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final error = _error;
-    final canSend = _consented && !_busy;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     return Material(
       color: AppColors.surfaceCard,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           AppSpace.s6,
           28,
           AppSpace.s6,
-          AppSpace.s6,
+          AppSpace.s6 + bottomInset,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -138,22 +159,23 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             Text(l10n.phoneLabel, style: AppText.mutedLabel),
             const SizedBox(height: AppSpace.s2),
             _phoneRow(l10n),
+            const SizedBox(height: AppSpace.s5),
+            _consentRow(l10n),
             if (error != null) ...[
-              const SizedBox(height: AppSpace.s2),
+              const SizedBox(height: AppSpace.s3),
               Text(error, style: AppText.label),
             ],
-            const SizedBox(height: AppSpace.s3),
-            _consentRow(l10n),
-            const SizedBox(height: AppSpace.s4),
+            const Spacer(),
+            const SizedBox(height: AppSpace.s5),
             FilledButton(
-              onPressed: canSend ? _send : null,
+              onPressed: _busy ? null : _send,
               child: Text(l10n.sendCode),
             ),
-            const SizedBox(height: AppSpace.s3),
+            const SizedBox(height: AppSpace.s5),
             Text(
               l10n.welcomeFooter,
               textAlign: TextAlign.center,
-              style: AppText.caption,
+              style: AppText.fine,
             ),
           ],
         ),
@@ -187,8 +209,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             decoration: InputDecoration(
               hintText: l10n.phoneHint,
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 14,
+                horizontal: 12,
+                vertical: 15,
               ),
             ),
           ),
@@ -198,22 +220,35 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   Widget _consentRow(AppLocalizations l10n) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CheckboxListTile(
-          value: _consented,
-          onChanged: (value) => setState(() => _consented = value ?? false),
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          title: Text(l10n.consentText, style: AppText.body),
+        _ConsentBox(
+          checked: _consented,
+          label: l10n.consentCheckboxLabel,
+          onChanged: (value) => setState(() => _consented = value),
         ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: _showTerms,
-            style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
-            child: Text(l10n.consentRead),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              style: AppText.consent,
+              children: [
+                TextSpan(text: l10n.consentPrefix),
+                TextSpan(
+                  text: l10n.consentTerms,
+                  style: AppText.consentLink,
+                  recognizer: _termsTap,
+                ),
+                TextSpan(text: l10n.consentAnd),
+                TextSpan(
+                  text: l10n.consentPrivacy,
+                  style: AppText.consentLink,
+                  recognizer: _privacyTap,
+                ),
+                TextSpan(text: l10n.consentSuffix),
+              ],
+            ),
           ),
         ),
       ],
@@ -221,31 +256,81 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 }
 
-class _Hero extends StatelessWidget {
-  const _Hero();
+/// A 20 px box as in the mockup, with a 44 px touch area around it.
+class _ConsentBox extends StatelessWidget {
+  const _ConsentBox({
+    required this.checked,
+    required this.label,
+    required this.onChanged,
+  });
 
-  Widget _dot(Color color, double size) {
-    return DecoratedBox(
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: SizedBox.square(dimension: size),
+  final bool checked;
+  final String label;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      checked: checked,
+      label: label,
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: 20,
+        child: OverflowBox(
+          maxWidth: 44,
+          maxHeight: 44,
+          child: GestureDetector(
+            key: consentCheckboxKey,
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(!checked),
+            child: SizedBox.square(
+              dimension: 44,
+              child: Center(
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: checked
+                        ? AppColors.brandBlue
+                        : AppColors.surfaceCard,
+                    border: checked
+                        ? null
+                        : Border.all(color: AppColors.inkMuted),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: checked
+                      ? const StrokeIcon(
+                          AppIcons.check,
+                          size: 16,
+                          color: AppColors.surfaceCard,
+                          strokeWidth: 3,
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero();
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       alignment: Alignment.center,
       children: [
-        Positioned(
-          left: 40,
-          top: 48,
-          child: _dot(AppColors.puzzleYellow, 56),
-        ),
+        const Positioned(left: 40, top: 60, child: _Circle()),
         Positioned(
           right: 48,
-          top: 64,
+          top: 80,
           child: Transform.rotate(
-            angle: 0.35,
+            angle: 0.349,
             child: Container(
               width: 44,
               height: 44,
@@ -256,14 +341,14 @@ class _Hero extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
+        const Positioned(
           left: 70,
-          bottom: 32,
-          child: _dot(AppColors.puzzlePink, 40),
+          bottom: 50,
+          child: CustomPaint(size: Size(48, 40), painter: _TrianglePainter()),
         ),
         Positioned(
-          right: 70,
-          bottom: 40,
+          right: 36,
+          bottom: 28,
           child: Container(
             width: 36,
             height: 36,
@@ -276,13 +361,54 @@ class _Hero extends StatelessWidget {
         Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.language, size: 96, color: Colors.white),
+            const StrokeIcon(
+              AppIcons.globe,
+              size: 112,
+              color: Colors.white,
+              strokeWidth: 1.5,
+            ),
+            const SizedBox(height: AppSpace.s2),
             Text(AppLocalizations.of(context).appName, style: AppText.logo),
           ],
         ),
       ],
     );
   }
+}
+
+class _Circle extends StatelessWidget {
+  const _Circle();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: const BoxDecoration(
+        color: AppColors.puzzleYellow,
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+}
+
+class _TrianglePainter extends CustomPainter {
+  const _TrianglePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width / 2, 0)
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close(),
+      Paint()..color = AppColors.puzzlePink,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TrianglePainter oldDelegate) => false;
 }
 
 class _ValueRow extends StatelessWidget {
@@ -294,24 +420,24 @@ class _ValueRow extends StatelessWidget {
     return Row(
       children: [
         _ValueTile(
-          icon: Icons.category_outlined,
+          icon: AppIcons.shapes,
           label: l10n.valueSolve,
           tint: AppColors.tintBlue,
           color: AppColors.brandBlue,
         ),
-        const SizedBox(width: AppSpace.s2),
+        const SizedBox(width: 10),
         _ValueTile(
-          icon: Icons.emoji_events_outlined,
+          icon: AppIcons.trophy,
           label: l10n.valueWin,
           tint: AppColors.tintBlue,
           color: AppColors.brandBlue,
         ),
-        const SizedBox(width: AppSpace.s2),
+        const SizedBox(width: 10),
         _ValueTile(
-          icon: Icons.account_balance_wallet_outlined,
+          icon: AppIcons.wallet,
           label: l10n.valueCashOut,
           tint: AppColors.tintOrange,
-          color: AppColors.rewardOrangeDeep,
+          color: AppColors.cashOutOrange,
         ),
       ],
     );
@@ -326,7 +452,7 @@ class _ValueTile extends StatelessWidget {
     required this.color,
   });
 
-  final IconData icon;
+  final IconDraw icon;
   final String label;
   final Color tint;
   final Color color;
@@ -339,11 +465,12 @@ class _ValueTile extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: tint,
               borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
-            child: Icon(icon, size: 30, color: color),
+            child: StrokeIcon(icon, size: 30, color: color),
           ),
           const SizedBox(height: AppSpace.s2),
           Text(label, style: AppText.label, textAlign: TextAlign.center),

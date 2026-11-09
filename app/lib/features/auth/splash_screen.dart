@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_services.dart';
 import '../../core/network/api_client.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../home/home_screen.dart';
@@ -72,7 +73,15 @@ class _SplashScreenState extends State<SplashScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.language, size: 112, color: Colors.white),
+            const Center(
+              child: StrokeIcon(
+                AppIcons.globe,
+                size: 112,
+                color: Colors.white,
+                strokeWidth: 1.5,
+              ),
+            ),
+            const SizedBox(height: AppSpace.s2),
             Text(l10n.appName, style: AppText.logo, textAlign: TextAlign.center),
             if (message != null) ...[
               const SizedBox(height: AppSpace.s6),

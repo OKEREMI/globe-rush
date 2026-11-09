@@ -5,11 +5,13 @@ import 'package:flutter/services.dart';
 
 import '../../core/app_services.dart';
 import '../../core/network/api_client.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../home/home_screen.dart';
 import 'age_screen.dart';
 import 'auth_messages.dart';
+import 'auth_widgets.dart';
 
 const _resendSeconds = 60;
 const _codeLength = 6;
@@ -113,56 +115,52 @@ class _CodeScreenState extends State<CodeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final error = _error;
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        surfaceTintColor: AppColors.surface,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpace.s5),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.codeTitle, style: AppText.title),
-              const SizedBox(height: AppSpace.s2),
-              Text(l10n.codeSentTo(widget.phone), style: AppText.body),
-              const SizedBox(height: AppSpace.s5),
-              TextField(
-                controller: _code,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                style: AppText.title,
-                textAlign: TextAlign.center,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(_codeLength),
-                ],
-                decoration: InputDecoration(labelText: l10n.codeLabel),
-                onChanged: (_) => _verify(),
-              ),
-              if (error != null) ...[
-                const SizedBox(height: AppSpace.s2),
-                Text(error, style: AppText.label),
-              ],
-              const SizedBox(height: AppSpace.s6),
-              FilledButton(
-                onPressed: _busy ? null : _verify,
-                child: Text(l10n.continueButton),
-              ),
-              const SizedBox(height: AppSpace.s2),
-              TextButton(
-                onPressed: _secondsLeft == 0 && !_busy ? _resend : null,
-                child: Text(
-                  _secondsLeft == 0
-                      ? l10n.resendCode
-                      : l10n.resendIn(_secondsLeft),
-                ),
-              ),
-            ],
+    return SignUpPage(
+      children: [
+        SignUpTopBar(step: 2, onBack: () => Navigator.of(context).pop()),
+        const SizedBox(height: 32),
+        const Center(child: StepIconTile(AppIcons.envelope)),
+        const SizedBox(height: 14),
+        Text(l10n.codeTitle, style: AppText.title, textAlign: TextAlign.center),
+        const SizedBox(height: 14),
+        Text(
+          l10n.codeSentTo(widget.phone),
+          style: AppText.mutedBody,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: AppSpace.s5),
+        Text(l10n.codeLabel, style: AppText.mutedLabel),
+        const SizedBox(height: AppSpace.s2),
+        TextField(
+          controller: _code,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          style: AppText.title,
+          textAlign: TextAlign.center,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(_codeLength),
+          ],
+          onChanged: (_) => _verify(),
+        ),
+        if (error != null) ...[
+          const SizedBox(height: AppSpace.s3),
+          Text(error, style: AppText.label),
+        ],
+        const Spacer(),
+        const SizedBox(height: AppSpace.s5),
+        FilledButton(
+          onPressed: _busy ? null : _verify,
+          child: Text(l10n.continueButton),
+        ),
+        const SizedBox(height: AppSpace.s2),
+        TextButton(
+          onPressed: _secondsLeft == 0 && !_busy ? _resend : null,
+          child: Text(
+            _secondsLeft == 0 ? l10n.resendCode : l10n.resendIn(_secondsLeft),
           ),
         ),
-      ),
+      ],
     );
   }
 }

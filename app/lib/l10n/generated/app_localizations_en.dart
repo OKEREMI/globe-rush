@@ -31,12 +31,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneHint => '801 234 5678';
 
   @override
-  String get consentText => 'I agree to the Terms and Privacy Policy.';
-
-  @override
-  String get consentRead => 'Read the Terms and Privacy Policy';
-
-  @override
   String get consentPlaceholder =>
       'Draft text. The final Terms and Privacy Policy will be added here before launch.';
 
@@ -76,17 +70,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ageTitle => 'When were you born?';
 
   @override
-  String get ageBody => 'We use this to keep cash rewards for adults only.';
+  String get ageBody =>
+      'Only your month and year. It keeps cash rewards for adults and is never shown to other players.';
 
   @override
   String get ageMonth => 'Month';
 
   @override
   String get ageYear => 'Year';
-
-  @override
-  String get ageUnder18 =>
-      'Under 18? You can still play, but cash rewards are turned off.';
 
   @override
   String get homeSignedIn => 'You\'re signed in.';
@@ -135,4 +126,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get belowMinAge => 'Sorry, you\'re too young to use Globe Rush.';
+
+  @override
+  String get consentPrefix => 'I agree to the ';
+
+  @override
+  String get consentTerms => 'Terms';
+
+  @override
+  String get consentAnd => ' and ';
+
+  @override
+  String get consentPrivacy => 'Privacy Policy';
+
+  @override
+  String get consentSuffix => '. We ask your age after the code.';
+
+  @override
+  String get consentNeeded =>
+      'Please agree to the Terms and Privacy Policy to continue.';
+
+  @override
+  String get consentCheckboxLabel => 'I agree to the Terms and Privacy Policy';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get ageSelect => 'Select';
+
+  @override
+  String get ageAdultTitle => '18 or older';
+
+  @override
+  String get ageAdultBody => 'Play, win prizes and cash out Reward Points.';
+
+  @override
+  String get ageMinorTitle => 'Under 18';
+
+  @override
+  String get ageMinorBody =>
+      'Play for XP, boosts and cosmetics. Cash rewards switch on when you turn 18.';
+
+  @override
+  String get ageFooter => 'You can\'t change this later, so please be honest.';
 }
