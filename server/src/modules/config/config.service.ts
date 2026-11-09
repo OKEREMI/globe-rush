@@ -76,6 +76,14 @@ export function toPublicConfig(config: CountryConfig) {
     banner_cap: config.banner_cap,
     preload_ads_on_wifi_only: config.preload_ads_on_wifi_only,
     offline_seed_limit: config.offline_seed_limit,
+    min_generator_version: config.min_generator_version,
+    puzzle_types: config.puzzle_types,
+    xp: {
+      per_round: config.rewards.xp_per_round,
+      per_correct: config.rewards.xp_per_correct,
+      round_cap: config.rewards.xp_round_cap,
+      min_correct: config.rewards.xp_min_correct,
+    },
     flags: config.flags,
   };
 }

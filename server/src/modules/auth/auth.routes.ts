@@ -35,7 +35,7 @@ function parsePhone(raw: string): string {
   return phone;
 }
 
-async function authenticatedUserId(request: FastifyRequest, secret: Uint8Array): Promise<string> {
+export async function authenticatedUserId(request: FastifyRequest, secret: Uint8Array): Promise<string> {
   const header = request.headers.authorization ?? '';
   if (!header.startsWith('Bearer ')) {
     throw new AuthError('unauthorized', 401);
