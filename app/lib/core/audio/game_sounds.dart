@@ -4,8 +4,8 @@ import '../../features/home/home_store.dart';
 import '../platform/game_audio.dart';
 import '../settings/app_settings.dart';
 
-const effectVolume = 0.8;
-const musicVolume = 0.25;
+const effectVolume = 0.64;
+const musicVolume = 0.2;
 
 /// Calm mode makes every sound quieter.
 const calmFactor = 0.5;

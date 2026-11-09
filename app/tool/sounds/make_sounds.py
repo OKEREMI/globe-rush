@@ -85,6 +85,8 @@ def write_wav(path, buf):
 BELL = ((1, 1.0), (2, 0.25), (3, 0.08))
 MARIMBA = ((1, 1.0), (4, 0.18), (10, 0.03))
 SOFT = ((1, 1.0), (2, 0.12))
+# Extra harmonics give the wrong-answer note presence without a harsh buzz.
+WARM = ((1, 1.0), (2, 0.4), (3, 0.15))
 
 
 def tap():
@@ -102,10 +104,12 @@ def correct():
 
 
 def wrong():
-    buf = buffer(0.26)
-    add_note(buf, 0.0, hz("E4"), 0.13, 0.8, 0.07, SOFT, attack=0.01)
-    add_note(buf, 0.1, hz("C4"), 0.16, 0.8, 0.07, SOFT, attack=0.01)
-    return normalise(buf, 0.7)
+    """A gentle falling step (E5 to C5): high enough for small phone speakers,
+    lower than the rising correct chime (C6 to G6), so the two stay distinct."""
+    buf = buffer(0.32)
+    add_note(buf, 0.0, hz("E5"), 0.16, 0.8, 0.1, WARM, attack=0.008)
+    add_note(buf, 0.12, hz("C5"), 0.2, 0.8, 0.11, WARM, attack=0.008)
+    return normalise(buf, 0.8)
 
 
 def round_end():

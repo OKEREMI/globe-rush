@@ -44,12 +44,12 @@ Future<(GameSounds, SilentAudio, AppSettings, HomeStore, FakeServer)> setUpSound
 }
 
 void main() {
-  test('effects play at 80% and calm mode halves them', () async {
+  test('effects play at 64% and calm mode halves them', () async {
     final (sounds, audio, settings, _, _) = await setUpSounds();
     sounds.tap();
     await settings.setCalmMode(true);
     sounds.effect(SoundEffect.correct);
-    expect(audio.calls, ['effect tap 0.8', 'effect correct 0.4']);
+    expect(audio.calls, ['effect tap 0.64', 'effect correct 0.32']);
   });
 
   test('the Sound effects switch silences effects but not music', () async {
@@ -57,7 +57,7 @@ void main() {
     await settings.setSound(false);
     sounds.tap();
     sounds.wantMusic(MusicTrack.home);
-    expect(audio.calls, ['music home 0.25']);
+    expect(audio.calls, ['music home 0.2']);
   });
 
   test('music follows the innermost screen and returns after it closes', () async {
@@ -65,7 +65,7 @@ void main() {
     sounds.wantMusic(MusicTrack.home);
     sounds.wantMusic(MusicTrack.round);
     sounds.releaseMusic(MusicTrack.round);
-    expect(audio.calls, ['music home 0.25', 'music round 0.25', 'music home 0.25']);
+    expect(audio.calls, ['music home 0.2', 'music round 0.2', 'music home 0.2']);
   });
 
   test('the Music switch pauses and resumes; calm mode lowers the volume', () async {
@@ -74,7 +74,7 @@ void main() {
     await settings.setMusic(false);
     await settings.setMusic(true);
     await settings.setCalmMode(true);
-    expect(audio.calls, ['music home 0.25', 'pause', 'resume', 'volume 0.125']);
+    expect(audio.calls, ['music home 0.2', 'pause', 'resume', 'volume 0.1']);
   });
 
   test('music is off from the start when the switch is off', () async {
@@ -89,14 +89,14 @@ void main() {
     sounds.setForeground(false);
     sounds.tap();
     sounds.setForeground(true);
-    expect(audio.calls, ['music round 0.25', 'pause', 'resume']);
+    expect(audio.calls, ['music round 0.2', 'pause', 'resume']);
   });
 
   test('no music on screens that do not ask for it (e.g. Welcome)', () async {
     final (sounds, audio, _, _, _) = await setUpSounds();
     sounds.wantMusic(MusicTrack.home);
     sounds.releaseMusic(MusicTrack.home);
-    expect(audio.calls, ['music home 0.25', 'pause']);
+    expect(audio.calls, ['music home 0.2', 'pause']);
   });
 
   test('a higher level or longer streak plays the level-up sound once', () async {
@@ -114,7 +114,7 @@ void main() {
     streak = 3;
     await home.load();
     await home.load();
-    expect(audio.calls, ['effect levelUp 0.8', 'effect levelUp 0.8']);
+    expect(audio.calls, ['effect levelUp 0.64', 'effect levelUp 0.64']);
   });
 
   test('withTap plays the tap and then runs the action', () async {
@@ -122,7 +122,7 @@ void main() {
     var ran = false;
     withTap(() => ran = true)!();
     expect(ran, isTrue);
-    expect(audio.calls, ['effect tap 0.8']);
+    expect(audio.calls, ['effect tap 0.64']);
     expect(withTap(null), isNull);
   });
 
@@ -134,7 +134,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    expect(audio.calls, ['music home 0.25', 'pause', 'resume']);
+    expect(audio.calls, ['music home 0.2', 'pause', 'resume']);
   });
 
   test('every sound file exists and the total stays under 1 MB', () {
