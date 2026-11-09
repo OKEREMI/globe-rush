@@ -7,5 +7,8 @@ if (existsSync('.env')) {
 }
 
 export default defineConfig({
-  test: { include: ['src/**/*.test.ts'] },
+  test: {
+    include: ['src/**/*.test.ts'],
+    globalSetup: ['src/test/global-setup.ts'],
+  },
 });
