@@ -11,6 +11,7 @@ Phase 1 needs no vendor answers, so building can start today while the outreach 
 | 1 · Build the core | M0–M3 | Setup, sign-up, ledger, 3 puzzles, Daily Puzzle | **Gate 1:** ad network and payout provider confirmed |
 | 2 · Earning & money | M4–M6 (sandbox only) | Boosts, prize pools, wallet, payouts, fair-play checks | — |
 | 3 · Polish & ready | M7–M8 | All 21 screens, analytics, QA, Play Store listing | **Gate 2:** lawyer sign-off, terms live, sponsor funded |
+| DevOps phase | After M8 | Real staging, CI/CD, monitoring | — |
 | 4 · Closed pilot | 4 weeks, ~300 players | Real payouts start; public launch only if pass bars are met | — |
 
 Phase 2 uses test ads and the Flutterwave sandbox; real money only flows in the pilot, after Gate 2.
@@ -21,7 +22,7 @@ Finish each milestone's "done when" checks before starting the next. Prompt numb
 
 | # | Milestone | What gets built | Prompts | Done when |
 | --- | --- | --- | --- | --- |
-| M0 | Project setup | Repo with `/app`, `/server`, `/admin`, `/docs`; CLAUDE.md; CI running tests; staging server | 1 | Empty app runs on a phone; CI is green; staging API answers `/health` |
+| M0 | Project setup | Repo with `/app`, `/server`, `/admin`, `/docs`; CLAUDE.md; CI running tests | 1 | Empty app runs on a phone; CI is green; local API answers `/health`. Staging server and staging `/health` are deferred to the DevOps phase. |
 | M1 | Backbone | Phone + OTP signup, age gate, sessions, country config, append-only ledger | 2, 5, 13 | You can sign up on a real phone; config loads; ledger tests (double credit, cap, reversal) pass |
 | M2 | Game core | Shared random generator with test vectors; 3 puzzle generators (What Comes Next, Number Balance, Rotate & Fit); Quick Round engine; server score check; adaptive difficulty; offline play | 6, 7, 8, 11 | 60-second rounds play smoothly on a 2 GB phone; server and app scores always match; offline rounds sync correctly |
 | M3 | Daily & ranks | Daily Puzzle (15 items), share grid, leaderboards, streaks | 9, 10 | Two phones get the same daily puzzle; second attempt blocked; share grid reveals no answers |

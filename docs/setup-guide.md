@@ -127,7 +127,15 @@ sudo service postgresql start && sudo service redis-server start
 
 ## Step 4: Install Flutter and Android tools, then connect your phone
 
-You'll build the app in Ubuntu and run it on a real Android phone over USB. This is the longest step; take it slowly.
+You'll build the app in Ubuntu and run it on a real Android phone. This is the longest step; take it slowly.
+
+**If your phone can't connect by USB or wireless debugging:** skip steps 4.5 to 4.7. Preview the app in a desktop window with `flutter run -d linux`, and test on your phone by installing a debug APK (see 6.3). The Linux window is for development only and never ships.
+
+For the Linux preview, also install:
+
+```bash
+sudo apt install -y clang cmake ninja-build pkg-config libgtk-3-dev
+```
 
 **4.1 Install Java 17 and Linux packages Flutter needs**
 
@@ -176,7 +184,7 @@ flutter doctor --android-licenses
 flutter doctor
 ```
 
-You want a green tick next to **Flutter** and **Android toolchain**. Warnings about Chrome, Linux desktop or Android Studio are fine to ignore. If it asks for a different platform or build-tools version, install the one it names with `sdkmanager`.
+You want a green tick next to **Flutter** and **Android toolchain**, plus **Linux toolchain** if you use the desktop preview. Warnings about Chrome or Android Studio are fine to ignore. If it asks for a different platform or build-tools version, install the one it names with `sdkmanager`.
 
 **4.5 Prepare your phone**
 
@@ -214,7 +222,7 @@ flutter devices
 The phone shows a pop-up asking to allow USB debugging: tap **Allow**. Your phone should now appear in both lists.
 
 - [ ] `flutter doctor` shows Flutter and Android toolchain ticks
-- [ ] Phone appears in `flutter devices`
+- [ ] Phone appears in `flutter devices` (or you're using the Linux preview and APK route)
 
 ## Step 5: Put the project files in place
 
@@ -273,7 +281,7 @@ claude
 We are starting milestone M0 (Project setup) from docs/build-plan.md.
 Read CLAUDE.md, docs/technical-spec.md and docs/build-plan.md first.
 Then propose a plan and the folders/files you will create for:
-- /app: a new Flutter app (Android only, minSdk 24) that shows a blank home screen
+- /app: a new Flutter app (Android target, minSdk 24, plus Linux desktop enabled for preview only) that shows a blank home screen. Make sure phone-only plugins added later won't break the Linux preview.
 - /server: a TypeScript Node API with a /health endpoint, connected to local PostgreSQL (database globerush_dev) and Redis
 - /admin: an empty placeholder
 - tests and a simple GitHub Actions CI
@@ -286,7 +294,16 @@ I'm a beginner: explain each command you want me to run and wait for my OK befor
 cd ~/projects/globe-rush/app && flutter run
 ```
 
-The blank app should open on your phone. In a second terminal (click + in the terminal panel):
+The blank app should open on your phone. If your phone can't connect, preview it with `flutter run -d linux`, then build an APK and copy it to Windows (replace YOURNAME):
+
+```bash
+flutter build apk --debug --target-platform android-arm,android-arm64
+cp build/app/outputs/flutter-apk/app-debug.apk /mnt/c/Users/YOURNAME/Downloads/
+```
+
+Move the file to your phone, open it and allow the install. Debug APKs are large and slow, so don't use one to judge the 30 MB or 60 fps targets.
+
+In a second terminal (click + in the terminal panel):
 
 ```bash
 cd ~/projects/globe-rush/server && npm run dev

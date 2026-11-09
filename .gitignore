@@ -3,3 +3,11 @@
 node_modules/
 build/
 .dart_tool/
+!.env.example
+dist/
+coverage/
+*.jks
+*.keystore
+key.properties
+*.apk
+*.aab

@@ -66,7 +66,7 @@ Reward rates differ by country (sometimes tenfold). The wallet must say so plain
 
 ## Tech stack
 
-- **App:** Flutter, Android only for v1. `minSdk 24` (Android 7.0). Target a 2 GB RAM phone at 60 fps. Install size under 30 MB.
+- **App:** Flutter, Android only for v1. `minSdk 24` (Android 7.0). Target a 2 GB RAM phone at 60 fps. Install size under 30 MB. Linux desktop is a development preview only and never ships. Phone-only plugins are imported only in `app/lib/core/platform/android/`, behind our own interfaces.
 - **Backend:** TypeScript on Node.js, PostgreSQL, Redis (rate limits, caps).
 - **Payouts:** Flutterwave for Nigeria (bank transfers and airtime). Later phases: Tremendous (PayPal, gift cards) and Reloadly (international airtime). All behind a `PayoutProvider` interface chosen per country in config.
 - **Hosting:** managed hosting in a region with low latency to Lagos.
@@ -109,8 +109,9 @@ Follow `docs/design/README.md` and `docs/design/tokens.json` (exact values win o
 
 ## Git workflow (always follow)
 
-- After finishing each task, when tests pass, commit with a clear message (e.g. "M0: add /health endpoint") and push to origin main.
-- At the end of each milestone, commit and push, then tell the user the commit hash.
+- Use one branch per milestone (e.g. `m1`). Don't commit milestone work directly to main.
+- After finishing each task, when tests pass, commit with a clear message (e.g. "M0: add /health endpoint") and push the milestone branch.
+- When the milestone's "done when" checks in docs/build-plan.md pass, merge its branch into main, push main, then tell the user the commit hash.
 - Never commit .env files, secrets, keys or build outputs; check .gitignore first.
 - Never force-push, rewrite history or delete branches without asking the user.
 - If a push fails, tell the user the error in plain words.
