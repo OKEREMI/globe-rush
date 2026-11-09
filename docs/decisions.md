@@ -34,6 +34,11 @@ Ship three puzzle types that need no words and can be generated and checked by t
 | G10 | Puzzle rules | Level tables, round length, item limits and scoring numbers live in a versioned file. A change applies only to new rounds and is recorded like country config. Each type can be switched off per country. | Puzzles can change without an app update or touching earlier scores. | Approved |
 | G11 | Colour | Every puzzle must be solvable without colour; no two options differ in colour alone. | Colour-blind players are never stuck. | Approved |
 | G12 | XP | 10 per round (needs 1 correct answer), plus 2 per correct answer, capped at 60. Next level costs 100 + 50 × (level − 1) XP, up to level 50. | About a week to level 10 at 10 rounds a day. | Approved |
+| G13 | Daily and streak rewards | Daily Puzzle: 20 XP + 2 per correct, no RP. Streak: 5 XP × day (max 35 from day 7), 5 RP from day 2. Each of 3 daily challenges: 15 XP, 5 RP. At most 20 RP a day from these. | Small, and well inside the 300 RP cap. | Approved |
+| G14 | Daily timing | The phone's time counts only if within 15 seconds of the server's; otherwise the server's time ranks. The clock never stops after a crash. 10 minutes' grace after 00:00 UTC. | A phone can't report a faked time. | Approved |
+| G15 | Weekly board | Each player's best single online round, Monday 00:00 UTC. A per-country setting. How sponsor prize pools rank (C18) stays open until M5. | Rewards skill over grinding. | Approved |
+| G16 | Share grid | Text uses ✅ 🔶 ⬜; the app and image add a check and a dot to the squares. | Readable without colour, and displays on old phones. | Approved |
+| G17 | Player names | Generated "Player 4821" until players can choose a name in M7. | Sign-up collects only a phone number. | Approved |
 | G7 | Seasons and squads | Individual rankings reset every 8 weeks; squads of up to 10 compete in weekly seasons (phase 3). | Late joiners always have a shot; friends pull each other back. | Proposed |
 | G8 | Data saving | Preload ads only on Wi-Fi; sync points when connected. | Data costs are a real barrier in first markets. | Approved |
 
