@@ -9,7 +9,7 @@ This is the visual language of the Globe Rush mobile app (v1, Android, Nigeria f
 - **Playful, not a casino.** Rounded shapes, bright colours, chunky buttons. Never slot machines, raining coins, flashing jackpots or money piles.
 - **No words in play.** Gameplay screens use only shapes, icons, colours and numbers. Text lives in menus, the wallet and legal screens, and is always localizable.
 - **Honest about money.** Points and prizes are shown plainly, with caps, pending states and rates explained in one short line. No exaggerated promises.
-- **Built for cheap phones in sunlight.** High contrast, large touch targets (44 px minimum, 56 px in play), flat colour, no heavy effects.
+- **Built for cheap phones in sunlight.** High contrast, large touch targets (44 px minimum everywhere, 56 px in play; inline text links such as Terms are the one exception), flat colour, no heavy effects.
 - **Never colour alone.** Anything that must be told apart also differs in shape, size, pattern or lightness. Prefer blue vs orange over red vs green.
 
 ## Colour

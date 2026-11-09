@@ -254,7 +254,7 @@ Everything below is still open. Raise each with the owner at its milestone; don'
 | M2 (done) | B3, B4, B5, B9, B10, B11, B12, B13, C19, M-8; old generator versions: offline seeds expire after 14 days, and a generator is kept 44 days after its last seed (A5) |
 | M3 (done) | B2, B14, C13, leaderboard source; a crash resumes the attempt with the clock still running (A4) |
 | M4 | B6, C7, C23, `callback_log`, C21 (worker tool) |
-| M5 | B7, B8, C8, C17 (offerwall credits over the cap; ask the owner), C18, C24, `staff_users`, `ad_revenue_daily`; what happens to a remaining balance or open withdrawal on account deletion (C12) |
-| M7 | C11, C14, C22 |
+| M5 | B7, B8, C8, C17 (offerwall credits over the cap; ask the owner), C18, C24, `staff_users`, `ad_revenue_daily`; account deletion (C12), including what happens to a remaining balance or open withdrawal |
+| M7 part 1 (done) | C11 (56 px in play, 44 px elsewhere, checked by test), C14 (Practice), C22 (own events table) |
 | Before the pilot | C6, C10, M-2, M-5, M-6 |
 

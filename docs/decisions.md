@@ -39,6 +39,10 @@ Ship three puzzle types that need no words and can be generated and checked by t
 | G15 | Weekly board | Each player's best single online round, Monday 00:00 UTC. A per-country setting. How sponsor prize pools rank (C18) stays open until M5. | Rewards skill over grinding. | Approved |
 | G16 | Share grid | Text uses ✅ 🔶 ⬜; the app and image add a check and a dot to the squares. | Readable without colour, and displays on old phones. | Approved |
 | G17 | Player names | Generated "Player 4821" until players can choose a name in M7. | Sign-up collects only a phone number. | Approved |
+| G18 | Practice (calm mode) | Untimed practice runs only on the phone and sends nothing: no XP, RP, rating or rank. Scored rounds keep the normal timer. | Can't be farmed; removes time pressure for those who want it. | Approved |
+| G19 | Display names | 3–20 letters, digits, spaces, `.` or `_`; at most 4 digits in a row, so no phone numbers on public boards; blocked words in config; not unique. | Names are public. | Approved |
+| G20 | Sound and vibration | Flutter's built-in SystemSound and HapticFeedback for now. Custom tones can come later. | No new code or install size. | Approved |
+| G21 | Analytics | Our own events table, no third-party SDK. Money events only from the server. | Protects the 30 MB limit and player data. | Approved |
 | G7 | Seasons and squads | Individual rankings reset every 8 weeks; squads of up to 10 compete in weekly seasons (phase 3). | Late joiners always have a shot; friends pull each other back. | Proposed |
 | G8 | Data saving | Preload ads only on Wi-Fi; sync points when connected. | Data costs are a real barrier in first markets. | Approved |
 

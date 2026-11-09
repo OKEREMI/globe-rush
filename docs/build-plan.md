@@ -92,6 +92,7 @@ All boxes ticked before the first real payout.
 - [ ] Closed-testing build approved on Google Play; ~300 invites ready
 - [ ] Quick Rounds tested on a real 2 GB RAM phone with a profile build: smooth 60-second rounds
 - [ ] Two devices get the same Daily Puzzle (real check)
+- [ ] In-app account deletion works (C12, built in M5; Google Play requires it)
 - [ ] Pilot invite message and in-app FAQ final
 - [ ] Daily metrics dashboard shows D1/D7/D30, revenue by stream, payouts and fraud holds
 
