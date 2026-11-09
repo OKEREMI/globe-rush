@@ -8,6 +8,7 @@ import {
   credit,
   debitRp,
   getBalance,
+  readBalance,
   reverseEntry,
   type CreditInput,
   type CreditPolicy,
@@ -210,6 +211,21 @@ describe('debitRp', () => {
     const results = await Promise.all(Array.from({ length: 8 }, () => debit(userId, 100)));
     expect(results.filter((r) => r.outcome === 'debited')).toHaveLength(1);
     expect((await getBalance(app, userId, 'RP')).available).toBe(0);
+  });
+
+  it('sees a debit committed after this transaction began', async () => {
+    const userId = await adult();
+    await seedAvailable(userId, 100);
+    const olderTransaction = await app.connect();
+    try {
+      await olderTransaction.query('BEGIN');
+      await olderTransaction.query('SELECT now()');
+      expect(await debit(userId, 100)).toMatchObject({ outcome: 'debited' });
+      expect((await readBalance(olderTransaction, userId, 'RP')).available).toBe(0);
+    } finally {
+      await olderTransaction.query('ROLLBACK');
+      olderTransaction.release();
+    }
   });
 
   it('never debits the same reference twice', async () => {

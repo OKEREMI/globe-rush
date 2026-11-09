@@ -177,14 +177,19 @@ export function credit(pool: pg.Pool, input: CreditInput): Promise<CreditResult>
   });
 }
 
-async function readBalance(
+/**
+ * Uses clock_timestamp(), never now(): now() is frozen when a transaction
+ * starts, so a transaction that began before another's debit committed would
+ * see that debit as still in the future and spend the same RP again.
+ */
+export async function readBalance(
   db: pg.Pool | pg.PoolClient,
   userId: string,
   currency: Currency,
 ): Promise<Balance> {
   const result = await db.query<{ available: string; pending: string }>(
-    `SELECT COALESCE(SUM(amount) FILTER (WHERE available_at <= now()), 0) AS available,
-            COALESCE(SUM(amount) FILTER (WHERE available_at > now()), 0) AS pending
+    `SELECT COALESCE(SUM(amount) FILTER (WHERE available_at <= clock_timestamp()), 0) AS available,
+            COALESCE(SUM(amount) FILTER (WHERE available_at > clock_timestamp()), 0) AS pending
      FROM ledger_entries WHERE user_id = $1 AND currency = $2`,
     [userId, currency],
   );
