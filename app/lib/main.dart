@@ -9,6 +9,7 @@ import 'core/platform/platform_services.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/splash_screen.dart';
+import 'features/daily/daily_repository.dart';
 import 'features/rounds/round_repository.dart';
 import 'features/rounds/round_store.dart';
 import 'features/rounds/round_sync.dart';
@@ -33,6 +34,8 @@ Future<void> main() async {
         auth: auth,
         rounds: rounds,
         sync: RoundSync(rounds),
+        daily: DailyRepository(auth, prefs),
+        share: createShareService(),
       ),
     ),
   );

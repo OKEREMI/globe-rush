@@ -122,6 +122,48 @@ abstract final class AppIcons {
     _line(c, p, 10, 2, 14, 2);
   }
 
+  static void clock(Canvas c, Paint p) {
+    c.drawCircle(const Offset(12, 12), 9, p);
+    _polyline(c, p, const [Offset(12, 7), Offset(12, 12), Offset(15, 14)]);
+  }
+
+  static void share(Canvas c, Paint p) {
+    c.drawPath(
+      Path()
+        ..moveTo(4, 12)
+        ..lineTo(4, 19)
+        ..arcToPoint(const Offset(5, 20), radius: const Radius.circular(1), clockwise: false)
+        ..lineTo(19, 20)
+        ..arcToPoint(const Offset(20, 19), radius: const Radius.circular(1), clockwise: false)
+        ..lineTo(20, 12),
+      p,
+    );
+    _line(c, p, 12, 3, 12, 15);
+    _polyline(c, p, const [Offset(7, 8), Offset(12, 3), Offset(17, 8)]);
+  }
+
+  static void copy(Canvas c, Paint p) {
+    _roundRect(c, p, 8, 8, 12, 12, 2);
+    c.drawPath(
+      Path()
+        ..moveTo(16, 8)
+        ..lineTo(16, 5)
+        ..arcToPoint(const Offset(15, 4), radius: const Radius.circular(1), clockwise: false)
+        ..lineTo(5, 4)
+        ..arcToPoint(const Offset(4, 5), radius: const Radius.circular(1), clockwise: false)
+        ..lineTo(4, 15)
+        ..arcToPoint(const Offset(5, 16), radius: const Radius.circular(1), clockwise: false)
+        ..lineTo(8, 16),
+      p,
+    );
+  }
+
+  static void image(Canvas c, Paint p) {
+    _roundRect(c, p, 3, 4, 18, 16, 2);
+    c.drawCircle(const Offset(9, 10), 2, p);
+    _polyline(c, p, const [Offset(21, 16), Offset(16, 11), Offset(7, 20)]);
+  }
+
   static void bolt(Canvas c, Paint p) {
     _polyline(c, p, const [
       Offset(13, 2),

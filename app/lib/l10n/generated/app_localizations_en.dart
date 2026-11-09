@@ -169,7 +169,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ageFooter => 'You can\'t change this later, so please be honest.';
 
   @override
-  String get quickRound => 'Quick Round';
+  String get quickRound => 'Quick Round · 60s';
 
   @override
   String get quitRound => 'Quit round';
@@ -240,4 +240,123 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get synced => 'Synced';
+
+  @override
+  String get dailyOverline => 'DAILY GLOBAL PUZZLE';
+
+  @override
+  String get dailyTitle => 'Daily Puzzle';
+
+  @override
+  String puzzleNumber(int number) {
+    return 'Puzzle #$number';
+  }
+
+  @override
+  String dailyPuzzleNumber(int number) {
+    return 'Daily Puzzle #$number';
+  }
+
+  @override
+  String get dailyPlay => 'Play today\'s puzzle';
+
+  @override
+  String get dailyContinue => 'Continue today\'s puzzle';
+
+  @override
+  String get dailySeeResult => 'See your result';
+
+  @override
+  String get dailySamePuzzle => 'Same puzzle worldwide';
+
+  @override
+  String get dailyDone =>
+      'You\'ve played today\'s puzzle. A new one starts soon.';
+
+  @override
+  String get dailyNotCounted =>
+      'This attempt couldn\'t be counted. A new puzzle starts tomorrow.';
+
+  @override
+  String dayStreak(int count) {
+    return '$count day streak';
+  }
+
+  @override
+  String get safeToShare => 'No answers shown. Safe to share.';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get copyResult => 'Copy result text';
+
+  @override
+  String get shareImage => 'Share as image';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get regionNigeria => 'Nigeria';
+
+  @override
+  String get regionGlobal => 'Global';
+
+  @override
+  String get leaderboards => 'Leaderboards';
+
+  @override
+  String get boardToday => 'Today';
+
+  @override
+  String get boardWeek => 'This week';
+
+  @override
+  String get boardEmpty => 'Be the first today';
+
+  @override
+  String get boardNotRanked => 'Play to get on the board';
+
+  @override
+  String get you => 'You';
+
+  @override
+  String get weeklyRank => 'Weekly rank';
+
+  @override
+  String get challengesTitle => 'Today\'s challenges';
+
+  @override
+  String challengePlayRounds(int target) {
+    return 'Play $target rounds';
+  }
+
+  @override
+  String challengeCorrect(int target) {
+    return 'Get $target answers right';
+  }
+
+  @override
+  String challengeCombo(int target) {
+    return 'Reach a $target combo';
+  }
+
+  @override
+  String challengeStars(int target) {
+    return 'Earn a $target-star round';
+  }
+
+  @override
+  String get challengeFinishDaily => 'Finish the Daily Puzzle';
+
+  @override
+  String challengeReward(int xp) {
+    return '+$xp XP';
+  }
+
+  @override
+  String challengeRewardWithRp(int xp, int rp) {
+    return '+$xp XP · +$rp RP';
+  }
 }

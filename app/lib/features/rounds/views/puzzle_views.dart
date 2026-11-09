@@ -105,7 +105,7 @@ class _GapTile extends StatelessWidget {
     return SizedBox(
       height: height,
       child: CustomPaint(
-        painter: const _DashedPainter(radius: _optionRadius),
+        painter: const DashedBorderPainter(radius: _optionRadius),
         child: Center(
           child: Text(
             '?',
@@ -117,10 +117,11 @@ class _GapTile extends StatelessWidget {
   }
 }
 
-class _DashedPainter extends CustomPainter {
-  const _DashedPainter({required this.radius});
+class DashedBorderPainter extends CustomPainter {
+  const DashedBorderPainter({required this.radius, this.strokeWidth = 3});
 
   final double radius;
+  final double strokeWidth;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -134,7 +135,7 @@ class _DashedPainter extends CustomPainter {
     final paint = Paint()
       ..color = const Color(0x80FFFFFF)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
+      ..strokeWidth = strokeWidth;
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
       while (distance < metric.length) {
@@ -145,7 +146,7 @@ class _DashedPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedPainter old) => false;
+  bool shouldRepaint(DashedBorderPainter old) => false;
 }
 
 /// Exposes the current answer index to tests; renders its child unchanged.
@@ -440,7 +441,7 @@ class _NumberBalanceViewState extends State<NumberBalanceView> {
         width: 56,
         height: 56,
         child: CustomPaint(
-          painter: const _DashedPainter(radius: 12),
+          painter: const DashedBorderPainter(radius: 12),
           child: Center(
             child: filled
                 ? _value(_tray[_placed[slot]], _white, 26)
@@ -548,6 +549,7 @@ class _RotateFitViewState extends State<RotateFitView> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         GestureDetector(
+          key: const Key('rotate-board'),
           onTap: _tapGap,
           child: AspectRatio(
             aspectRatio: 1.35,
