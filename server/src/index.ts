@@ -16,7 +16,7 @@ const app = buildApp({
     redis: () => pingRedis(redis),
   },
   config: { pool, adminToken: config.adminApiToken },
-  rounds: { pool, redis, jwtSecret: config.jwtSecret },
+  rounds: { pool, redis, jwtSecret: config.jwtSecret, phoneEncryptionKey: config.phoneEncryptionKey },
   auth: {
     pool,
     redis,

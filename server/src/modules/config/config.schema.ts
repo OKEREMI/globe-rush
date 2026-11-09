@@ -35,6 +35,12 @@ export interface CountryConfig {
   challenge_pool: { key: string; target: number }[];
   leaderboards: { weekly_method: WeeklyRankMethod };
   share_url: string;
+  display_names: {
+    min_length: number;
+    max_length: number;
+    max_digit_run: number;
+    blocked_words: string[];
+  };
   puzzle_types: { what_comes_next: boolean; number_balance: boolean; rotate_fit: boolean };
   rewards: {
     xp_per_round: NullableNumber;
@@ -136,6 +142,12 @@ export const countryConfigSchema = strictObject({
     weekly_method: { type: 'string', enum: ['best_round', 'weekly_total'] },
   }),
   share_url: { type: 'string', pattern: '^https://' },
+  display_names: strictObject({
+    min_length: { type: 'integer', minimum: 1 },
+    max_length: { type: 'integer', minimum: 1 },
+    max_digit_run: count,
+    blocked_words: { type: 'array', items: name },
+  }),
   puzzle_types: strictObject({ what_comes_next: flag, number_balance: flag, rotate_fit: flag }),
   rewards: strictObject({
     xp_per_round: nullableCount,

@@ -4,6 +4,7 @@ import type pg from 'pg';
 import { authenticatedUserId } from '../auth/auth.routes.js';
 import { AuthError } from '../auth/auth.errors.js';
 import { PUZZLE_TYPES, type PuzzleType } from './rules.types.js';
+import { registerProfileRoutes } from '../profile/profile.routes.js';
 import { registerDailyRoutes } from './daily.routes.js';
 import { offlineSeeds, startRound, submitRounds } from './rounds.service.js';
 import type { Submission } from './verify.js';
@@ -12,6 +13,7 @@ export interface RoundRouteDeps {
   pool: pg.Pool;
   redis: Redis;
   jwtSecret: Uint8Array;
+  phoneEncryptionKey: Buffer;
   /** Seconds a leaderboard response may be reused. */
   boardCacheSeconds?: number;
 }
@@ -66,6 +68,7 @@ function parseGenerator(raw: string | undefined): number {
 export function registerRoundRoutes(app: FastifyInstance, deps: RoundRouteDeps): void {
   const { pool, jwtSecret } = deps;
   registerDailyRoutes(app, deps);
+  registerProfileRoutes(app, deps, deps.phoneEncryptionKey);
 
   app.post<{ Body: { generator: number; puzzle_type?: PuzzleType } }>(
     '/v1/rounds/start',

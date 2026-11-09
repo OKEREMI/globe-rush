@@ -6,7 +6,7 @@ import { AuthError } from './auth.errors.js';
 import { recordConsents, setAge, signIn, type AuthSecrets } from './auth.service.js';
 import { requestOtp, verifyOtp, type OtpDeps } from './otp.service.js';
 import { normalizeNigerianPhone } from './phone.js';
-import { refreshSession, verifyAccessToken } from './session.service.js';
+import { endSession, refreshSession, verifyAccessToken } from './session.service.js';
 
 export interface AuthRouteDeps {
   pool: pg.Pool;
@@ -75,6 +75,15 @@ function registerSignInRoutes(app: FastifyInstance, deps: AuthRouteDeps): void {
       const phone = parsePhone(request.body.phone);
       await verifyOtp(otp, phone, request.body.code);
       return signIn(deps.pool, deps.secrets, { phone, deviceId: request.body.device_id });
+    },
+  );
+
+  app.post<{ Body: { refresh_token: string } }>(
+    '/v1/auth/logout',
+    { schema: { body: strictBody({ refresh_token: { type: 'string', maxLength: 128 } }) } },
+    async (request, reply) => {
+      await endSession(deps.pool, request.body.refresh_token);
+      return reply.code(204).send();
     },
   );
 

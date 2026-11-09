@@ -45,7 +45,7 @@ beforeAll(async () => {
   app = buildApp({
     checks: { postgres: up, redis: up },
     config: { pool, adminToken: TOKEN },
-    rounds: { pool, redis, jwtSecret: secret },
+    rounds: { pool, redis, jwtSecret: secret, phoneEncryptionKey: randomBytes(32) },
   });
   const nigeria = (await getLiveConfig(pool, 'NG'))!.config;
   await publishConfig(pool, {
