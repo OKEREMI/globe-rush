@@ -27,6 +27,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/puzzle_rules/v1.json
+    - assets/puzzle_rules/v2.json
   fonts:
     - family: Fredoka
       fonts:
