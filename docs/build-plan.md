@@ -21,7 +21,7 @@ Finish each milestone's "done when" checks before starting the next. Prompt numb
 
 | # | Milestone | What gets built | Prompts | Done when |
 | --- | --- | --- | --- | --- |
-| M0 | Project setup | Repo with `/app`, `/server`, `/admin`, `/docs`; CLAUDE.md; CI running tests; staging server | 1 | Empty app runs on a phone; CI is green; staging API answers `/health` |
+| M0 | Project setup | Repo with `/app`, `/server`, `/admin`, `/docs`; CLAUDE.md; CI running tests | 1 | Empty app runs on a phone; CI is green; local API answers `/health`. Staging server and staging `/health` are deferred to the DevOps phase. |
 | M1 | Backbone | Phone + OTP signup, age gate, sessions, country config, append-only ledger | 2, 5, 13 | You can sign up on a real phone; config loads; ledger tests (double credit, cap, reversal) pass |
 | M2 | Game core | Shared random generator with test vectors; 3 puzzle generators (What Comes Next, Number Balance, Rotate & Fit); Quick Round engine; server score check; adaptive difficulty; offline play | 6, 7, 8, 11 | 60-second rounds play smoothly on a 2 GB phone; server and app scores always match; offline rounds sync correctly |
 | M3 | Daily & ranks | Daily Puzzle (15 items), share grid, leaderboards, streaks | 9, 10 | Two phones get the same daily puzzle; second attempt blocked; share grid reveals no answers |

@@ -66,7 +66,7 @@ Reward rates differ by country (sometimes tenfold). The wallet must say so plain
 
 ## Tech stack
 
-- **App:** Flutter, Android only for v1. `minSdk 24` (Android 7.0). Target a 2 GB RAM phone at 60 fps. Install size under 30 MB.
+- **App:** Flutter, Android only for v1. `minSdk 24` (Android 7.0). Target a 2 GB RAM phone at 60 fps. Install size under 30 MB. Linux desktop is a development preview only and never ships. Phone-only plugins are imported only in `app/lib/core/platform/android/`, behind our own interfaces.
 - **Backend:** TypeScript on Node.js, PostgreSQL, Redis (rate limits, caps).
 - **Payouts:** Flutterwave for Nigeria (bank transfers and airtime). Later phases: Tremendous (PayPal, gift cards) and Reloadly (international airtime). All behind a `PayoutProvider` interface chosen per country in config.
 - **Hosting:** managed hosting in a region with low latency to Lagos.
