@@ -458,6 +458,8 @@ describe('leaderboards', () => {
   });
 
   it('rebuilds entirely from stored results when the cache is empty', async () => {
+    // A previous test run may have left this board in Redis.
+    await redis.del('lb:daily:2031-08-05:LF');
     const userId = await newUser({ country: 'LF' });
     await playAt(userId, DAY);
     const cached = await dailyBoard(pool, redis, { ...query(userId), cacheSeconds: 30 });
