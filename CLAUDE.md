@@ -106,3 +106,11 @@ Follow `docs/design/README.md` and `docs/design/tokens.json` (exact values win o
 3. Ask before adding a dependency, changing the database schema of an existing table, or changing any rule above.
 4. When a decision is missing, use the placeholder names above and tell the user.
 5. After finishing a feature, summarise what changed and what to test manually.
+
+## Git workflow (always follow)
+
+- After finishing each task, when tests pass, commit with a clear message (e.g. "M0: add /health endpoint") and push to origin main.
+- At the end of each milestone, commit and push, then tell the user the commit hash.
+- Never commit .env files, secrets, keys or build outputs; check .gitignore first.
+- Never force-push, rewrite history or delete branches without asking the user.
+- If a push fails, tell the user the error in plain words.
