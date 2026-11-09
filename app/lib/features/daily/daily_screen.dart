@@ -79,6 +79,7 @@ class _DailyScreenState extends State<DailyScreen> {
     final item = dailyItem(widget.start.seed, _index, _rules, _plan);
     final move = {'shown_ms': _shownMs, 'answered_ms': _nowMs, ...answer};
     final right = isCorrect(item, move);
+    widget.services.settings.answerFeedback(correct: right);
     setState(() {
       _moves.add(move);
       _locked = !right;
@@ -111,6 +112,7 @@ class _DailyScreenState extends State<DailyScreen> {
     final services = widget.services;
     try {
       final result = await services.daily.submit(widget.start.date, _moves);
+      services.analytics.track('daily_finish', value: result.correct);
       if (!mounted) return;
       if (!result.isFinished) {
         setState(() => _error = l10n.dailyNotCounted);
@@ -128,19 +130,21 @@ class _DailyScreenState extends State<DailyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.playNavy,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-          child: Column(
-            children: [
-              _topBar(context),
-              const SizedBox(height: 24),
-              _progressBars(),
-              const SizedBox(height: 24),
-              Expanded(child: _submitting ? _submitView(context) : _puzzle()),
-            ],
+    return MediaQuery.withNoTextScaling(
+      child: Scaffold(
+        backgroundColor: AppColors.playNavy,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+            child: Column(
+              children: [
+                _topBar(context),
+                const SizedBox(height: 24),
+                _progressBars(),
+                const SizedBox(height: 24),
+                Expanded(child: _submitting ? _submitView(context) : _puzzle()),
+              ],
+            ),
           ),
         ),
       ),

@@ -10,6 +10,7 @@ abstract interface class RoundStore {
   Future<void> save(Json round);
   Future<List<Json>> pending();
   Future<void> delete(String seed);
+  Future<void> clear();
 }
 
 class InMemoryRoundStore implements RoundStore {
@@ -25,6 +26,9 @@ class InMemoryRoundStore implements RoundStore {
 
   @override
   Future<void> delete(String seed) async => _rounds.remove(seed);
+
+  @override
+  Future<void> clear() async => _rounds.clear();
 }
 
 int _byEndTime(Json a, Json b) {
@@ -76,5 +80,11 @@ class FileRoundStore implements RoundStore {
   Future<void> delete(String seed) async {
     final file = File('${(await _ready()).path}/$seed.json');
     if (await file.exists()) await file.delete();
+  }
+
+  @override
+  Future<void> clear() async {
+    final directory = await _ready();
+    await directory.delete(recursive: true);
   }
 }

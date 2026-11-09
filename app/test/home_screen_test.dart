@@ -72,7 +72,7 @@ Future<void> reachAgeScreen(WidgetTester tester, FakeServer server) async {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() => SharedPreferences.setMockInitialValues({'tutorial_seen': true}));
 
   group('Splash', () {
     testWidgets('shows a retry when config cannot load, then recovers', (

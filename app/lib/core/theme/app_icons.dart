@@ -164,6 +164,140 @@ abstract final class AppIcons {
     _polyline(c, p, const [Offset(21, 16), Offset(16, 11), Offset(7, 20)]);
   }
 
+  static void home(Canvas c, Paint p) {
+    _polyline(c, p, const [
+      Offset(3, 11),
+      Offset(12, 4),
+      Offset(21, 11),
+      Offset(21, 21),
+      Offset(15, 21),
+      Offset(15, 15),
+      Offset(9, 15),
+      Offset(9, 21),
+      Offset(3, 21),
+    ], close: true);
+  }
+
+  static void playCircle(Canvas c, Paint p) {
+    c.drawCircle(const Offset(12, 12), 9, p);
+    _polyline(c, p, const [Offset(10, 8), Offset(16, 12), Offset(10, 16)], close: true);
+  }
+
+  static void bars(Canvas c, Paint p) {
+    _line(c, p, 6, 20, 6, 10);
+    _line(c, p, 12, 20, 12, 4);
+    _line(c, p, 18, 20, 18, 13);
+  }
+
+  static void walletTab(Canvas c, Paint p) {
+    _roundRect(c, p, 3, 6, 18, 13, 3);
+    _line(c, p, 16, 12, 18, 12);
+  }
+
+  static void chevronRight(Canvas c, Paint p) {
+    _polyline(c, p, const [Offset(10, 6), Offset(16, 12), Offset(10, 18)]);
+  }
+
+  static void flame(Canvas c, Paint p) {
+    c.drawPath(
+      Path()
+        ..moveTo(12, 3)
+        ..cubicTo(14, 6, 17, 8, 17, 12)
+        ..arcToPoint(const Offset(7, 12), radius: const Radius.circular(5))
+        ..cubicTo(7, 10, 8, 9, 9, 8)
+        ..cubicTo(9, 10, 10, 11, 11, 11)
+        ..cubicTo(11, 8, 10, 6, 12, 3)
+        ..close(),
+      p,
+    );
+  }
+
+  static void info(Canvas c, Paint p) {
+    c.drawCircle(const Offset(12, 12), 9, p);
+    _line(c, p, 12, 8, 12.01, 8);
+    _polyline(c, p, const [Offset(11, 12), Offset(12, 12), Offset(12, 16), Offset(13, 16)]);
+  }
+
+  static void pencil(Canvas c, Paint p) {
+    _polyline(c, p, const [
+      Offset(4, 20),
+      Offset(8, 20),
+      Offset(19, 9),
+      Offset(15, 5),
+      Offset(4, 16),
+    ], close: true);
+  }
+
+  static void textSize(Canvas c, Paint p) {
+    _polyline(c, p, const [Offset(4, 7), Offset(4, 5), Offset(20, 5), Offset(20, 7)]);
+    _line(c, p, 12, 5, 12, 19);
+    _line(c, p, 9, 19, 15, 19);
+  }
+
+  static void moon(Canvas c, Paint p) {
+    c.drawPath(
+      Path()
+        ..moveTo(12, 3)
+        ..arcToPoint(const Offset(21, 12), radius: const Radius.circular(6), clockwise: false)
+        ..arcToPoint(const Offset(12, 3), radius: const Radius.circular(9), largeArc: true)
+        ..close(),
+      p,
+    );
+  }
+
+  static void speaker(Canvas c, Paint p) {
+    _polyline(c, p, const [
+      Offset(11, 5),
+      Offset(6, 9),
+      Offset(3, 9),
+      Offset(3, 15),
+      Offset(6, 15),
+      Offset(11, 19),
+    ], close: true);
+    c.drawPath(
+      Path()
+        ..moveTo(15.5, 8.5)
+        ..arcToPoint(const Offset(15.5, 15.5), radius: const Radius.circular(5)),
+      p,
+    );
+  }
+
+  static void vibrate(Canvas c, Paint p) {
+    _roundRect(c, p, 7, 3, 10, 18, 2);
+    _line(c, p, 3, 9, 3, 15);
+    _line(c, p, 21, 9, 21, 15);
+  }
+
+  static void lock(Canvas c, Paint p) {
+    _roundRect(c, p, 5, 11, 14, 10, 2);
+    c.drawPath(
+      Path()
+        ..moveTo(8, 11)
+        ..lineTo(8, 7)
+        ..arcToPoint(const Offset(16, 7), radius: const Radius.circular(4))
+        ..lineTo(16, 11),
+      p,
+    );
+  }
+
+  static void question(Canvas c, Paint p) {
+    c.drawCircle(const Offset(12, 12), 9, p);
+    c.drawPath(
+      Path()
+        ..moveTo(9.5, 9)
+        ..arcToPoint(const Offset(14.5, 9), radius: const Radius.circular(2.5))
+        ..cubicTo(14.5, 11, 12, 11, 12, 13),
+      p,
+    );
+    _line(c, p, 12, 17, 12.01, 17);
+  }
+
+  static void signOut(Canvas c, Paint p) {
+    _polyline(c, p, const [Offset(15, 4), Offset(19, 4), Offset(19, 20), Offset(15, 20)]);
+    _polyline(c, p, const [Offset(10, 8), Offset(6, 12), Offset(10, 16)]);
+    _line(c, p, 6, 12, 16, 12);
+  }
+
   static void bolt(Canvas c, Paint p) {
     _polyline(c, p, const [
       Offset(13, 2),

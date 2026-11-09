@@ -8,9 +8,16 @@ import 'leaderboard_panel.dart';
 
 /// No mockup exists for this screen; it follows the style of Daily.png.
 class LeaderboardsScreen extends StatefulWidget {
-  const LeaderboardsScreen({required this.services, super.key});
+  const LeaderboardsScreen({
+    required this.services,
+    this.embedded = false,
+    super.key,
+  });
 
   final AppServices services;
+
+  /// True in the Ranks tab, where the bottom nav replaces the back button.
+  final bool embedded;
 
   @override
   State<LeaderboardsScreen> createState() => _LeaderboardsScreenState();
@@ -27,11 +34,14 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen> {
       backgroundColor: AppColors.brandBlue,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5, vertical: AppSpace.s6),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.s5,
+            vertical: AppSpace.s6,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              BlueTopBar(title: l10n.leaderboards),
+              BlueTopBar(title: l10n.leaderboards, showBack: !widget.embedded),
               const SizedBox(height: AppSpace.s4),
               Expanded(
                 child: Container(
@@ -70,34 +80,40 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen> {
 
 /// The back button and centred title used on blue screens.
 class BlueTopBar extends StatelessWidget {
-  const BlueTopBar({required this.title, super.key});
+  const BlueTopBar({required this.title, this.showBack = true, super.key});
 
   final String title;
+  final bool showBack;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Semantics(
-          button: true,
-          label: AppLocalizations.of(context).back,
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
-            child: Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(color: Color(0x29FFFFFF), shape: BoxShape.circle),
-              child: const StrokeIcon(
-                AppIcons.back,
-                size: 20,
-                color: Colors.white,
-                strokeWidth: 2.4,
+        if (!showBack) const SizedBox(width: 44, height: 44),
+        if (showBack)
+          Semantics(
+            button: true,
+            label: AppLocalizations.of(context).back,
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).pop(),
+              child: Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: Color(0x29FFFFFF),
+                  shape: BoxShape.circle,
+                ),
+                child: const StrokeIcon(
+                  AppIcons.back,
+                  size: 20,
+                  color: Colors.white,
+                  strokeWidth: 2.4,
+                ),
               ),
             ),
           ),
-        ),
         Expanded(
           child: Text(
             title,

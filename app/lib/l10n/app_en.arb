@@ -200,5 +200,186 @@
         "type": "int"
       }
     }
-  }
+  },
+  "tabHome": "Home",
+  "tabPlay": "Play",
+  "tabRanks": "Ranks",
+  "tabWallet": "Wallet",
+  "profileTitle": "Profile",
+  "greetingMorning": "Good morning",
+  "greetingAfternoon": "Good afternoon",
+  "greetingEvening": "Good evening",
+  "levelNumber": "Level {level}",
+  "@levelNumber": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "xpToLevel": "XP to Level {level}",
+  "@xpToLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "topLevel": "Top level",
+  "playFirstRound": "Play your first round",
+  "rewardPoints": "Reward Points",
+  "rpAmount": "{amount} RP",
+  "@rpAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "walletLink": "Wallet ›",
+  "nigeriaRank": "Nigeria rank",
+  "rankToday": "#{rank} today",
+  "@rankToday": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+  "notRankedYet": "Not ranked yet",
+  "offlineBanner": "You're offline. Quick Rounds still work and will sync later.",
+  "accountFrozen": "Your account is under review, so you can't earn or withdraw points right now. You can still play.",
+  "pickerIntro": "60 seconds. Pick a puzzle or let us mix them.",
+  "randomMix": "Random mix · 60s",
+  "choosePuzzle": "Choose a puzzle",
+  "difficultyAdapts": "Difficulty adapts to you. Levels rise as you get faster.",
+  "roundsCached": "{count, plural, =1{1 round saved for offline play} other{{count} rounds saved for offline play}}",
+  "@roundsCached": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "typeWhatComesNext": "What Comes Next",
+  "typeWhatComesNextBody": "Spot the pattern",
+  "typeNumberBalance": "Number Balance",
+  "typeNumberBalanceBody": "Make both sides equal",
+  "typeRotateFit": "Rotate & Fit",
+  "typeRotateFitBody": "Turn the shape to fit",
+  "bestScore": "Best {score}",
+  "@bestScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "practiceTitle": "Practice",
+  "practiceBody": "No timer and no scores. Nothing is counted.",
+  "walletAvailable": "Available",
+  "withdrawalsComingSoon": "Withdrawals are coming soon",
+  "pendingReady": "{amount} RP pending · ready in {hours} h",
+  "@pendingReady": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "walletInfo": "Points come from play, streaks, sponsored prizes and optional offers, never from watching ads. Rates differ by country; minimum payout and daily caps apply.",
+  "tutorialStep": "HOW TO PLAY · {step} OF {total}",
+  "@tutorialStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tutorialTitle1": "Find what comes next",
+  "tutorialBody1": "Every puzzle is shapes and numbers. No reading needed.",
+  "tutorialNote1": "Tap the piece that continues the pattern",
+  "tutorialTitle2": "Make both sides equal",
+  "tutorialBody2": "Fill the empty space so the two sides balance.",
+  "tutorialNote2": "Tap the number that balances the sides",
+  "tutorialTitle3": "Turn the shape to fit",
+  "tutorialBody3": "Find the piece that fills the gap. Turn it if you need to.",
+  "tutorialNote3": "Tap the piece that fits the gap",
+  "next": "Next",
+  "skip": "Skip",
+  "startPlaying": "Start playing",
+  "comfort": "Comfort",
+  "account": "Account",
+  "largeText": "Large text",
+  "largeTextBody": "Bigger words and buttons",
+  "calmMode": "Calm mode",
+  "calmModeBody": "Practice without a timer, fewer ads",
+  "sound": "Sound",
+  "vibration": "Vibration",
+  "replayTutorial": "Replay tutorial",
+  "language": "Language",
+  "languageEnglish": "English",
+  "avatarsBadges": "Avatars and badges",
+  "privacyData": "Privacy and data",
+  "helpFaq": "Help and FAQ",
+  "comingSoon": "Coming soon",
+  "signOut": "Sign out",
+  "signOutLoss": "{count, plural, =1{1 saved round hasn't uploaded yet and will be lost if you sign out.} other{{count} saved rounds haven't uploaded yet and will be lost if you sign out.}}",
+  "@signOutLoss": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutAnyway": "Sign out anyway",
+  "keepPlaying": "Stay signed in",
+  "levelProgress": "Level {level} · {into} / {next} XP",
+  "@levelProgress": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "into": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "ageAdultChip": "18+ · cash rewards on",
+  "ageMinorChip": "Under 18 · XP only",
+  "statDayStreak": "Day streak",
+  "statBestStreak": "Best streak",
+  "statRounds": "Rounds",
+  "versionLine": "Globe Rush v{version} · Phone ends {last4}",
+  "@versionLine": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "versionOnly": "Globe Rush v{version}",
+  "@versionOnly": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "editName": "Change your name",
+  "save": "Save",
+  "nameRules": "3 to 20 letters, numbers, spaces, dots or underscores. Shown on leaderboards.",
+  "nameNotAllowed": "That name can't be used. Try another, without long numbers."
 }

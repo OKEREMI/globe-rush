@@ -21,6 +21,7 @@ abstract final class AppColors {
   static const cashOutOrange = Color(0xFFE36A00);
   static const inputBorder = Color(0xFFDDE2F2);
   static const placeholder = Color(0xFF757575);
+  static const switchOff = Color(0xFFC3C8DA);
   static const consentText = Color(0xFF3A3F5C);
   static const rewardOrangeDeep = Color(0xFFA34E00);
   static const gridFast = Color(0xFF2BB673);
@@ -134,6 +135,9 @@ abstract final class AppText {
     color: AppColors.inkMuted,
   );
   static final playChip = _style('Fredoka', 18, 22, 600);
+  static final screenTitleOnLight = _style('Fredoka', 20, 24, 600);
+  static final navLabel = _style('Inter', 12, 15, 600);
+  static final settingTitle = _style('Inter', 15, 18, 600);
   static final screenTitleOnBlue = _style('Fredoka', 20, 24, 600, color: Colors.white);
   static final shareTitle = _style('Fredoka', 18, 22, 600);
   static final shareStat = _style('Inter', 14, 17, 600);
@@ -211,8 +215,32 @@ OutlineInputBorder _inputBorder(Color color) {
   );
 }
 
-ThemeData buildAppTheme() {
+/// Calm mode swaps sliding page changes for a gentle fade.
+class _FadeTransitionBuilder extends PageTransitionsBuilder {
+  const _FadeTransitionBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return FadeTransition(opacity: animation, child: child);
+  }
+}
+
+ThemeData buildAppTheme({bool calm = false}) {
   return ThemeData(
+    pageTransitionsTheme: calm
+        ? const PageTransitionsTheme(
+            builders: {
+              TargetPlatform.android: _FadeTransitionBuilder(),
+              TargetPlatform.linux: _FadeTransitionBuilder(),
+            },
+          )
+        : null,
     useMaterial3: true,
     fontFamily: 'Inter',
     scaffoldBackgroundColor: AppColors.surface,

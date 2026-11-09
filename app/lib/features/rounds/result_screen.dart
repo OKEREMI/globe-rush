@@ -21,9 +21,14 @@ class ResultScreen extends StatelessWidget {
   final RoundOutcome outcome;
 
   void _goHome(BuildContext context) {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => HomeScreen(services: services)),
-    );
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.popUntil((route) => route.isFirst);
+    } else {
+      navigator.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => HomeScreen(services: services)),
+      );
+    }
   }
 
   @override

@@ -15,17 +15,28 @@ String _message(AppLocalizations l10n, String reason) {
   };
 }
 
+/// Calm mode's untimed practice. No XP, RP, rating or rank, and no upload.
+Future<void> startPractice(BuildContext context, AppServices services) async {
+  final navigator = Navigator.of(context);
+  services.analytics.track('practice_start');
+  final plan = await services.rounds.practicePlan();
+  await navigator.push(
+    MaterialPageRoute<void>(builder: (_) => RoundScreen(services: services, plan: plan)),
+  );
+}
+
 /// Gets a round from the server, or from the cache when offline, and opens it.
 Future<void> startQuickRound(
   BuildContext context,
   AppServices services, {
   bool replace = false,
+  String? type,
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
   try {
-    final plan = await services.rounds.startRound();
+    final plan = await services.rounds.startRound(type: type);
     final route = MaterialPageRoute<void>(
       builder: (_) => RoundScreen(services: services, plan: plan),
     );

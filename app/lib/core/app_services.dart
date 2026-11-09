@@ -2,7 +2,10 @@ import '../features/auth/auth_controller.dart';
 import '../features/daily/daily_repository.dart';
 import '../features/rounds/round_repository.dart';
 import '../features/rounds/round_sync.dart';
+import '../features/home/home_store.dart';
+import 'analytics/analytics.dart';
 import 'config/config_repository.dart';
+import 'settings/app_settings.dart';
 import 'platform/share_service.dart';
 
 /// The app's long-lived objects, built once in `main`.
@@ -14,6 +17,9 @@ class AppServices {
     required this.sync,
     required this.daily,
     required this.share,
+    required this.settings,
+    required this.home,
+    required this.analytics,
   });
 
   final ConfigRepository config;
@@ -22,4 +28,7 @@ class AppServices {
   final RoundSync sync;
   final DailyRepository daily;
   final ShareService share;
+  final AppSettings settings;
+  final HomeStore home;
+  final Analytics analytics;
 }

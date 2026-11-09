@@ -693,6 +693,498 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'+{xp} XP · +{rp} RP'**
   String challengeRewardWithRp(int xp, int rp);
+
+  /// No description provided for @tabHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get tabHome;
+
+  /// No description provided for @tabPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get tabPlay;
+
+  /// No description provided for @tabRanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Ranks'**
+  String get tabRanks;
+
+  /// No description provided for @tabWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get tabWallet;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
+
+  /// No description provided for @levelNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String levelNumber(int level);
+
+  /// No description provided for @xpToLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'XP to Level {level}'**
+  String xpToLevel(int level);
+
+  /// No description provided for @topLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Top level'**
+  String get topLevel;
+
+  /// No description provided for @playFirstRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Play your first round'**
+  String get playFirstRound;
+
+  /// No description provided for @rewardPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Reward Points'**
+  String get rewardPoints;
+
+  /// No description provided for @rpAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} RP'**
+  String rpAmount(String amount);
+
+  /// No description provided for @walletLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet ›'**
+  String get walletLink;
+
+  /// No description provided for @nigeriaRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Nigeria rank'**
+  String get nigeriaRank;
+
+  /// No description provided for @rankToday.
+  ///
+  /// In en, this message translates to:
+  /// **'#{rank} today'**
+  String rankToday(String rank);
+
+  /// No description provided for @notRankedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ranked yet'**
+  String get notRankedYet;
+
+  /// No description provided for @offlineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Quick Rounds still work and will sync later.'**
+  String get offlineBanner;
+
+  /// No description provided for @accountFrozen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is under review, so you can\'t earn or withdraw points right now. You can still play.'**
+  String get accountFrozen;
+
+  /// No description provided for @pickerIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'60 seconds. Pick a puzzle or let us mix them.'**
+  String get pickerIntro;
+
+  /// No description provided for @randomMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Random mix · 60s'**
+  String get randomMix;
+
+  /// No description provided for @choosePuzzle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a puzzle'**
+  String get choosePuzzle;
+
+  /// No description provided for @difficultyAdapts.
+  ///
+  /// In en, this message translates to:
+  /// **'Difficulty adapts to you. Levels rise as you get faster.'**
+  String get difficultyAdapts;
+
+  /// No description provided for @roundsCached.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 round saved for offline play} other{{count} rounds saved for offline play}}'**
+  String roundsCached(int count);
+
+  /// No description provided for @typeWhatComesNext.
+  ///
+  /// In en, this message translates to:
+  /// **'What Comes Next'**
+  String get typeWhatComesNext;
+
+  /// No description provided for @typeWhatComesNextBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Spot the pattern'**
+  String get typeWhatComesNextBody;
+
+  /// No description provided for @typeNumberBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Number Balance'**
+  String get typeNumberBalance;
+
+  /// No description provided for @typeNumberBalanceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Make both sides equal'**
+  String get typeNumberBalanceBody;
+
+  /// No description provided for @typeRotateFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate & Fit'**
+  String get typeRotateFit;
+
+  /// No description provided for @typeRotateFitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the shape to fit'**
+  String get typeRotateFitBody;
+
+  /// No description provided for @bestScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Best {score}'**
+  String bestScore(String score);
+
+  /// No description provided for @practiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get practiceTitle;
+
+  /// No description provided for @practiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No timer and no scores. Nothing is counted.'**
+  String get practiceBody;
+
+  /// No description provided for @walletAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get walletAvailable;
+
+  /// No description provided for @withdrawalsComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals are coming soon'**
+  String get withdrawalsComingSoon;
+
+  /// No description provided for @pendingReady.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} RP pending · ready in {hours} h'**
+  String pendingReady(String amount, int hours);
+
+  /// No description provided for @walletInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Points come from play, streaks, sponsored prizes and optional offers, never from watching ads. Rates differ by country; minimum payout and daily caps apply.'**
+  String get walletInfo;
+
+  /// No description provided for @tutorialStep.
+  ///
+  /// In en, this message translates to:
+  /// **'HOW TO PLAY · {step} OF {total}'**
+  String tutorialStep(int step, int total);
+
+  /// No description provided for @tutorialTitle1.
+  ///
+  /// In en, this message translates to:
+  /// **'Find what comes next'**
+  String get tutorialTitle1;
+
+  /// No description provided for @tutorialBody1.
+  ///
+  /// In en, this message translates to:
+  /// **'Every puzzle is shapes and numbers. No reading needed.'**
+  String get tutorialBody1;
+
+  /// No description provided for @tutorialNote1.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the piece that continues the pattern'**
+  String get tutorialNote1;
+
+  /// No description provided for @tutorialTitle2.
+  ///
+  /// In en, this message translates to:
+  /// **'Make both sides equal'**
+  String get tutorialTitle2;
+
+  /// No description provided for @tutorialBody2.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the empty space so the two sides balance.'**
+  String get tutorialBody2;
+
+  /// No description provided for @tutorialNote2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the number that balances the sides'**
+  String get tutorialNote2;
+
+  /// No description provided for @tutorialTitle3.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the shape to fit'**
+  String get tutorialTitle3;
+
+  /// No description provided for @tutorialBody3.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the piece that fills the gap. Turn it if you need to.'**
+  String get tutorialBody3;
+
+  /// No description provided for @tutorialNote3.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the piece that fits the gap'**
+  String get tutorialNote3;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @startPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Start playing'**
+  String get startPlaying;
+
+  /// No description provided for @comfort.
+  ///
+  /// In en, this message translates to:
+  /// **'Comfort'**
+  String get comfort;
+
+  /// No description provided for @account.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get account;
+
+  /// No description provided for @largeText.
+  ///
+  /// In en, this message translates to:
+  /// **'Large text'**
+  String get largeText;
+
+  /// No description provided for @largeTextBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bigger words and buttons'**
+  String get largeTextBody;
+
+  /// No description provided for @calmMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm mode'**
+  String get calmMode;
+
+  /// No description provided for @calmModeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice without a timer, fewer ads'**
+  String get calmModeBody;
+
+  /// No description provided for @sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get sound;
+
+  /// No description provided for @vibration.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration'**
+  String get vibration;
+
+  /// No description provided for @replayTutorial.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay tutorial'**
+  String get replayTutorial;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @avatarsBadges.
+  ///
+  /// In en, this message translates to:
+  /// **'Avatars and badges'**
+  String get avatarsBadges;
+
+  /// No description provided for @privacyData.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and data'**
+  String get privacyData;
+
+  /// No description provided for @helpFaq.
+  ///
+  /// In en, this message translates to:
+  /// **'Help and FAQ'**
+  String get helpFaq;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get comingSoon;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @signOutLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 saved round hasn\'t uploaded yet and will be lost if you sign out.} other{{count} saved rounds haven\'t uploaded yet and will be lost if you sign out.}}'**
+  String signOutLoss(int count);
+
+  /// No description provided for @signOutAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out anyway'**
+  String get signOutAnyway;
+
+  /// No description provided for @keepPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay signed in'**
+  String get keepPlaying;
+
+  /// No description provided for @levelProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level} · {into} / {next} XP'**
+  String levelProgress(int level, String into, String next);
+
+  /// No description provided for @ageAdultChip.
+  ///
+  /// In en, this message translates to:
+  /// **'18+ · cash rewards on'**
+  String get ageAdultChip;
+
+  /// No description provided for @ageMinorChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 18 · XP only'**
+  String get ageMinorChip;
+
+  /// No description provided for @statDayStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Day streak'**
+  String get statDayStreak;
+
+  /// No description provided for @statBestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Best streak'**
+  String get statBestStreak;
+
+  /// No description provided for @statRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds'**
+  String get statRounds;
+
+  /// No description provided for @versionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe Rush v{version} · Phone ends {last4}'**
+  String versionLine(String version, String last4);
+
+  /// No description provided for @versionOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe Rush v{version}'**
+  String versionOnly(String version);
+
+  /// No description provided for @editName.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your name'**
+  String get editName;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @nameRules.
+  ///
+  /// In en, this message translates to:
+  /// **'3 to 20 letters, numbers, spaces, dots or underscores. Shown on leaderboards.'**
+  String get nameRules;
+
+  /// No description provided for @nameNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'That name can\'t be used. Try another, without long numbers.'**
+  String get nameNotAllowed;
 }
 
 class _AppLocalizationsDelegate

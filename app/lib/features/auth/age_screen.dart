@@ -7,6 +7,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../home/home_screen.dart';
+import '../tutorial/tutorial_screen.dart';
 import 'auth_messages.dart';
 import 'auth_widgets.dart';
 import 'welcome_screen.dart';
@@ -47,7 +48,7 @@ class _AgeScreenState extends State<AgeScreen> {
     });
     try {
       await widget.services.auth.submitAge(year: _year!, month: _month!);
-      _replaceWith(HomeScreen(services: widget.services));
+      _replaceWith(_nextScreen());
     } on ApiException catch (error) {
       if (error.code == 'age_already_set') {
         _replaceWith(HomeScreen(services: widget.services));
@@ -57,6 +58,20 @@ class _AgeScreenState extends State<AgeScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// A new player sees the tutorial once, then Home.
+  Widget _nextScreen() {
+    final services = widget.services;
+    if (services.settings.tutorialSeen) return HomeScreen(services: services);
+    return Builder(
+      builder: (context) => TutorialScreen(
+        services: services,
+        onDone: () => Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => HomeScreen(services: services)),
+        ),
+      ),
+    );
   }
 
   void _replaceWith(Widget screen) {

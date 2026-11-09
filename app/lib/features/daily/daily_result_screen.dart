@@ -109,7 +109,10 @@ class _DailyResultScreenState extends State<DailyResultScreen> {
             borderRadius: BorderRadius.circular(AppRadius.button),
             child: InkWell(
               key: const Key('share'),
-              onTap: () => widget.services.share.shareText(_text(l10n)),
+              onTap: () {
+                widget.services.analytics.track('share');
+                widget.services.share.shareText(_text(l10n));
+              },
               borderRadius: BorderRadius.circular(AppRadius.button),
               child: SizedBox(
                 height: 52,

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../engine/generators.dart' show Cell, Json, cellsOf, rotateCells;
 import '../puzzle_palette.dart';
@@ -53,7 +54,8 @@ class _HintPulseState extends State<HintPulse>
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.active) return widget.child;
+    // Calm mode has no pulsing: the hint simply stays still.
+    if (!widget.active || SettingsScope.calmOf(context)) return widget.child;
     return ScaleTransition(scale: _pulse, child: widget.child);
   }
 }
@@ -118,10 +120,17 @@ class _GapTile extends StatelessWidget {
 }
 
 class DashedBorderPainter extends CustomPainter {
-  const DashedBorderPainter({required this.radius, this.strokeWidth = 3});
+  const DashedBorderPainter({
+    required this.radius,
+    this.strokeWidth = 3,
+    this.dash = 9,
+    this.gap = 6,
+  });
 
   final double radius;
   final double strokeWidth;
+  final double dash;
+  final double gap;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -139,8 +148,8 @@ class DashedBorderPainter extends CustomPainter {
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
       while (distance < metric.length) {
-        canvas.drawPath(metric.extractPath(distance, distance + 9), paint);
-        distance += 15;
+        canvas.drawPath(metric.extractPath(distance, distance + dash), paint);
+        distance += dash + gap;
       }
     }
   }
@@ -332,7 +341,7 @@ class _NumberBalanceViewState extends State<NumberBalanceView> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         AnimatedRotation(
-          turns: widget.tilted ? 0.012 : 0,
+          turns: widget.tilted && !SettingsScope.calmOf(context) ? 0.012 : 0,
           duration: const Duration(milliseconds: 200),
           child: _beam(),
         ),
