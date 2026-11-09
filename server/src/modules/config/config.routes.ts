@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
+import { SUPPORTED_GENERATOR, latestRules } from '../puzzles/rules.service.js';
 import { countryConfigSchema, type CountryConfig } from './config.schema.js';
 import {
   InvalidConfigError,
@@ -32,6 +33,14 @@ function isAuthorized(header: string | undefined, token: string): boolean {
   return timingSafeEqual(sha256(header ?? ''), sha256(`Bearer ${token}`));
 }
 
+export function adminGuard(token: string) {
+  return async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!isAuthorized(request.headers.authorization, token)) {
+      return reply.code(401).send({ error: 'unauthorized' });
+    }
+  };
+}
+
 function registerPublicRoute(app: FastifyInstance, pool: pg.Pool): void {
   app.get<{ Querystring: { country?: string } }>(
     '/v1/config',
@@ -48,22 +57,23 @@ function registerPublicRoute(app: FastifyInstance, pool: pg.Pool): void {
       if (!live) {
         return reply.code(404).send({ error: 'country_not_found' });
       }
-      const etag = `"${live.country}-${live.version}"`;
+      const rules = await latestRules(pool, SUPPORTED_GENERATOR);
+      const etag = `"${live.country}-${live.version}-r${rules.rules_version}"`;
       reply.header('ETag', etag);
       if (request.headers['if-none-match'] === etag) {
         return reply.code(304).send();
       }
-      return { version: live.version, config: toPublicConfig(live.config) };
+      return {
+        version: live.version,
+        config: toPublicConfig(live.config),
+        puzzle_rules: rules,
+      };
     },
   );
 }
 
 function registerAdminRoutes(app: FastifyInstance, pool: pg.Pool, token: string): void {
-  const requireAdmin = async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!isAuthorized(request.headers.authorization, token)) {
-      return reply.code(401).send({ error: 'unauthorized' });
-    }
-  };
+  const requireAdmin = adminGuard(token);
 
   app.get<{ Params: { country: string } }>(
     '/admin/config/:country',

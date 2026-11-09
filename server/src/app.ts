@@ -3,6 +3,8 @@ import { AuthError } from './modules/auth/auth.errors.js';
 import { registerAuthRoutes, type AuthRouteDeps } from './modules/auth/auth.routes.js';
 import { registerConfigRoutes, type ConfigRouteDeps } from './modules/config/config.routes.js';
 import { registerHealthRoutes, type HealthChecks } from './modules/health/health.routes.js';
+import { registerPuzzleRulesRoutes } from './modules/puzzles/rules.routes.js';
+import { registerRoundRoutes, type RoundRouteDeps } from './modules/puzzles/rounds.routes.js';
 
 export interface AppOptions {
   checks: HealthChecks;
@@ -10,6 +12,7 @@ export interface AppOptions {
   logger?: boolean;
   config?: ConfigRouteDeps;
   auth?: AuthRouteDeps;
+  rounds?: RoundRouteDeps;
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
@@ -29,6 +32,12 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerHealthRoutes(app, options.checks, options.healthTimeoutMs);
   if (options.config) {
     registerConfigRoutes(app, options.config);
+    if (options.config.adminToken) {
+      registerPuzzleRulesRoutes(app, options.config.pool, options.config.adminToken);
+    }
+  }
+  if (options.rounds) {
+    registerRoundRoutes(app, options.rounds);
   }
   if (options.auth) {
     registerAuthRoutes(app, options.auth);

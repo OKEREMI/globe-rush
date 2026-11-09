@@ -31,6 +31,9 @@ Ship three puzzle types that need no words and can be generated and checked by t
 | G5 | Offline play | Cache 20 rounds. Offline rounds show XP right away (confirmed on sync); RP is credited only after the server verifies them on reconnect, within daily caps. Offline rounds never count toward prize rankings. | Keeps offline fun without opening a fraud hole. | Approved |
 | G6 | Comfort options | Large text and calm mode in v1 (calm mode: practice play without timer pressure, softer effects, fewer interstitials). | Keeps it comfortable for older players. | Approved |
 | G9 | Day boundaries | Daily Puzzle and streaks use the UTC day. Daily RP caps, rewarded-video limits and challenges reset at the country's local midnight (Africa/Lagos for Nigeria). | One shared puzzle worldwide; limits follow the player's own day. | Approved |
+| G10 | Puzzle rules | Level tables, round length, item limits and scoring numbers live in a versioned file. A change applies only to new rounds and is recorded like country config. Each type can be switched off per country. | Puzzles can change without an app update or touching earlier scores. | Approved |
+| G11 | Colour | Every puzzle must be solvable without colour; no two options differ in colour alone. | Colour-blind players are never stuck. | Approved |
+| G12 | XP | 10 per round (needs 1 correct answer), plus 2 per correct answer, capped at 60. Next level costs 100 + 50 × (level − 1) XP, up to level 50. | About a week to level 10 at 10 rounds a day. | Approved |
 | G7 | Seasons and squads | Individual rankings reset every 8 weeks; squads of up to 10 compete in weekly seasons (phase 3). | Late joiners always have a shot; friends pull each other back. | Proposed |
 | G8 | Data saving | Preload ads only on Wi-Fi; sync points when connected. | Data costs are a real barrier in first markets. | Approved |
 

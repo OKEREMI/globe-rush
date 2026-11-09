@@ -110,8 +110,9 @@ Follow `docs/design/README.md` and `docs/design/tokens.json` (exact values win o
 
 Screens and mockups:
 
-- Before building a screen, look at its PNG mockup in `docs/design/screens/` (if one exists) and match it: layout, colours, spacing, fonts.
+- Before building or changing any screen, always open its PNG mockup in `docs/design/screens/` with the Read tool and match it: layout, colours, spacing, fonts.
 - After building a screen, create a golden test that renders it to a PNG with the real Fredoka and Inter fonts. Open that PNG, compare it with the mockup, and fix any differences before committing.
+- If a screen has no mockup, tell the user, and match the style of the existing mockups.
 - Screens with no mockup follow `docs/screen-flow-map.md`, `docs/design/README.md` and `tokens.json`, and must look like the same family as the mockups.
 
 ## How to work in this repo

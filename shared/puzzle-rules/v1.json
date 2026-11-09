@@ -1,0 +1,35 @@
+{
+  "rules_version": 1,
+  "generator": 1,
+  "round": { "quick_ms": 60000, "max_items": 80, "progress_set": 6, "wrong_lockout_ms": 1500 },
+  "levels": { "min": 1, "max": 10, "up_after_correct": 3, "down_after_wrong": 2, "max_shift": 2 },
+  "scoring": { "base": 50, "base_per_level": 10, "speed_bonus_bp": 5000, "combo_step_bp": 1000, "combo_max": 5 },
+  "stars": { "two_accuracy_bp": 8000, "three_accuracy_bp": 9000 },
+  "rating": {
+    "start_x100": 90000, "min_x100": 75000, "max_x100": 175000,
+    "level_origin_x100": 80000, "level_step_x100": 10000,
+    "target_bp": 6500, "k_new": 100, "k_settled": 40, "new_rounds": 10
+  },
+  "what_comes_next": [
+    { "levels": [1, 2], "tiles": 4, "options": 3, "target_ms": 3000, "rule_sets": [["repeat"]] },
+    { "levels": [3, 4], "tiles": 5, "options": 3, "target_ms": 3500, "rule_sets": [["cycle3"], ["count"]] },
+    { "levels": [5, 6], "tiles": 5, "options": 4, "target_ms": 4000, "rule_sets": [["rotation"], ["size"]] },
+    { "levels": [7, 8], "tiles": 6, "options": 4, "target_ms": 5000,
+      "rule_sets": [["cycle3", "size"], ["cycle3", "count_cycle"], ["rotation", "size"], ["rotation", "count_cycle"], ["size", "count_cycle"]] },
+    { "levels": [9, 10], "tiles": 6, "options": 4, "target_ms": 6000, "rule_sets": [["skip5", "size"], ["skip5", "count_cycle"]] }
+  ],
+  "number_balance": [
+    { "levels": [1, 2], "display": "dots", "forms": ["a+_"], "max": 5, "tray": 3, "target_ms": 3000 },
+    { "levels": [3, 4], "display": "digits", "forms": ["a+_"], "max": 10, "tray": 4, "target_ms": 3500 },
+    { "levels": [5, 6], "display": "digits", "forms": ["_+_"], "max": 20, "tray": 5, "target_ms": 4500 },
+    { "levels": [7, 8], "display": "digits", "forms": ["_+_", "_-_"], "max": 50, "tray": 5, "target_ms": 5500 },
+    { "levels": [9, 10], "display": "digits", "forms": ["_*m+_", "_*_+_"], "max": 100, "tray": 6, "target_ms": 7000 }
+  ],
+  "rotate_fit": [
+    { "levels": [1, 2], "grid": 4, "options": 3, "rotation": "none", "pieces": 1, "piece_min": 3, "piece_max": 3, "distractors": ["different"], "target_ms": 2500 },
+    { "levels": [3, 4], "grid": 4, "options": 3, "rotation": "quarter_half", "pieces": 1, "piece_min": 3, "piece_max": 4, "distractors": ["different"], "target_ms": 3000 },
+    { "levels": [5, 6], "grid": 4, "options": 4, "rotation": "any", "pieces": 1, "piece_min": 4, "piece_max": 4, "distractors": ["mirror", "different"], "target_ms": 4000 },
+    { "levels": [7, 8], "grid": 4, "options": 4, "rotation": "player", "pieces": 1, "piece_min": 4, "piece_max": 5, "distractors": ["mirror", "one_off", "different"], "target_ms": 5000 },
+    { "levels": [9, 10], "grid": 5, "options": 4, "rotation": "player", "pieces": 2, "piece_min": 4, "piece_max": 4, "distractors": ["mirror", "one_off", "wrong_size", "different"], "target_ms": 6000 }
+  ]
+}

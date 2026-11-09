@@ -29,7 +29,7 @@ Finish each milestone's "done when" checks before starting the next. Prompt numb
 | M4 | Boosts | Rewarded network video with server verification, boost and cosmetic rewards, daily limit; ads preload on Wi-Fi only; direct sponsored videos built behind a flag that stays off | 3, 3d, 3e | Test ads grant boosts only after the server callback; the "no ad view earns points" test passes |
 | M5 | Money | Prize pools, wallet, payout accounts, withdrawals through Flutterwave sandbox, admin console | 3b, 4, 14 | A test prize pool settles correctly; a sandbox withdrawal goes requested → paid; a failed one returns the points; every step is in the audit log |
 | M6 | Fair play & safety | Risk scoring, fair-play checks, device limits, rate limits | 12 | Sample cheats (scripted taps, device farm, shared payout account) are rejected or flagged |
-| M7 | Polish | All 21 screens and their states, large text and calm mode, design system applied, messages localized, analytics events | 16, 17, 20 | Every screen in the Screen & Flow Map exists with loading, error and offline states; events reach the dashboard |
+| M7 | Polish | All 21 screens and their states, full Home from Main.png, bottom nav, a way back to Home from every screen, a profile button in the top corner, Profile & settings (screen 20) with sign out, large text and calm mode, design system applied, messages localized, analytics events | 16, 17, 20 | Every screen in the Screen & Flow Map exists with loading, error and offline states; events reach the dashboard |
 | M8 | Pilot ready | Test plan run, economics simulator, Play Store closed-testing listing, in-app FAQ | 21, 22, 23, 24 | Test plan passes; app under 30 MB; closed-testing build approved by Google Play |
 
 Offerwall (prompt 3c), direct sponsored videos and referrals stay off for the pilot. Live Arena, Family Room, country leaderboards, squads, seasons and kids mode come after the pilot, once there are a few thousand daily players. These are switched on afterwards if the vendor answers allow.
@@ -68,6 +68,15 @@ Work in small loops: one milestone, one session or a few, reviewed before moving
 
 Tip: start a fresh session for each milestone so earlier conversation doesn't crowd out the specs.
 
+## Device test record
+
+| Milestone | Date | Device | Build | Result |
+| --- | --- | --- | --- | --- |
+| M2 | 2026-11-09 | Android phone styled like an iPhone. RAM reported 12 GB, likely inaccurate; it also reports a fake Android version | Profile APK through a temporary tunnel | Passed: rounds smooth, wrong-answer pause works, XP shows on Result, Rotate & Fit turning felt fine. Offline sync not confirmed on this first run: the phone showed the round as saved, but the server received no upload |
+| M2 retest | 2026-11-09 | Same phone | Profile APK with sync indicator, through a temporary tunnel | Passed: offline round saved, Home showed "1 round waiting to sync", then "Synced" after reconnecting. Database shows 6 verified offline rounds, including rounds saved before the app update |
+
+This phone does not prove the 2 GB target; the real 2 GB test is on the checklist below.
+
 ## Pilot launch checklist
 
 All boxes ticked before the first real payout.
@@ -80,6 +89,7 @@ All boxes ticked before the first real payout.
 - [ ] Admin reviewers trained on the withdrawal queue and risk flags
 - [ ] Alerts working: payout failures, callback rejections, payout coverage
 - [ ] Closed-testing build approved on Google Play; ~300 invites ready
+- [ ] Quick Rounds tested on a real 2 GB RAM phone with a profile build: smooth 60-second rounds
 - [ ] Pilot invite message and in-app FAQ final
 - [ ] Daily metrics dashboard shows D1/D7/D30, revenue by stream, payouts and fraud holds
 

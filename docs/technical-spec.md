@@ -28,8 +28,10 @@ PostgreSQL holds everything. The ledger is the source of truth for XP and RP; ba
 | users | id, phone_encrypted, phone_hash (unique; both cleared on deletion), country, birth_year, birth_month, adult_from, status (active, frozen, banned, deleted), wallet_frozen_at, created_at | `adult_from` (first day of the month after the 18th birthday) gates every cash feature. No RP rows are ever written for under-18s, enforced in the database. `wallet_frozen_at` blocks withdrawals while play continues |
 | devices | id, user_id, device_hash, integrity_verdict, first_seen, last_seen | Unique (user_id, device_hash). A second account on a device is allowed and flagged. M1 hashes a random install ID; Play Integrity comes in M6 |
 | sessions | id, user_id, device_id, refresh_token_hash, previous_refresh_token_hash, rotated_at, expires_at, revoked_at | Short access token + rotating refresh token. Reusing an old token ends the session, apart from a 30-second retry window |
-| skill_ratings | user_id, puzzle_type, rating, deviation, updated_at | PK (user_id, puzzle_type) |
-| rounds | id, user_id, puzzle_type, seed, generator_version, difficulty, moves (jsonb), boosts_used (jsonb), client_started_at, client_ended_at, server_received_at, server_score, status (pending, verified, rejected), played_offline | Score always recomputed on the server, with the recorded generator version. Rounds with a +10 seconds or hint boost earn XP only. Boosted and offline rounds never count toward prize rankings |
+| skill_ratings | user_id, puzzle_type, rating_x100, rounds_played, updated_at | PK (user_id, puzzle_type) |
+| puzzle_rules | version, generator, rules (jsonb), changed_by, changed_at | Append-only. Publishing also writes `audit_log` |
+| round_seeds | seed (PK), user_id, puzzle_type, start_level, generator, rules_version, offline, issued_at, expires_at, used_at | One use per seed |
+| rounds | id, user_id, seed (unique), puzzle_type, mode, generator, rules_version, start_level, moves (jsonb), boosts_used (jsonb), payload_hash, played_offline, client_started_ms, client_ended_ms, monotonic_ms, server_received_at, status (verified, rejected), reject_reason, server_score, correct, attempted, accuracy_bp, best_combo, stars, xp, new_best | Score always recomputed on the server, with the recorded generator version. Rounds with a +10 seconds or hint boost earn XP only. Boosted and offline rounds never count toward prize rankings |
 | daily_puzzles | date (PK), seed, puzzle_type, published | Pre-generated 7 days ahead |
 | daily_attempts | user_id, date, started_at (server), round_id, time_ms, accuracy | Row created by `/daily/start`; PK (user_id, date) enforces one attempt |
 | streaks | user_id, current, longest, last_played_date | `last_played_date` is the Daily Puzzle's UTC date. A streak save keeps the streak but pays no streak RP bonus for the saved day |
@@ -84,7 +86,7 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | DELETE | /v1/account | Delete the account: anonymise personal data, keep ledger rows |
 | GET | /v1/config | Public country config (cached on device); needs no sign-in, because Splash loads it first |
 | GET | /v1/home | Level, XP, streak, wallet summary, today's puzzle, live prize pools |
-| POST | /v1/rounds/start | Get seed, difficulty and generator version for a Quick Round |
+| POST | /v1/rounds/start | Get a seed, start level and versions for a Quick Round; the server picks an enabled type unless one is named |
 | GET | /v1/rounds/offline-seeds | Up to 20 seeds, each with its generator version, for offline play |
 | POST | /v1/rounds/submit | Submit seed, moves, timestamps (single or batch for offline sync) |
 | GET | /v1/daily/today | Whether today's Daily Puzzle is available or already attempted; never the seed |
@@ -129,6 +131,7 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | GET/POST | /admin/sponsor-campaigns | Create and monitor direct sponsor video campaigns |
 | GET/POST | /admin/config/{country} | View and publish a new config version |
 | GET/POST | /admin/daily-puzzles | Preview or replace upcoming puzzles |
+| GET/POST | /admin/puzzle-rules | View and publish a new puzzle rules version |
 | GET | /admin/audit | Audit log |
 
 ## Key flows
@@ -224,7 +227,7 @@ The Daily Puzzle resets at 00:00 UTC, and streaks count on that UTC day. Daily R
 
 ### Remote config (per country)
 
-`currency`, `timezone` (Africa/Lagos), `min_age` (`TBD_MIN_AGE`), `phone_reverify_inactive_days` (90), `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`; an `{rp, minor_units}` ratio), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), `identity_check_min_kobo`, `boost_plus_seconds` (10), `offline_seed_limit` (20), `fair_play` (`min_reaction_ms` 150, `round_tolerance_ms` 2000), `interstitial_cap`, `banner_cap`, `rewards` (XP and RP per round, streak and challenge amounts, referral bonus, level curve; an empty value pays nothing), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
+`currency`, `timezone` (Africa/Lagos), `min_age` (`TBD_MIN_AGE`), `phone_reverify_inactive_days` (90), `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`; an `{rp, minor_units}` ratio), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), `puzzle_types` (on/off per type), `offline_seed_ttl_days` (14), `offline_clock_tolerance_ms` (5000), `min_generator_version`, `identity_check_min_kobo`, `boost_plus_seconds` (10), `offline_seed_limit` (20), `fair_play` (`min_reaction_ms` 150, `round_tolerance_ms` 2000), `interstitial_cap`, `banner_cap`, `rewards` (XP and RP per round, streak and challenge amounts, referral bonus, level curve; an empty value pays nothing), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
 
 ### Security
 

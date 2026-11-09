@@ -3,6 +3,12 @@ import 'package:flutter/material.dart';
 /// Light values from docs/design/tokens.json.
 abstract final class AppColors {
   static const brandBlue = Color(0xFF2B4BF2);
+  static const brandBlueDeep = Color(0xFF1C35C2);
+  static const playNavy = Color(0xFF141A4A);
+  static const rewardOrange = Color(0xFFFF8A1F);
+  static const rewardOrangeShadow = Color(0xFFD96E0A);
+  static const starGold = Color(0xFFFFD166);
+  static const onNavyMuted = Color(0xFFC9D3FF);
   static const surface = Color(0xFFF4F6FB);
   static const surfaceCard = Color(0xFFFFFFFF);
   static const ink = Color(0xFF14162B);
@@ -122,6 +128,38 @@ abstract final class AppText {
     18,
     400,
     color: AppColors.inkMuted,
+  );
+  static final playChip = _style('Fredoka', 18, 22, 600);
+  static final pill = _style('Inter', 15, 20, 700);
+  static final score = _style('Fredoka', 64, 64, 700);
+  static final rewardButton = _style('Fredoka', 22, 28, 600);
+  static final overlineOnNavy = _style(
+    'Inter',
+    13,
+    16,
+    600,
+    color: AppColors.onNavyMuted,
+  ).copyWith(letterSpacing: 1.04);
+  static final noteOnNavy = _style(
+    'Inter',
+    14,
+    17,
+    400,
+    color: AppColors.onNavyMuted,
+  );
+  static final xpLabel = _style(
+    'Inter',
+    12,
+    16,
+    600,
+    color: AppColors.brandBlue,
+  );
+  static final xpValue = _style(
+    'Fredoka',
+    24,
+    30,
+    600,
+    color: AppColors.brandBlueDeep,
   );
   static final caption = _style(
     'Inter',

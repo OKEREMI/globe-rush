@@ -220,12 +220,6 @@ abstract class AppLocalizations {
   /// **'Year'**
   String get ageYear;
 
-  /// No description provided for @homeSignedIn.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re signed in.'**
-  String get homeSignedIn;
-
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:
@@ -387,6 +381,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can\'t change this later, so please be honest.'**
   String get ageFooter;
+
+  /// No description provided for @quickRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Round'**
+  String get quickRound;
+
+  /// No description provided for @quitRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit round'**
+  String get quitRound;
+
+  /// No description provided for @answerOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer option {number}'**
+  String answerOption(int number);
+
+  /// No description provided for @roundComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'ROUND COMPLETE'**
+  String get roundComplete;
+
+  /// No description provided for @newPersonalBest.
+  ///
+  /// In en, this message translates to:
+  /// **'New personal best'**
+  String get newPersonalBest;
+
+  /// No description provided for @statAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Accuracy'**
+  String get statAccuracy;
+
+  /// No description provided for @statSolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Solved'**
+  String get statSolved;
+
+  /// No description provided for @statBestCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'Best combo'**
+  String get statBestCombo;
+
+  /// No description provided for @xpEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'XP earned'**
+  String get xpEarned;
+
+  /// No description provided for @xpValue.
+  ///
+  /// In en, this message translates to:
+  /// **'+{amount} XP'**
+  String xpValue(int amount);
+
+  /// No description provided for @playAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get playAgain;
+
+  /// No description provided for @backToHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get backToHome;
+
+  /// No description provided for @roundPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Your score will update when you\'re back online.'**
+  String get roundPending;
+
+  /// No description provided for @roundRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'This round couldn\'t be counted. Play again — it won\'t affect your rank.'**
+  String get roundRejected;
+
+  /// No description provided for @noRoundsCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to get more rounds'**
+  String get noRoundsCached;
+
+  /// No description provided for @noPuzzleTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'Puzzles are resting right now. Please try again later.'**
+  String get noPuzzleTypes;
+
+  /// No description provided for @updateRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version is ready. Update to keep playing.'**
+  String get updateRequired;
+
+  /// No description provided for @roundsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 round waiting to sync} other{{count} rounds waiting to sync}}'**
+  String roundsWaiting(int count);
+
+  /// No description provided for @synced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get synced;
 }
 
 class _AppLocalizationsDelegate

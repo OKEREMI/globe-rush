@@ -5,6 +5,9 @@ import 'package:app/core/config/config_repository.dart';
 import 'package:app/core/network/api_client.dart';
 import 'package:app/core/platform/token_store.dart';
 import 'package:app/features/auth/auth_controller.dart';
+import 'package:app/features/rounds/round_repository.dart';
+import 'package:app/features/rounds/round_store.dart';
+import 'package:app/features/rounds/round_sync.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -66,11 +69,16 @@ Future<(AppServices, InMemoryTokenStore)> buildServices(FakeServer server) async
   final prefs = await SharedPreferences.getInstance();
   final api = ApiClient(server.client, baseUrl: 'http://test');
   final store = InMemoryTokenStore();
+  final config = ConfigRepository(api, prefs);
+  final auth = AuthController(api, store);
+  final rounds = RoundRepository(
+    auth: auth,
+    config: config,
+    prefs: prefs,
+    store: InMemoryRoundStore(),
+  );
   return (
-    AppServices(
-      config: ConfigRepository(api, prefs),
-      auth: AuthController(api, store),
-    ),
+    AppServices(config: config, auth: auth, rounds: rounds, sync: RoundSync(rounds)),
     store,
   );
 }

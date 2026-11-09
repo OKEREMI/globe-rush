@@ -71,7 +71,87 @@ void _polyline(Canvas c, Paint p, List<Offset> points, {bool close = false}) {
   c.drawPath(Path()..addPolygon(points, close), p);
 }
 
+/// Same artwork as [StrokeIcon], filled solid.
+class FilledIcon extends StatelessWidget {
+  const FilledIcon(this.draw, {required this.size, required this.color, super.key});
+
+  final IconDraw draw;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: CustomPaint(painter: _FilledPainter(draw, color)),
+    );
+  }
+}
+
+class _FilledPainter extends CustomPainter {
+  const _FilledPainter(this.draw, this.color);
+
+  final IconDraw draw;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    draw(
+      canvas,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.fill
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FilledPainter old) => old.draw != draw || old.color != color;
+}
+
 abstract final class AppIcons {
+  static void close(Canvas c, Paint p) {
+    _line(c, p, 6, 6, 18, 18);
+    _line(c, p, 18, 6, 6, 18);
+  }
+
+  static void timer(Canvas c, Paint p) {
+    c.drawCircle(const Offset(12, 13), 8, p);
+    _polyline(c, p, const [Offset(12, 9), Offset(12, 13), Offset(14, 15)]);
+    _line(c, p, 10, 2, 14, 2);
+  }
+
+  static void bolt(Canvas c, Paint p) {
+    _polyline(c, p, const [
+      Offset(13, 2),
+      Offset(4, 14),
+      Offset(11, 14),
+      Offset(10, 22),
+      Offset(19, 10),
+      Offset(12, 10),
+    ], close: true);
+  }
+
+  static void starOutline(Canvas c, Paint p) {
+    _polyline(c, p, const [
+      Offset(12, 2),
+      Offset(15, 9),
+      Offset(22, 9.6),
+      Offset(16.7, 14.2),
+      Offset(18.4, 21),
+      Offset(12, 17.3),
+      Offset(5.6, 21),
+      Offset(7.3, 14.2),
+      Offset(2, 9.6),
+      Offset(9, 9),
+    ], close: true);
+  }
+
+  static void play(Canvas c, Paint p) {
+    _polyline(c, p, const [Offset(7, 4), Offset(20, 12), Offset(7, 20)], close: true);
+  }
+
   static void globe(Canvas c, Paint p) {
     c.drawCircle(const Offset(12, 12), 9, p);
     _line(c, p, 3, 12, 21, 12);

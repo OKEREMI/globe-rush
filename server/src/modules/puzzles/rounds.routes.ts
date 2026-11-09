@@ -1,0 +1,118 @@
+import type { FastifyInstance } from 'fastify';
+import type pg from 'pg';
+import { authenticatedUserId } from '../auth/auth.routes.js';
+import { AuthError } from '../auth/auth.errors.js';
+import { PUZZLE_TYPES, type PuzzleType } from './rules.types.js';
+import { offlineSeeds, startRound, submitRounds } from './rounds.service.js';
+import type { Submission } from './verify.js';
+
+export interface RoundRouteDeps {
+  pool: pg.Pool;
+  jwtSecret: Uint8Array;
+}
+
+const MAX_BATCH = 20;
+const MAX_MOVES = 200;
+
+const moveSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['shown_ms', 'answered_ms'],
+  properties: {
+    shown_ms: { type: 'integer', minimum: 0 },
+    answered_ms: { type: 'integer', minimum: 0 },
+    choice: { type: 'integer' },
+    placed: { type: 'array', maxItems: 6, items: { type: 'integer' } },
+    pieces: {
+      type: 'array',
+      maxItems: 4,
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['option', 'rotations'],
+        properties: { option: { type: 'integer' }, rotations: { type: 'integer' } },
+      },
+    },
+  },
+} as const;
+
+const submissionSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['seed', 'moves'],
+  properties: {
+    seed: { type: 'string', pattern: '^[0-9a-f]{16}$' },
+    moves: { type: 'array', maxItems: MAX_MOVES, items: moveSchema },
+    boosts_used: { type: 'array', maxItems: 5, items: { type: 'string' } },
+    device_started_ms: { type: 'integer', minimum: 0 },
+    device_ended_ms: { type: 'integer', minimum: 0 },
+    monotonic_ms: { type: 'integer', minimum: 0 },
+  },
+} as const;
+
+function parseGenerator(raw: string | undefined): number {
+  const generator = Number(raw);
+  if (!Number.isInteger(generator) || generator < 1) {
+    throw new AuthError('invalid_generator', 400);
+  }
+  return generator;
+}
+
+export function registerRoundRoutes(app: FastifyInstance, deps: RoundRouteDeps): void {
+  const { pool, jwtSecret } = deps;
+
+  app.post<{ Body: { generator: number; puzzle_type?: PuzzleType } }>(
+    '/v1/rounds/start',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['generator'],
+          properties: {
+            generator: { type: 'integer', minimum: 1 },
+            puzzle_type: { type: 'string', enum: PUZZLE_TYPES },
+          },
+        },
+      },
+    },
+    async (request) =>
+      startRound(pool, {
+        userId: await authenticatedUserId(request, jwtSecret),
+        generator: request.body.generator,
+        type: request.body.puzzle_type,
+      }),
+  );
+
+  app.get<{ Querystring: { generator?: string } }>(
+    '/v1/rounds/offline-seeds',
+    async (request) =>
+      offlineSeeds(pool, {
+        userId: await authenticatedUserId(request, jwtSecret),
+        generator: parseGenerator(request.query.generator),
+      }),
+  );
+
+  app.post<{ Body: { rounds: Submission[] } }>(
+    '/v1/rounds/submit',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['rounds'],
+          properties: {
+            rounds: { type: 'array', minItems: 1, maxItems: MAX_BATCH, items: submissionSchema },
+          },
+        },
+      },
+    },
+    async (request) => ({
+      results: await submitRounds(
+        pool,
+        await authenticatedUserId(request, jwtSecret),
+        request.body.rounds,
+      ),
+    }),
+  );
+}

@@ -13,6 +13,8 @@ class RemoteConfig {
 
 const _etagKey = 'config_etag';
 const _bodyKey = 'config_body';
+const _latestRulesKey = 'puzzle_rules_latest';
+const _rulesPrefix = 'puzzle_rules_v';
 
 /// Fetches country config at launch and keeps the last copy for offline use.
 class ConfigRepository {
@@ -44,6 +46,21 @@ class ConfigRepository {
     await _prefs.setString(_bodyKey, jsonEncode(response.body));
     final etag = response.etag;
     if (etag != null) await _prefs.setString(_etagKey, etag);
+    final rules = response.body!['puzzle_rules'];
+    if (rules is Map<String, dynamic>) {
+      await saveRules(rules['rules_version'] as int, rules['rules'] as Map<String, dynamic>);
+      await _prefs.setInt(_latestRulesKey, rules['rules_version'] as int);
+    }
+  }
+
+  /// Every version a cached seed may still need stays on the device.
+  Future<void> saveRules(int version, Map<String, dynamic> rules) {
+    return _prefs.setString('$_rulesPrefix$version', jsonEncode(rules));
+  }
+
+  Map<String, dynamic>? storedRules(int version) {
+    final text = _prefs.getString('$_rulesPrefix$version');
+    return text == null ? null : jsonDecode(text) as Map<String, dynamic>;
   }
 
   RemoteConfig? _cached() {

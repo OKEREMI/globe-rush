@@ -160,21 +160,28 @@ async function insertCredit(
 
 export function credit(pool: pg.Pool, input: CreditInput): Promise<CreditResult> {
   assertPositiveInteger(input.amount);
-  return withTransaction(pool, async (client) => {
-    const status = await lockUser(client, input.userId);
-    if (input.currency === 'RP' && status !== 'active') {
-      throw new LedgerRejectedError(`RP cannot be earned while status is ${status}`);
-    }
-    if (await entryExists(client, input)) {
-      return { outcome: 'duplicate' };
-    }
-    const amount = await applyCap(client, input);
-    if (amount === null) {
-      return { outcome: 'capped' };
-    }
-    const entryId = await insertCredit(client, input, amount);
-    return { outcome: 'credited', entryId, amount };
-  });
+  return withTransaction(pool, (client) => creditInTransaction(client, input));
+}
+
+/** For callers whose credit must commit or fail with their own changes. */
+export async function creditInTransaction(
+  client: pg.PoolClient,
+  input: CreditInput,
+): Promise<CreditResult> {
+  assertPositiveInteger(input.amount);
+  const status = await lockUser(client, input.userId);
+  if (input.currency === 'RP' && status !== 'active') {
+    throw new LedgerRejectedError(`RP cannot be earned while status is ${status}`);
+  }
+  if (await entryExists(client, input)) {
+    return { outcome: 'duplicate' };
+  }
+  const amount = await applyCap(client, input);
+  if (amount === null) {
+    return { outcome: 'capped' };
+  }
+  const entryId = await insertCredit(client, input, amount);
+  return { outcome: 'credited', entryId, amount };
 }
 
 /**

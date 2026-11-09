@@ -80,9 +80,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ageYear => 'Year';
 
   @override
-  String get homeSignedIn => 'You\'re signed in.';
-
-  @override
   String get retry => 'Try again';
 
   @override
@@ -170,4 +167,77 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ageFooter => 'You can\'t change this later, so please be honest.';
+
+  @override
+  String get quickRound => 'Quick Round';
+
+  @override
+  String get quitRound => 'Quit round';
+
+  @override
+  String answerOption(int number) {
+    return 'Answer option $number';
+  }
+
+  @override
+  String get roundComplete => 'ROUND COMPLETE';
+
+  @override
+  String get newPersonalBest => 'New personal best';
+
+  @override
+  String get statAccuracy => 'Accuracy';
+
+  @override
+  String get statSolved => 'Solved';
+
+  @override
+  String get statBestCombo => 'Best combo';
+
+  @override
+  String get xpEarned => 'XP earned';
+
+  @override
+  String xpValue(int amount) {
+    return '+$amount XP';
+  }
+
+  @override
+  String get playAgain => 'Play again';
+
+  @override
+  String get backToHome => 'Back to home';
+
+  @override
+  String get roundPending =>
+      'Saved. Your score will update when you\'re back online.';
+
+  @override
+  String get roundRejected =>
+      'This round couldn\'t be counted. Play again — it won\'t affect your rank.';
+
+  @override
+  String get noRoundsCached => 'Connect to get more rounds';
+
+  @override
+  String get noPuzzleTypes =>
+      'Puzzles are resting right now. Please try again later.';
+
+  @override
+  String get updateRequired =>
+      'A new version is ready. Update to keep playing.';
+
+  @override
+  String roundsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rounds waiting to sync',
+      one: '1 round waiting to sync',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get synced => 'Synced';
 }

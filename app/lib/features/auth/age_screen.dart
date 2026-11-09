@@ -47,10 +47,10 @@ class _AgeScreenState extends State<AgeScreen> {
     });
     try {
       await widget.services.auth.submitAge(year: _year!, month: _month!);
-      _replaceWith(const HomeScreen());
+      _replaceWith(HomeScreen(services: widget.services));
     } on ApiException catch (error) {
       if (error.code == 'age_already_set') {
-        _replaceWith(const HomeScreen());
+        _replaceWith(HomeScreen(services: widget.services));
       } else if (mounted) {
         setState(() => _error = authErrorMessage(l10n, error));
       }

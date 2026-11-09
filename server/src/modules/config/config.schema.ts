@@ -25,8 +25,15 @@ export interface CountryConfig {
   banner_cap: NullableNumber;
   preload_ads_on_wifi_only: boolean;
   offline_seed_limit: number;
+  offline_seed_ttl_days: number;
+  offline_clock_tolerance_ms: number;
+  min_generator_version: number;
+  puzzle_types: { what_comes_next: boolean; number_balance: boolean; rotate_fit: boolean };
   rewards: {
     xp_per_round: NullableNumber;
+    xp_per_correct: NullableNumber;
+    xp_round_cap: NullableNumber;
+    xp_min_correct: NullableNumber;
     rp_per_round: NullableNumber;
     streak_xp: NullableNumber;
     streak_rp: NullableNumber;
@@ -95,8 +102,15 @@ export const countryConfigSchema = strictObject({
   banner_cap: nullableCount,
   preload_ads_on_wifi_only: flag,
   offline_seed_limit: count,
+  offline_seed_ttl_days: { type: 'integer', minimum: 1 },
+  offline_clock_tolerance_ms: count,
+  min_generator_version: { type: 'integer', minimum: 1 },
+  puzzle_types: strictObject({ what_comes_next: flag, number_balance: flag, rotate_fit: flag }),
   rewards: strictObject({
     xp_per_round: nullableCount,
+    xp_per_correct: nullableCount,
+    xp_round_cap: nullableCount,
+    xp_min_correct: nullableCount,
     rp_per_round: nullableCount,
     streak_xp: nullableCount,
     streak_rp: nullableCount,

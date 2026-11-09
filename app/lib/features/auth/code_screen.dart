@@ -105,7 +105,7 @@ class _CodeScreenState extends State<CodeScreen> {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
         builder: (_) =>
-            ageSet ? const HomeScreen() : AgeScreen(services: services),
+            ageSet ? HomeScreen(services: services) : AgeScreen(services: services),
       ),
       (_) => false,
     );

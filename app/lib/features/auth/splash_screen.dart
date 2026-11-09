@@ -53,7 +53,7 @@ class _SplashScreenState extends State<SplashScreen> {
     final services = widget.services;
     final Widget next = switch (state) {
       StartupState.needsAge => AgeScreen(services: services),
-      StartupState.signedIn => const HomeScreen(),
+      StartupState.signedIn => HomeScreen(services: services),
       _ => WelcomeScreen(services: services),
     };
     Navigator.of(
