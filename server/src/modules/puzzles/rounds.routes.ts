@@ -1,20 +1,25 @@
 import type { FastifyInstance } from 'fastify';
+import type { Redis } from 'ioredis';
 import type pg from 'pg';
 import { authenticatedUserId } from '../auth/auth.routes.js';
 import { AuthError } from '../auth/auth.errors.js';
 import { PUZZLE_TYPES, type PuzzleType } from './rules.types.js';
+import { registerDailyRoutes } from './daily.routes.js';
 import { offlineSeeds, startRound, submitRounds } from './rounds.service.js';
 import type { Submission } from './verify.js';
 
 export interface RoundRouteDeps {
   pool: pg.Pool;
+  redis: Redis;
   jwtSecret: Uint8Array;
+  /** Seconds a leaderboard response may be reused. */
+  boardCacheSeconds?: number;
 }
 
 const MAX_BATCH = 20;
 const MAX_MOVES = 200;
 
-const moveSchema = {
+export const moveSchema = {
   type: 'object',
   additionalProperties: false,
   required: ['shown_ms', 'answered_ms'],
@@ -60,6 +65,7 @@ function parseGenerator(raw: string | undefined): number {
 
 export function registerRoundRoutes(app: FastifyInstance, deps: RoundRouteDeps): void {
   const { pool, jwtSecret } = deps;
+  registerDailyRoutes(app, deps);
 
   app.post<{ Body: { generator: number; puzzle_type?: PuzzleType } }>(
     '/v1/rounds/start',

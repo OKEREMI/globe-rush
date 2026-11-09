@@ -37,6 +37,14 @@ export interface RotateFitBand extends LevelBand {
 export interface PuzzleRules {
   rules_version: number;
   generator: number;
+  /** Absent only in v1, which predates the Daily Puzzle. */
+  daily?: {
+    items: number;
+    per_type: number;
+    level_min: number;
+    level_max: number;
+    wrong_penalty_ms: number;
+  };
   round: { quick_ms: number; max_items: number; progress_set: number; wrong_lockout_ms: number };
   levels: {
     min: number;

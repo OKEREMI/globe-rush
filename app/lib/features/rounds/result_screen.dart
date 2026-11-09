@@ -71,7 +71,15 @@ class ResultScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _XpCard(xp: outcome.xp),
+          Row(
+            children: [
+              Expanded(child: _XpCard(xp: outcome.xp)),
+              if (outcome.weeklyRank != null) ...[
+                const SizedBox(width: AppSpace.s3),
+                Expanded(child: _RankCard(rank: outcome.weeklyRank!)),
+              ],
+            ],
+          ),
           const Spacer(),
           const SizedBox(height: AppSpace.s5),
           FilledButton(
@@ -179,6 +187,35 @@ class _StatsCard extends StatelessWidget {
           Text(value, style: AppText.heading.copyWith(height: 27 / 22)),
           const SizedBox(height: 4),
           Text(label, style: AppText.caption.copyWith(height: 15 / 12)),
+        ],
+      ),
+    );
+  }
+}
+
+class _RankCard extends StatelessWidget {
+  const _RankCard({required this.rank});
+
+  final int rank;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.tintOrange,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.weeklyRank, style: AppText.xpLabel.copyWith(color: AppColors.rewardOrangeDeep)),
+          const SizedBox(height: 2),
+          Text(
+            '#${NumberFormat.decimalPattern().format(rank)}',
+            style: AppText.xpValue.copyWith(color: AppColors.rewardOrangeDeep),
+          ),
         ],
       ),
     );

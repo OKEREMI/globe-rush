@@ -385,7 +385,7 @@ abstract class AppLocalizations {
   /// No description provided for @quickRound.
   ///
   /// In en, this message translates to:
-  /// **'Quick Round'**
+  /// **'Quick Round · 60s'**
   String get quickRound;
 
   /// No description provided for @quitRound.
@@ -495,6 +495,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Synced'**
   String get synced;
+
+  /// No description provided for @dailyOverline.
+  ///
+  /// In en, this message translates to:
+  /// **'DAILY GLOBAL PUZZLE'**
+  String get dailyOverline;
+
+  /// No description provided for @dailyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Puzzle'**
+  String get dailyTitle;
+
+  /// No description provided for @puzzleNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Puzzle #{number}'**
+  String puzzleNumber(int number);
+
+  /// No description provided for @dailyPuzzleNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Puzzle #{number}'**
+  String dailyPuzzleNumber(int number);
+
+  /// No description provided for @dailyPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play today\'s puzzle'**
+  String get dailyPlay;
+
+  /// No description provided for @dailyContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue today\'s puzzle'**
+  String get dailyContinue;
+
+  /// No description provided for @dailySeeResult.
+  ///
+  /// In en, this message translates to:
+  /// **'See your result'**
+  String get dailySeeResult;
+
+  /// No description provided for @dailySamePuzzle.
+  ///
+  /// In en, this message translates to:
+  /// **'Same puzzle worldwide'**
+  String get dailySamePuzzle;
+
+  /// No description provided for @dailyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve played today\'s puzzle. A new one starts soon.'**
+  String get dailyDone;
+
+  /// No description provided for @dailyNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'This attempt couldn\'t be counted. A new puzzle starts tomorrow.'**
+  String get dailyNotCounted;
+
+  /// No description provided for @dayStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} day streak'**
+  String dayStreak(int count);
+
+  /// No description provided for @safeToShare.
+  ///
+  /// In en, this message translates to:
+  /// **'No answers shown. Safe to share.'**
+  String get safeToShare;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @copyResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy result text'**
+  String get copyResult;
+
+  /// No description provided for @shareImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as image'**
+  String get shareImage;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @regionNigeria.
+  ///
+  /// In en, this message translates to:
+  /// **'Nigeria'**
+  String get regionNigeria;
+
+  /// No description provided for @regionGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Global'**
+  String get regionGlobal;
+
+  /// No description provided for @leaderboards.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboards'**
+  String get leaderboards;
+
+  /// No description provided for @boardToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get boardToday;
+
+  /// No description provided for @boardWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get boardWeek;
+
+  /// No description provided for @boardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Be the first today'**
+  String get boardEmpty;
+
+  /// No description provided for @boardNotRanked.
+  ///
+  /// In en, this message translates to:
+  /// **'Play to get on the board'**
+  String get boardNotRanked;
+
+  /// No description provided for @you.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get you;
+
+  /// No description provided for @weeklyRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly rank'**
+  String get weeklyRank;
+
+  /// No description provided for @challengesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s challenges'**
+  String get challengesTitle;
+
+  /// No description provided for @challengePlayRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {target} rounds'**
+  String challengePlayRounds(int target);
+
+  /// No description provided for @challengeCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Get {target} answers right'**
+  String challengeCorrect(int target);
+
+  /// No description provided for @challengeCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach a {target} combo'**
+  String challengeCombo(int target);
+
+  /// No description provided for @challengeStars.
+  ///
+  /// In en, this message translates to:
+  /// **'Earn a {target}-star round'**
+  String challengeStars(int target);
+
+  /// No description provided for @challengeFinishDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the Daily Puzzle'**
+  String get challengeFinishDaily;
+
+  /// No description provided for @challengeReward.
+  ///
+  /// In en, this message translates to:
+  /// **'+{xp} XP'**
+  String challengeReward(int xp);
+
+  /// No description provided for @challengeRewardWithRp.
+  ///
+  /// In en, this message translates to:
+  /// **'+{xp} XP · +{rp} RP'**
+  String challengeRewardWithRp(int xp, int rp);
 }
 
 class _AppLocalizationsDelegate

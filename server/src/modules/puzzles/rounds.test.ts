@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { SignJWT } from 'jose';
+import { Redis } from 'ioredis';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { buildApp } from '../../app.js';
@@ -35,14 +36,22 @@ const up = async () => {};
 let pool: pg.Pool;
 let owner: pg.Pool;
 let app: FastifyInstance;
+let redis: Redis;
 
-beforeAll(() => {
+beforeAll(async () => {
   pool = appPool();
   owner = ownerPool();
+  redis = new Redis(process.env.REDIS_URL!);
   app = buildApp({
     checks: { postgres: up, redis: up },
     config: { pool, adminToken: TOKEN },
-    rounds: { pool, jwtSecret: secret },
+    rounds: { pool, redis, jwtSecret: secret },
+  });
+  const nigeria = (await getLiveConfig(pool, 'NG'))!.config;
+  await publishConfig(pool, {
+    country: 'QT',
+    config: { ...nigeria, challenges_per_day: 0 },
+    actor: 'test',
   });
 });
 
@@ -50,9 +59,14 @@ afterAll(async () => {
   await app.close();
   await pool.end();
   await owner.end();
+  redis.disconnect();
 });
 
-const newUser = () => insertUser(pool, ADULT);
+const newUser = async () => {
+  const userId = await insertUser(pool, ADULT);
+  await pool.query(`UPDATE users SET country = 'QT' WHERE id = $1`, [userId]);
+  return userId;
+};
 const start = (userId: string, type?: PuzzleType) => startRound(pool, { userId, generator: 1, type });
 
 function correctMove(item: Item): Partial<Move> {
@@ -146,6 +160,9 @@ async function setCountry(userId: string, country: string, change: object): Prom
 describe('rules', () => {
   it('stores v1 identical to the shared file', async () => {
     expect((await rulesByVersion(pool, 1)).rules).toEqual(fileRules);
+    expect((await rulesByVersion(pool, 2)).rules).toEqual(
+      JSON.parse(readFileSync('../shared/puzzle-rules/v2.json', 'utf8')),
+    );
   });
 
   it('refuses rules that cannot build every level', async () => {

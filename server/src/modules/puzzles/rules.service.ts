@@ -81,6 +81,7 @@ export function publishRules(
   if (rules.generator !== SUPPORTED_GENERATOR) {
     throw new InvalidRulesError(`Generator ${rules.generator} is not available`);
   }
+  if (!rules.daily) throw new InvalidRulesError('Rules need a daily section');
   assertRulesWork(rules);
   return withTransaction(pool, async (client) => {
     await client.query(`SELECT pg_advisory_xact_lock(hashtext('puzzle_rules'))`);

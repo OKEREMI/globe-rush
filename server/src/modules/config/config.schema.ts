@@ -1,5 +1,7 @@
 type NullableNumber = number | null;
 
+export type WeeklyRankMethod = 'best_round' | 'weekly_total';
+
 export interface CountryConfig {
   currency: string;
   timezone: string;
@@ -28,12 +30,21 @@ export interface CountryConfig {
   offline_seed_ttl_days: number;
   offline_clock_tolerance_ms: number;
   min_generator_version: number;
+  daily: { time_slack_ms: number; grace_ms: number; days_ahead: number };
+  challenges_per_day: number;
+  challenge_pool: { key: string; target: number }[];
+  leaderboards: { weekly_method: WeeklyRankMethod };
+  share_url: string;
   puzzle_types: { what_comes_next: boolean; number_balance: boolean; rotate_fit: boolean };
   rewards: {
     xp_per_round: NullableNumber;
     xp_per_correct: NullableNumber;
     xp_round_cap: NullableNumber;
     xp_min_correct: NullableNumber;
+    daily_xp_base: NullableNumber;
+    daily_xp_per_correct: NullableNumber;
+    streak_xp_max_days: NullableNumber;
+    streak_rp_min_days: NullableNumber;
     rp_per_round: NullableNumber;
     streak_xp: NullableNumber;
     streak_rp: NullableNumber;
@@ -105,12 +116,36 @@ export const countryConfigSchema = strictObject({
   offline_seed_ttl_days: { type: 'integer', minimum: 1 },
   offline_clock_tolerance_ms: count,
   min_generator_version: { type: 'integer', minimum: 1 },
+  daily: strictObject({
+    time_slack_ms: count,
+    grace_ms: count,
+    days_ahead: { type: 'integer', minimum: 1, maximum: 60 },
+  }),
+  challenges_per_day: count,
+  challenge_pool: {
+    type: 'array',
+    items: strictObject({
+      key: {
+        type: 'string',
+        enum: ['play_rounds', 'correct_answers', 'reach_combo', 'star_round', 'finish_daily'],
+      },
+      target: { type: 'integer', minimum: 1 },
+    }),
+  },
+  leaderboards: strictObject({
+    weekly_method: { type: 'string', enum: ['best_round', 'weekly_total'] },
+  }),
+  share_url: { type: 'string', pattern: '^https://' },
   puzzle_types: strictObject({ what_comes_next: flag, number_balance: flag, rotate_fit: flag }),
   rewards: strictObject({
     xp_per_round: nullableCount,
     xp_per_correct: nullableCount,
     xp_round_cap: nullableCount,
     xp_min_correct: nullableCount,
+    daily_xp_base: nullableCount,
+    daily_xp_per_correct: nullableCount,
+    streak_xp_max_days: nullableCount,
+    streak_rp_min_days: nullableCount,
     rp_per_round: nullableCount,
     streak_xp: nullableCount,
     streak_rp: nullableCount,

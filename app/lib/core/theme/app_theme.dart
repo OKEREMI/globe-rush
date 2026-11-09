@@ -22,6 +22,10 @@ abstract final class AppColors {
   static const inputBorder = Color(0xFFDDE2F2);
   static const placeholder = Color(0xFF757575);
   static const consentText = Color(0xFF3A3F5C);
+  static const rewardOrangeDeep = Color(0xFFA34E00);
+  static const gridFast = Color(0xFF2BB673);
+  static const gridSlow = Color(0xFFFFB020);
+  static const gridWrong = Color(0xFF8A8FA8);
   static const puzzleYellow = Color(0xFFFFB25C);
   static const puzzleMint = Color(0xFF7CE0B5);
   static const puzzlePink = Color(0xFFFF8AB3);
@@ -130,6 +134,26 @@ abstract final class AppText {
     color: AppColors.inkMuted,
   );
   static final playChip = _style('Fredoka', 18, 22, 600);
+  static final screenTitleOnBlue = _style('Fredoka', 20, 24, 600, color: Colors.white);
+  static final shareTitle = _style('Fredoka', 18, 22, 600);
+  static final shareStat = _style('Inter', 14, 17, 600);
+  static final shareLabel = _style('Inter', 16, 20, 700);
+  static final tabActive = _style('Inter', 14, 17, 700);
+  static final tabIdle = _style('Inter', 14, 17, 600, color: AppColors.inkMuted);
+  static final rowName = _style('Inter', 14, 17, 600);
+  static final rowNameStrong = _style('Inter', 14, 17, 700);
+  static final rankNumber = _style('Fredoka', 16, 20, 600);
+  static final overlineOnBlue = _style(
+    'Inter',
+    12,
+    15,
+    600,
+    color: AppColors.onNavyMuted,
+  ).copyWith(letterSpacing: 0.96);
+  static final cardTitleOnBlue = _style('Fredoka', 24, 29, 600, color: Colors.white);
+  static final cardButton = _style('Inter', 16, 20, 700, color: AppColors.brandBlue);
+  static final cardNote = _style('Inter', 12, 15, 400, color: AppColors.onNavyMuted);
+  static final countdown = _style('Inter', 12, 15, 600, color: Colors.white);
   static final pill = _style('Inter', 15, 20, 700);
   static final score = _style('Fredoka', 64, 64, 700);
   static final rewardButton = _style('Fredoka', 22, 28, 600);

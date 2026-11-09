@@ -32,8 +32,10 @@ PostgreSQL holds everything. The ledger is the source of truth for XP and RP; ba
 | puzzle_rules | version, generator, rules (jsonb), changed_by, changed_at | Append-only. Publishing also writes `audit_log` |
 | round_seeds | seed (PK), user_id, puzzle_type, start_level, generator, rules_version, offline, issued_at, expires_at, used_at | One use per seed |
 | rounds | id, user_id, seed (unique), puzzle_type, mode, generator, rules_version, start_level, moves (jsonb), boosts_used (jsonb), payload_hash, played_offline, client_started_ms, client_ended_ms, monotonic_ms, server_received_at, status (verified, rejected), reject_reason, server_score, correct, attempted, accuracy_bp, best_combo, stars, xp, new_best | Score always recomputed on the server, with the recorded generator version. Rounds with a +10 seconds or hint boost earn XP only. Boosted and offline rounds never count toward prize rankings |
-| daily_puzzles | date (PK), seed, puzzle_type, published | Pre-generated 7 days ahead |
-| daily_attempts | user_id, date, started_at (server), round_id, time_ms, accuracy | Row created by `/daily/start`; PK (user_id, date) enforces one attempt |
+| daily_puzzles | date (PK), number, seed, generator, rules_version, replaced_by | Pre-generated 7 days ahead. Seed is random and stored. 5 items of each type; order comes from the seed |
+| daily_attempts | user_id, date, country, started_at (server), submitted_at, status (open, finished, rejected, expired), reject_reason, moves, payload_hash, time_ms, rank_time_ms, correct, wrong, grid, xp | Row created by `/daily/start`; PK (user_id, date) enforces one attempt |
+| daily_challenges | country, local_date, challenges (jsonb) | The day's challenges for a country |
+| challenge_progress | user_id, local_date, challenge_key, progress, target, completed_at | Paid once when completed |
 | streaks | user_id, current, longest, last_played_date | `last_played_date` is the Daily Puzzle's UTC date. A streak save keeps the streak but pays no streak RP bonus for the saved day |
 | ad_views | id, user_id, token, boost_type, network, status (issued, verified, rejected), reject_reason, created_at, verified_at | Never referenced by ledger_entries |
 | boosts | id, user_id, type, source_ad_view_id, consumed_at | In-game only |
@@ -50,6 +52,8 @@ PostgreSQL holds everything. The ledger is the source of truth for XP and RP; ba
 | audit_log | id, actor, action, entity, entity_id, before, after, at | Every admin and money action |
 
 **Ledger rule:** a balance is `SUM(amount)` by currency. Available means `available_at <= now()`; pending is the rest. Corrections are new `reversal` rows that set `reversal_of` and copy the original's `available_at`, never updates. Debits use `available_at = now()`.
+
+**Leaderboards:** PostgreSQL (`daily_attempts`, verified `rounds`) is the only source of truth. Ranks are computed by query; Redis only reuses a response for about 15 seconds. Ties go to the earliest finish. Offline and boosted rounds never rank.
 
 **Added in M1:** `user_consents` (user_id, document, version, accepted_at), which records acceptance of the terms.
 
@@ -92,7 +96,8 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | GET | /v1/daily/today | Whether today's Daily Puzzle is available or already attempted; never the seed |
 | POST | /v1/daily/start | Record the one attempt's server start time, then return the seed |
 | POST | /v1/daily/submit | Submit the one scored attempt |
-| GET | /v1/leaderboards/{scope} | Daily or weekly, country or global |
+| GET | /v1/leaderboards/{board} | `daily` or `weekly`, `?region=country` or `global`. Top 50 plus your own rank |
+| GET | /v1/challenges/today | Today's challenges and your progress |
 | GET | /v1/prizes/live | Live pools, rules, sponsor, the player's current rank |
 | POST | /v1/ads/reward-token | Get a single-use token for a rewarded ad and boost type |
 | GET | /v1/boosts | Unused boosts |
@@ -130,7 +135,7 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | GET/POST | /admin/prize-pools | Create, edit and publish pools; view results |
 | GET/POST | /admin/sponsor-campaigns | Create and monitor direct sponsor video campaigns |
 | GET/POST | /admin/config/{country} | View and publish a new config version |
-| GET/POST | /admin/daily-puzzles | Preview or replace upcoming puzzles |
+| GET/POST | /admin/daily-puzzles | List upcoming puzzles; replace a future date only |
 | GET/POST | /admin/puzzle-rules | View and publish a new puzzle rules version |
 | GET | /admin/audit | Audit log |
 
@@ -194,7 +199,8 @@ Ads are preloaded only on Wi-Fi. On mobile data the app loads one ad at a time o
 
 1. App calls `/daily/today` to see if today's puzzle is available. The response has no seed.
 2. App calls `/daily/start`. Server creates the `daily_attempts` row with `started_at`, then returns the seed and generator version. Calling it again cannot start a second attempt.
-3. App submits moves and timings to `/daily/submit`. Server recomputes the result and rejects a reported time longer than the server-observed time between start and submit, plus tolerance.
+3. App saves each answer on the phone and submits moves and timings to `/daily/submit`. Server recomputes the result and rejects a reported time longer than the server-observed time between start and submit, plus tolerance. A reported time more than `time_slack_ms` (15 s) under the server's time is replaced by the server's time.
+   If the app crashes, reopening resumes the same attempt; the clock never stops. An attempt must finish within 10 minutes after the next 00:00 UTC, or it expires with no rank, reward or streak.
 4. A boosted attempt earns XP only and gets no prize rank.
 
 ### 9. Recycled phone number
@@ -227,7 +233,7 @@ The Daily Puzzle resets at 00:00 UTC, and streaks count on that UTC day. Daily R
 
 ### Remote config (per country)
 
-`currency`, `timezone` (Africa/Lagos), `min_age` (`TBD_MIN_AGE`), `phone_reverify_inactive_days` (90), `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`; an `{rp, minor_units}` ratio), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), `puzzle_types` (on/off per type), `offline_seed_ttl_days` (14), `offline_clock_tolerance_ms` (5000), `min_generator_version`, `identity_check_min_kobo`, `boost_plus_seconds` (10), `offline_seed_limit` (20), `fair_play` (`min_reaction_ms` 150, `round_tolerance_ms` 2000), `interstitial_cap`, `banner_cap`, `rewards` (XP and RP per round, streak and challenge amounts, referral bonus, level curve; an empty value pays nothing), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
+`currency`, `timezone` (Africa/Lagos), `min_age` (`TBD_MIN_AGE`), `phone_reverify_inactive_days` (90), `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`; an `{rp, minor_units}` ratio), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), `daily` (`time_slack_ms` 15000, `grace_ms` 600000, `days_ahead` 7), `challenges_per_day` (3), `challenge_pool`, `leaderboards.weekly_method` (`best_round`; can be `weekly_total`), `share_url`, `puzzle_types` (on/off per type), `offline_seed_ttl_days` (14), `offline_clock_tolerance_ms` (5000), `min_generator_version`, `identity_check_min_kobo`, `boost_plus_seconds` (10), `offline_seed_limit` (20), `fair_play` (`min_reaction_ms` 150, `round_tolerance_ms` 2000), `interstitial_cap`, `banner_cap`, `rewards` (XP and RP per round, streak and challenge amounts, referral bonus, level curve; an empty value pays nothing), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
 
 ### Security
 

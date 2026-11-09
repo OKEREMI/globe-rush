@@ -74,6 +74,7 @@ Tip: start a fresh session for each milestone so earlier conversation doesn't cr
 | --- | --- | --- | --- | --- |
 | M2 | 2026-11-09 | Android phone styled like an iPhone. RAM reported 12 GB, likely inaccurate; it also reports a fake Android version | Profile APK through a temporary tunnel | Passed: rounds smooth, wrong-answer pause works, XP shows on Result, Rotate & Fit turning felt fine. Offline sync not confirmed on this first run: the phone showed the round as saved, but the server received no upload |
 | M2 retest | 2026-11-09 | Same phone | Profile APK with sync indicator, through a temporary tunnel | Passed: offline round saved, Home showed "1 round waiting to sync", then "Synced" after reconnecting. Database shows 6 verified offline rounds, including rounds saved before the app update |
+| M3 | 2026-11-09 | Same phone | Profile APK through a temporary tunnel | Passed on the phone (reported by the owner): Home, Daily Puzzle, crash-resume, share, leaderboards and Quick Round weekly rank. Two-device check skipped by owner decision; automated tests cover two players getting the same puzzle |
 
 This phone does not prove the 2 GB target; the real 2 GB test is on the checklist below.
 
@@ -90,6 +91,7 @@ All boxes ticked before the first real payout.
 - [ ] Alerts working: payout failures, callback rejections, payout coverage
 - [ ] Closed-testing build approved on Google Play; ~300 invites ready
 - [ ] Quick Rounds tested on a real 2 GB RAM phone with a profile build: smooth 60-second rounds
+- [ ] Two devices get the same Daily Puzzle (real check)
 - [ ] Pilot invite message and in-app FAQ final
 - [ ] Daily metrics dashboard shows D1/D7/D30, revenue by stream, payouts and fraud holds
 

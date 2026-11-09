@@ -62,7 +62,7 @@
   "ageMinorTitle": "Under 18",
   "ageMinorBody": "Play for XP, boosts and cosmetics. Cash rewards switch on when you turn 18.",
   "ageFooter": "You can't change this later, so please be honest.",
-  "quickRound": "Quick Round",
+  "quickRound": "Quick Round · 60s",
   "quitRound": "Quit round",
   "answerOption": "Answer option {number}",
   "@answerOption": {
@@ -101,5 +101,104 @@
       }
     }
   },
-  "synced": "Synced"
+  "synced": "Synced",
+  "dailyOverline": "DAILY GLOBAL PUZZLE",
+  "dailyTitle": "Daily Puzzle",
+  "puzzleNumber": "Puzzle #{number}",
+  "@puzzleNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyPuzzleNumber": "Daily Puzzle #{number}",
+  "@dailyPuzzleNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyPlay": "Play today's puzzle",
+  "dailyContinue": "Continue today's puzzle",
+  "dailySeeResult": "See your result",
+  "dailySamePuzzle": "Same puzzle worldwide",
+  "dailyDone": "You've played today's puzzle. A new one starts soon.",
+  "dailyNotCounted": "This attempt couldn't be counted. A new puzzle starts tomorrow.",
+  "dayStreak": "{count} day streak",
+  "@dayStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safeToShare": "No answers shown. Safe to share.",
+  "share": "Share",
+  "copyResult": "Copy result text",
+  "shareImage": "Share as image",
+  "copied": "Copied",
+  "regionNigeria": "Nigeria",
+  "regionGlobal": "Global",
+  "leaderboards": "Leaderboards",
+  "boardToday": "Today",
+  "boardWeek": "This week",
+  "boardEmpty": "Be the first today",
+  "boardNotRanked": "Play to get on the board",
+  "you": "You",
+  "weeklyRank": "Weekly rank",
+  "challengesTitle": "Today's challenges",
+  "challengePlayRounds": "Play {target} rounds",
+  "@challengePlayRounds": {
+    "placeholders": {
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "challengeCorrect": "Get {target} answers right",
+  "@challengeCorrect": {
+    "placeholders": {
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "challengeCombo": "Reach a {target} combo",
+  "@challengeCombo": {
+    "placeholders": {
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "challengeStars": "Earn a {target}-star round",
+  "@challengeStars": {
+    "placeholders": {
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "challengeFinishDaily": "Finish the Daily Puzzle",
+  "challengeReward": "+{xp} XP",
+  "@challengeReward": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      }
+    }
+  },
+  "challengeRewardWithRp": "+{xp} XP · +{rp} RP",
+  "@challengeRewardWithRp": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      },
+      "rp": {
+        "type": "int"
+      }
+    }
+  }
 }

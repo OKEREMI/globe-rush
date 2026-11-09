@@ -145,12 +145,12 @@ A shape has a gap cut out of it. The player picks, and at higher levels rotates,
 
 ### Daily Global Puzzle
 
-- 15 items: 5 of each type, in a fixed order generated from the date seed. Levels ramp from 3 to 8.
+- 15 items: 5 of each type, in a fixed order generated from the day's stored random seed. Levels ramp from 3 to 8.
 - Resets at 00:00 UTC; streaks count on that UTC day.
 - No round timer. Ranking is by total time, plus 10 seconds per wrong answer. One scored attempt per player.
 - The attempt starts on the server, which only then releases the seed. A reported time longer than the server-observed time between start and submit, plus tolerance, is rejected.
-- Share grid: 15 squares in 3 rows of 5. Green = correct and under t_target, yellow = correct but slower, grey = wrong. It shows nothing about the answers.
-- The grid also uses shape or pattern marks (e.g. a dot in yellow squares) so it reads without colour.
+- Share grid: 15 squares in 3 rows of 5. Green with a check = correct and under t_target, yellow with a dot = correct but slower, plain grey = wrong. It shows nothing about the answers.
+- Shared text uses ✅ 🔶 ⬜, three shapes in older emoji that display on Android 7.
 
 ### Adaptive difficulty
 

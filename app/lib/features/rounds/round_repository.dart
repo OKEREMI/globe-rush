@@ -13,8 +13,10 @@ import 'round_store.dart';
 const _seedsKey = 'offline_seeds';
 const _hintPrefix = 'hint_seen_';
 const _maxBatch = 20;
-const _bundledRulesVersion = 1;
-const _bundledRulesAsset = 'assets/puzzle_rules/v1.json';
+const _bundledRules = {
+  1: 'assets/puzzle_rules/v1.json',
+  2: 'assets/puzzle_rules/v2.json',
+};
 
 /// Everything needed to play one round.
 class RoundPlan {
@@ -46,6 +48,7 @@ class RoundOutcome {
     required this.stars,
     required this.xp,
     required this.newBest,
+    this.weeklyRank,
   });
 
   factory RoundOutcome.fromServer(Json json) {
@@ -59,6 +62,7 @@ class RoundOutcome {
       stars: json['stars'] as int,
       xp: json['xp'] as int,
       newBest: json['new_best'] as bool,
+      weeklyRank: json['weekly_rank'] as int?,
     );
   }
 
@@ -71,6 +75,7 @@ class RoundOutcome {
   final int stars;
   final int xp;
   final bool newBest;
+  final int? weeklyRank;
 }
 
 class NoRoundAvailable implements Exception {
@@ -98,8 +103,9 @@ class RoundRepository {
   Future<Json> _rules(int version) async {
     final stored = _config.storedRules(version);
     if (stored != null) return stored;
-    if (version == _bundledRulesVersion) {
-      return jsonDecode(await rootBundle.loadString(_bundledRulesAsset)) as Json;
+    final asset = _bundledRules[version];
+    if (asset != null) {
+      return jsonDecode(await rootBundle.loadString(asset)) as Json;
     }
     throw const NoRoundAvailable('no_rounds_cached');
   }

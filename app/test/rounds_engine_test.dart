@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:app/features/rounds/engine/daily.dart';
 import 'package:app/features/rounds/engine/generators.dart';
 import 'package:app/features/rounds/engine/rng.dart';
 import 'package:app/features/rounds/engine/scoring.dart';
@@ -19,6 +20,49 @@ void main() {
 
   test('the bundled rules are byte-for-byte the shared rules', () {
     expect(File(_bundledRules).readAsStringSync(), File(_sharedRules).readAsStringSync());
+  });
+
+  test('the bundled v2 rules are byte-for-byte the shared rules', () {
+    expect(
+      File('assets/puzzle_rules/v2.json').readAsStringSync(),
+      File('../shared/puzzle-rules/v2.json').readAsStringSync(),
+    );
+  });
+
+  group('Daily Puzzle vectors', () {
+    final v2 = jsonDecode(File('../shared/puzzle-rules/v2.json').readAsStringSync()) as Json;
+
+    List<Json> daily(String name) {
+      final text = File('../shared/puzzle-vectors/daily-v1/$name.json').readAsStringSync();
+      return (jsonDecode(text) as List).cast<Json>();
+    }
+
+    test('plans and items match the server', () {
+      for (final c in daily('plans')) {
+        final seed = c['seed'] as String;
+        final plan = dailyPlan(seed, v2);
+        expect([
+          for (final slot in plan) {'type': slot.type, 'level': slot.level},
+        ], c['plan']);
+        final items = c['items'] as List;
+        for (var i = 0; i < items.length; i += 1) {
+          expect(jsonDecode(jsonEncode(dailyItem(seed, i, v2, plan))), items[i]);
+        }
+      }
+    });
+
+    test('replays and rank time match the server', () {
+      for (final c in daily('replays')) {
+        final moves = (c['moves'] as List).cast<Json>();
+        final replay = replayDaily(c['seed'] as String, moves, v2);
+        final expected = c['replay'] as Json;
+        expect(replay.correct, expected['correct']);
+        expect(replay.wrong, expected['wrong']);
+        expect(replay.timeMs, expected['time_ms']);
+        expect(replay.grid, expected['grid']);
+        expect(rankTimeMs(replay.timeMs, replay.wrong, v2), c['rank_time_ms']);
+      }
+    });
   });
 
   test('random numbers match the shared vectors', () {
