@@ -93,8 +93,9 @@ class PuzzlePickerTab extends StatelessWidget {
   }
 
   Widget _info(AppLocalizations l10n) {
-    if (!services.home.offline)
+    if (!services.home.offline) {
       return NoticeBanner(text: l10n.difficultyAdapts);
+    }
     final left = services.rounds.cachedCount();
     return NoticeBanner(
       text: left == 0 ? l10n.noRoundsCached : l10n.roundsCached(left),
