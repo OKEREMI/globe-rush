@@ -250,11 +250,11 @@ Everything below is still open. Raise each with the owner at its milestone; don'
 | Milestone | Items |
 | --- | --- |
 | Start of M1 | Propose updating `gh` from GitHub's official package; show the `cloudflared` install command |
-| M1 | B1 (ledger guards), C2, C20, C21 (migration tool), M-1, M-4, remote-config gaps |
+| M1 (done) | B1, C2, C20, C21 (migration tool: `node-pg-migrate`), M-1, M-4, remote-config gaps |
 | M2 | B3 and B4 (remaining round fields, seed table), B5, B9, B10, B11, B12, B13, C19, M-8; when old generator versions expire (A5) |
 | M3 | B2, B14, C13, leaderboard source; what happens on a crash mid-attempt (A4) |
 | M4 | B6, C7, C23, `callback_log`, C21 (worker tool) |
-| M5 | B7, B8, C8, C17, C18, C24, `staff_users`, `ad_revenue_daily`; what happens to a remaining balance or open withdrawal on account deletion (C12) |
+| M5 | B7, B8, C8, C17 (offerwall credits over the cap; ask the owner), C18, C24, `staff_users`, `ad_revenue_daily`; what happens to a remaining balance or open withdrawal on account deletion (C12) |
 | M7 | C11, C14, C22 |
 | Before the pilot | C6, C10, M-2, M-5, M-6 |
 

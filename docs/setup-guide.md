@@ -134,7 +134,7 @@ You'll build the app in Ubuntu and run it on a real Android phone. This is the l
 For the Linux preview, also install:
 
 ```bash
-sudo apt install -y clang cmake ninja-build pkg-config libgtk-3-dev
+sudo apt install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev
 ```
 
 **4.1 Install Java 17 and Linux packages Flutter needs**
