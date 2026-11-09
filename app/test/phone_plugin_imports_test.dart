@@ -11,6 +11,7 @@ const safeEverywhere = {
   'flutter_localizations',
   'http',
   'intl',
+  'path_provider',
   'shared_preferences',
 };
 

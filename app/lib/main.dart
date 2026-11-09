@@ -9,17 +9,27 @@ import 'core/platform/platform_services.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/splash_screen.dart';
+import 'features/rounds/round_repository.dart';
+import 'features/rounds/round_store.dart';
 import 'l10n/generated/app_localizations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   final api = ApiClient(http.Client());
+  final config = ConfigRepository(api, prefs);
+  final auth = AuthController(api, createTokenStore());
   runApp(
     GlobeRushApp(
       services: AppServices(
-        config: ConfigRepository(api, prefs),
-        auth: AuthController(api, createTokenStore()),
+        config: config,
+        auth: auth,
+        rounds: RoundRepository(
+          auth: auth,
+          config: config,
+          prefs: prefs,
+          store: FileRoundStore.inAppSupport(),
+        ),
       ),
     ),
   );

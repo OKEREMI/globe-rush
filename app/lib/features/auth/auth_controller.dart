@@ -84,6 +84,20 @@ class AuthController {
     user = UserSummary.fromJson(body!);
   }
 
+  Future<Map<String, dynamic>?> authorizedPost(
+    String path,
+    Map<String, dynamic> body,
+  ) {
+    return _withFreshToken((token) => _api.post(path, body, token: token));
+  }
+
+  Future<Map<String, dynamic>?> authorizedGet(String path) {
+    return _withFreshToken((token) async {
+      final response = await _api.get(path, headers: {'authorization': 'Bearer $token'});
+      return response.body;
+    });
+  }
+
   Future<void> _refresh(String token) async {
     final body = await _api.post('/v1/auth/refresh', {'refresh_token': token});
     await _acceptTokens(body!);

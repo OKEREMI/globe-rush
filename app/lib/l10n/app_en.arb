@@ -35,7 +35,6 @@
   "ageBody": "Only your month and year. It keeps cash rewards for adults and is never shown to other players.",
   "ageMonth": "Month",
   "ageYear": "Year",
-  "homeSignedIn": "You're signed in.",
   "retry": "Try again",
   "startupFailed": "We couldn't start the game. Check your connection and try again.",
   "accountBanned": "This account can't be used. Please contact support.",
@@ -62,5 +61,36 @@
   "ageAdultBody": "Play, win prizes and cash out Reward Points.",
   "ageMinorTitle": "Under 18",
   "ageMinorBody": "Play for XP, boosts and cosmetics. Cash rewards switch on when you turn 18.",
-  "ageFooter": "You can't change this later, so please be honest."
+  "ageFooter": "You can't change this later, so please be honest.",
+  "quickRound": "Quick Round",
+  "quitRound": "Quit round",
+  "answerOption": "Answer option {number}",
+  "@answerOption": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "roundComplete": "ROUND COMPLETE",
+  "newPersonalBest": "New personal best",
+  "statAccuracy": "Accuracy",
+  "statSolved": "Solved",
+  "statBestCombo": "Best combo",
+  "xpEarned": "XP earned",
+  "xpValue": "+{amount} XP",
+  "@xpValue": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "playAgain": "Play again",
+  "backToHome": "Back to home",
+  "roundPending": "Saved. Your score will update when you're back online.",
+  "roundRejected": "This round couldn't be counted. Play again — it won't affect your rank.",
+  "noRoundsCached": "Connect to get more rounds",
+  "noPuzzleTypes": "Puzzles are resting right now. Please try again later.",
+  "updateRequired": "A new version is ready. Update to keep playing."
 }

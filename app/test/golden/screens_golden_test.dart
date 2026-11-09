@@ -24,7 +24,7 @@ Future<void> loadFont(String family) async {
 }
 
 Future<AppServices> services() async {
-  final server = FakeServer((path, body) => jsonResponse(configBody));
+  final server = FakeServer((path, body) => errorResponse('not_found', 404));
   return (await buildServices(server)).$1;
 }
 
@@ -33,6 +33,7 @@ Future<void> expectScreen(
   Widget screen,
   String name,
 ) async {
+  debugDisableShadows = false;
   tester.view.physicalSize = const Size(780, 1688);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
@@ -50,6 +51,7 @@ Future<void> expectScreen(
     find.byType(MaterialApp),
     matchesGoldenFile('goldens/$name.png'),
   );
+  debugDisableShadows = true;
 }
 
 void main() {
@@ -90,6 +92,8 @@ void main() {
   });
 
   testWidgets('Home', (tester) async {
-    await expectScreen(tester, const HomeScreen(), 'home');
+    final app = await tester.runAsync(services);
+    await expectScreen(tester, HomeScreen(services: app!), 'home');
+    await tester.pumpAndSettle();
   });
 }
