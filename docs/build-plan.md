@@ -72,7 +72,7 @@ Tip: start a fresh session for each milestone so earlier conversation doesn't cr
 
 | Milestone | Date | Device | Build | Result |
 | --- | --- | --- | --- | --- |
-| M2 | 2026-11-09 | Android phone styled like an iPhone. RAM reported 12 GB, likely inaccurate; it also reports a fake Android version | Profile APK through a temporary tunnel | Passed: rounds smooth, wrong-answer pause works, XP shows on Result, offline round saved and synced after reopening, Rotate & Fit turning felt fine |
+| M2 | 2026-11-09 | Android phone styled like an iPhone. RAM reported 12 GB, likely inaccurate; it also reports a fake Android version | Profile APK through a temporary tunnel | Passed: rounds smooth, wrong-answer pause works, XP shows on Result, Rotate & Fit turning felt fine. Offline sync not confirmed: the phone showed the round as saved, but the server received no upload |
 
 This phone does not prove the 2 GB target; the real 2 GB test is on the checklist below.
 
