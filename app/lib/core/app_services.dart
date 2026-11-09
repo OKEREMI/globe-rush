@@ -4,6 +4,7 @@ import '../features/rounds/round_repository.dart';
 import '../features/rounds/round_sync.dart';
 import '../features/home/home_store.dart';
 import 'analytics/analytics.dart';
+import 'audio/game_sounds.dart';
 import 'config/config_repository.dart';
 import 'settings/app_settings.dart';
 import 'platform/share_service.dart';
@@ -20,6 +21,7 @@ class AppServices {
     required this.settings,
     required this.home,
     required this.analytics,
+    required this.sounds,
   });
 
   final ConfigRepository config;
@@ -31,4 +33,5 @@ class AppServices {
   final AppSettings settings;
   final HomeStore home;
   final Analytics analytics;
+  final GameSounds sounds;
 }

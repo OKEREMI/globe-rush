@@ -262,6 +262,13 @@ abstract final class AppIcons {
     );
   }
 
+  /// Two eighth notes joined by a beam, for the Music switch.
+  static void music(Canvas c, Paint p) {
+    _polyline(c, p, const [Offset(9, 18), Offset(9, 5), Offset(21, 3), Offset(21, 16)]);
+    c.drawCircle(const Offset(6, 18), 3, p);
+    c.drawCircle(const Offset(18, 16), 3, p);
+  }
+
   static void vibrate(Canvas c, Paint p) {
     _roundRect(c, p, 7, 3, 10, 18, 2);
     _line(c, p, 3, 9, 3, 15);

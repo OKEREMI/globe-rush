@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/audio/game_sounds.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_services.dart';
@@ -83,11 +84,11 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: AppSpace.s4),
             FilledButton(
               key: const Key('sign-out-anyway'),
-              onPressed: () => Navigator.of(sheet).pop(true),
+              onPressed: withTap(() => Navigator.of(sheet).pop(true)),
               child: Text(l10n.signOutAnyway),
             ),
             TextButton(
-              onPressed: () => Navigator.of(sheet).pop(false),
+              onPressed: withTap(() => Navigator.of(sheet).pop(false)),
               child: Text(l10n.keepPlaying),
             ),
           ],
@@ -157,7 +158,7 @@ class ProfileScreen extends StatelessWidget {
           excludeSemantics: true,
           child: GestureDetector(
             key: const Key('profile-back'),
-            onTap: () => Navigator.of(context).pop(),
+            onTap: withTap(() => Navigator.of(context).pop()),
             child: Container(
               width: 44,
               height: 44,
@@ -217,7 +218,7 @@ class ProfileScreen extends StatelessWidget {
               label: l10n.editName,
               child: InkWell(
                 key: const Key('edit-name'),
-                onTap: () => _editName(context, data),
+                onTap: withTap(() => _editName(context, data)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -335,7 +336,9 @@ class ProfileScreen extends StatelessWidget {
             settings.setCalmMode,
           ),
           _divider(),
-          _toggle('sound', AppIcons.speaker, l10n.sound, null, settings.sound, settings.setSound),
+          _toggle('sound', AppIcons.speaker, l10n.soundEffects, null, settings.sound, settings.setSound),
+          _divider(),
+          _toggle('music', AppIcons.music, l10n.music, null, settings.music, settings.setMusic),
           _divider(),
           _toggle(
             'haptics',
@@ -442,7 +445,7 @@ class ProfileScreen extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         key: Key('toggle-$id'),
-        onTap: () => onChanged(!value),
+        onTap: withTap(() => onChanged(!value)),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
@@ -470,7 +473,7 @@ class ProfileScreen extends StatelessWidget {
   }) {
     return InkWell(
       key: key,
-      onTap: onTap,
+      onTap: withTap(onTap),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
@@ -494,7 +497,7 @@ class ProfileScreen extends StatelessWidget {
       ),
       child: InkWell(
         key: const Key('sign-out'),
-        onTap: () => _signOut(context),
+        onTap: withTap(() => _signOut(context)),
         borderRadius: BorderRadius.circular(AppRadius.button),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
@@ -623,7 +626,7 @@ class _NameSheetState extends State<_NameSheet> {
           const SizedBox(height: AppSpace.s4),
           FilledButton(
             key: const Key('save-name'),
-            onPressed: _busy ? null : _save,
+            onPressed: withTap(_busy ? null : _save),
             child: Text(l10n.save),
           ),
         ],

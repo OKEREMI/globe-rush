@@ -324,6 +324,7 @@ void main() {
     for (final (key, read) in <(String, bool Function(AppSettings))>[
       ('calm-mode', (s) => s.calmMode),
       ('sound', (s) => !s.sound),
+      ('music', (s) => !s.music),
       ('haptics', (s) => !s.haptics),
     ]) {
       testWidgets('toggle $key works', (tester) async {

@@ -174,10 +174,11 @@ describe('wallet', () => {
 describe('settings', () => {
   it('starts with defaults and saves partial changes', async () => {
     const userId = await insertUser(pool, ADULT);
-    expect((await call('GET', '/v1/settings', userId)).json()).toEqual({ large_text: false, calm_mode: false, sound: true, haptics: true });
+    expect((await call('GET', '/v1/settings', userId)).json()).toEqual({ large_text: false, calm_mode: false, sound: true, haptics: true, music: true });
     await call('PUT', '/v1/settings', userId, { large_text: true });
     await call('PUT', '/v1/settings', userId, { sound: false });
-    expect((await call('GET', '/v1/settings', userId)).json()).toEqual({ large_text: true, calm_mode: false, sound: false, haptics: true });
+    await call('PUT', '/v1/settings', userId, { music: false });
+    expect((await call('GET', '/v1/settings', userId)).json()).toEqual({ large_text: true, calm_mode: false, sound: false, haptics: true, music: false });
   });
 
   it('refuses unknown settings', async () => {

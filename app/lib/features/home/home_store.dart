@@ -84,6 +84,9 @@ class HomeStore extends ChangeNotifier {
   final SharedPreferences _prefs;
 
   HomeData? data;
+
+  /// Called when a fresh load shows a higher level or a longer streak.
+  VoidCallback? onMilestone;
   bool loading = false;
   bool failed = false;
   bool offline = false;
@@ -93,7 +96,9 @@ class HomeStore extends ChangeNotifier {
     notifyListeners();
     try {
       final body = (await _auth.authorizedGet('/v1/home'))!;
+      final before = data;
       data = HomeData.fromJson(body);
+      if (before != null && _isMilestone(before, data!)) onMilestone?.call();
       failed = false;
       offline = false;
       await _prefs.setString(_cacheKey, jsonEncode(body));
@@ -103,6 +108,10 @@ class HomeStore extends ChangeNotifier {
     }
     loading = false;
     notifyListeners();
+  }
+
+  bool _isMilestone(HomeData before, HomeData after) {
+    return after.level > before.level || after.streak.current > before.streak.current;
   }
 
   /// The player changed their name; show it without waiting for a reload.

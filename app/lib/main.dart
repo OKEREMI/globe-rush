@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/analytics/analytics.dart';
 import 'core/app_services.dart';
+import 'core/audio/game_sounds.dart';
 import 'core/config/config_repository.dart';
 import 'core/network/api_client.dart';
 import 'core/platform/platform_services.dart';
@@ -25,6 +26,7 @@ Future<void> main() async {
   final config = ConfigRepository(api, prefs);
   final auth = AuthController(api, createTokenStore());
   final settings = AppSettings(auth, prefs);
+  final home = HomeStore(auth, prefs);
   final rounds = RoundRepository(
     auth: auth,
     config: config,
@@ -41,8 +43,9 @@ Future<void> main() async {
         daily: DailyRepository(auth, prefs),
         share: createShareService(),
         settings: settings,
-        home: HomeStore(auth, prefs),
+        home: home,
         analytics: Analytics(auth, prefs),
+        sounds: GameSounds(createGameAudio(), settings, home),
       ),
     ),
   );
@@ -66,11 +69,14 @@ class GlobeRushApp extends StatelessWidget {
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => SettingsScope(
           settings: settings,
-          child: MediaQuery(
+          child: SoundLifecycle(
+            sounds: services.sounds,
+            child: MediaQuery(
             data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(settings.textScale),
+                textScaler: TextScaler.linear(settings.textScale),
+              ),
+              child: child!,
             ),
-            child: child!,
           ),
         ),
         home: SplashScreen(services: services),

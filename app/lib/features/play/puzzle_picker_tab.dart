@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/audio/game_sounds.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_services.dart';
@@ -108,7 +109,7 @@ class PuzzlePickerTab extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
         key: const Key('practice'),
-        onTap: () => startPractice(context, services),
+        onTap: withTap(() => startPractice(context, services)),
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -173,7 +174,7 @@ class _PuzzleCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           key: Key('pick-$type'),
-          onTap: onTap,
+          onTap: withTap(onTap),
           borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Padding(
             padding: const EdgeInsets.all(14),

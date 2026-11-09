@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/audio/game_sounds.dart';
 import '../../core/app_services.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -96,7 +97,7 @@ class BlueTopBar extends StatelessWidget {
             label: AppLocalizations.of(context).back,
             excludeSemantics: true,
             child: GestureDetector(
-              onTap: () => Navigator.of(context).pop(),
+              onTap: withTap(() => Navigator.of(context).pop()),
               child: Container(
                 width: 44,
                 height: 44,

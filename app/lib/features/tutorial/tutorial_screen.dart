@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/audio/game_sounds.dart';
+import '../../core/platform/game_audio.dart';
 import '../../core/app_services.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -22,7 +24,10 @@ class TutorialScreen extends StatefulWidget {
   State<TutorialScreen> createState() => _TutorialScreenState();
 }
 
-class _TutorialScreenState extends State<TutorialScreen> {
+class _TutorialScreenState extends State<TutorialScreen> with PlaysMusic {
+  @override
+  MusicTrack get musicTrack => MusicTrack.home;
+
   late int _step = widget.initialStep;
 
   Future<void> _finish() async {
@@ -96,7 +101,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         backgroundColor: Colors.white,
                         foregroundColor: AppColors.playNavy,
                       ),
-                      onPressed: _next,
+                      onPressed: withTap(_next),
                       child: Text(
                         _step == _stepCount - 1 ? l10n.startPlaying : l10n.next,
                         style: AppText.button.copyWith(color: AppColors.playNavy),
@@ -128,7 +133,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
         const Spacer(),
         TextButton(
           key: const Key('tutorial-skip'),
-          onPressed: _finish,
+          onPressed: withTap(_finish),
           style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
           child: Text(
             l10n.skip,

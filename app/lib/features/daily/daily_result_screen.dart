@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import '../../core/audio/game_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -157,7 +158,7 @@ class _DailyResultScreenState extends State<DailyResultScreen> {
         color: const Color(0x29FFFFFF),
         borderRadius: BorderRadius.circular(AppRadius.button),
         child: InkWell(
-          onTap: onTap,
+          onTap: withTap(onTap),
           borderRadius: BorderRadius.circular(AppRadius.button),
           child: SizedBox(
             height: 52,

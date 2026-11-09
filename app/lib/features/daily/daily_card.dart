@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../core/audio/game_sounds.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_icons.dart';
@@ -96,7 +97,7 @@ class DailyCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: InkWell(
         key: const Key('daily-play'),
-        onTap: blocked ? null : onPlay,
+        onTap: withTap(blocked ? null : onPlay),
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
           height: 48,

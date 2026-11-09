@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/audio/game_sounds.dart';
 import '../../core/app_services.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_icons.dart';
@@ -100,7 +101,7 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
               const SizedBox(height: AppSpace.s4),
               TextButton(
-                onPressed: _start,
+                onPressed: withTap(_start),
                 style: TextButton.styleFrom(foregroundColor: Colors.white),
                 child: Text(
                   l10n.retry,

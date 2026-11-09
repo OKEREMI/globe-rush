@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import '../../core/audio/game_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -106,7 +107,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             Text(l10n.consentPlaceholder, style: AppText.body),
             const SizedBox(height: AppSpace.s4),
             TextButton(
-              onPressed: () => Navigator.of(sheetContext).pop(),
+              onPressed: withTap(() => Navigator.of(sheetContext).pop()),
               child: Text(l10n.close),
             ),
           ],
@@ -168,7 +169,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             const Spacer(),
             const SizedBox(height: AppSpace.s5),
             FilledButton(
-              onPressed: _busy ? null : _send,
+              onPressed: withTap(_busy ? null : _send),
               child: Text(l10n.sendCode),
             ),
             const SizedBox(height: AppSpace.s5),
@@ -282,7 +283,7 @@ class _ConsentBox extends StatelessWidget {
           child: GestureDetector(
             key: consentCheckboxKey,
             behavior: HitTestBehavior.opaque,
-            onTap: () => onChanged(!checked),
+            onTap: withTap(() => onChanged(!checked)),
             child: SizedBox.square(
               dimension: 44,
               child: Center(

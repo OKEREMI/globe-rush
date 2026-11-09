@@ -50,7 +50,7 @@ export function registerProfileRoutes(
         body: {
           type: 'object',
           additionalProperties: false,
-          properties: { large_text: flag, calm_mode: flag, sound: flag, haptics: flag },
+          properties: { large_text: flag, calm_mode: flag, sound: flag, haptics: flag, music: flag },
         },
       },
     },

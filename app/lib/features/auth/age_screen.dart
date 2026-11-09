@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/audio/game_sounds.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_services.dart';
@@ -124,7 +125,7 @@ class _AgeScreenState extends State<AgeScreen> {
         const Spacer(),
         const SizedBox(height: AppSpace.s5),
         FilledButton(
-          onPressed: canSubmit ? _submit : null,
+          onPressed: withTap(canSubmit ? _submit : null),
           child: Text(l10n.continueButton),
         ),
         const SizedBox(height: AppSpace.s5),

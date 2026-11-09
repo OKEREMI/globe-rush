@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/audio/game_sounds.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_services.dart';
@@ -41,7 +42,7 @@ class SegmentedTabs extends StatelessWidget {
                 selected: index == selected,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => onSelect(index),
+                  onTap: withTap(() => onSelect(index)),
                   child: Container(
                     height: 36,
                     alignment: Alignment.center,
@@ -197,7 +198,7 @@ class _LeaderboardPanelState extends State<LeaderboardPanel> {
           if (retry != null)
             SizedBox(
               width: 160,
-              child: TextButton(onPressed: _load, child: Text(retry)),
+              child: TextButton(onPressed: withTap(_load), child: Text(retry)),
             ),
         ],
       ),

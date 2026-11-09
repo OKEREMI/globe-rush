@@ -1036,11 +1036,17 @@ abstract class AppLocalizations {
   /// **'Practice without a timer, fewer ads'**
   String get calmModeBody;
 
-  /// No description provided for @sound.
+  /// No description provided for @soundEffects.
   ///
   /// In en, this message translates to:
-  /// **'Sound'**
-  String get sound;
+  /// **'Sound effects'**
+  String get soundEffects;
+
+  /// No description provided for @music.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get music;
 
   /// No description provided for @vibration.
   ///

@@ -59,6 +59,7 @@ Examples:
 
 - **Large text:** scales Inter text by about 1.25× (body 15 → 19 px, labels 13 → 16 px) and grows buttons to keep labels on one line. Gameplay tiles are already large and stay the same.
 - **Calm mode:** softer motion (no bounces or shakes, gentle fades), quieter sounds, no countdown pressure in practice play, and fewer interstitials. Colours stay the same so the brand still reads.
+- **Sound:** our own short effects and two gentle music loops (see `sounds.md`). Effects at 80% and music at 25% of media volume; calm mode halves both. No casino-style jingles or coin sounds.
 - Both live in Settings and are offered once during onboarding.
 
 ## Cosmetics

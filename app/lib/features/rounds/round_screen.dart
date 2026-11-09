@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../core/audio/game_sounds.dart';
+import '../../core/platform/game_audio.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -40,7 +42,10 @@ class RoundScreen extends StatefulWidget {
   State<RoundScreen> createState() => _RoundScreenState();
 }
 
-class _RoundScreenState extends State<RoundScreen> {
+class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
+  @override
+  MusicTrack get musicTrack => MusicTrack.round;
+
   late final RoundReplay _replay = RoundReplay(
     seed: widget.plan.seed,
     type: widget.plan.type,
@@ -119,6 +124,7 @@ class _RoundScreenState extends State<RoundScreen> {
     final target = targetMsFor(_rules, type, _replay.level);
     final right = _replay.apply(move);
     widget.services.settings.answerFeedback(correct: right);
+    widget.services.sounds.effect(right ? SoundEffect.correct : SoundEffect.wrong);
     _moves.add(move);
     if (_hint) {
       _hint = false;
@@ -156,6 +162,7 @@ class _RoundScreenState extends State<RoundScreen> {
   Future<void> _finish() async {
     if (_finished) return;
     _finished = true;
+    widget.services.sounds.effect(SoundEffect.roundEnd);
     _ticker?.cancel();
     _lockTimer?.cancel();
     final round = <String, dynamic>{
@@ -266,7 +273,7 @@ class _RoundScreenState extends State<RoundScreen> {
           label: AppLocalizations.of(context).quitRound,
           excludeSemantics: true,
           child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
+            onTap: withTap(() => Navigator.of(context).pop()),
             child: Container(
               width: 44,
               height: 44,

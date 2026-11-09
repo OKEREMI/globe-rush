@@ -34,9 +34,13 @@ Finish each milestone's "done when" checks before starting the next. Prompt numb
 
 Offerwall (prompt 3c), direct sponsored videos and referrals stay off for the pilot. Live Arena, Family Room, country leaderboards, squads, seasons and kids mode come after the pilot, once there are a few thousand daily players. These are switched on afterwards if the vendor answers allow.
 
+### M4 notes
+
+- Music must pause while a video ad plays and resume after it ends.
+
 ### M7 part 2
 
-- Real game sounds: our own short tones for correct, wrong, round end and button taps, played through the media volume, respecting the Sound setting and calm mode. Must work even when Android touch sounds are off. Propose the package or approach and wait for my OK.
+- ~~Real game sounds: our own short tones for correct, wrong, round end and button taps, played through the media volume, respecting the Sound setting and calm mode. Must work even when Android touch sounds are off.~~ Moved into M7 part 1 (branch m7a) at the owner's request: sound effects, looped music, separate Sound effects and Music switches. See `docs/design/sounds.md`.
 
 ## Before you start
 

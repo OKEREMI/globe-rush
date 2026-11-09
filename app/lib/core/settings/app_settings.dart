@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,6 +9,7 @@ const _largeTextKey = 'setting_large_text';
 const _calmKey = 'setting_calm_mode';
 const _soundKey = 'setting_sound';
 const _hapticsKey = 'setting_haptics';
+const _musicKey = 'setting_music';
 const _tutorialKey = 'tutorial_seen';
 
 const largeTextScale = 1.25;
@@ -22,7 +23,9 @@ class AppSettings extends ChangeNotifier {
 
   bool get largeText => _prefs.getBool(_largeTextKey) ?? false;
   bool get calmMode => _prefs.getBool(_calmKey) ?? false;
+  /// Sound effects (the server field is still called `sound`).
   bool get sound => _prefs.getBool(_soundKey) ?? true;
+  bool get music => _prefs.getBool(_musicKey) ?? true;
   bool get haptics => _prefs.getBool(_hapticsKey) ?? true;
   bool get tutorialSeen => _prefs.getBool(_tutorialKey) ?? false;
 
@@ -34,6 +37,7 @@ class AppSettings extends ChangeNotifier {
   Future<void> setCalmMode(bool value) => _set(_calmKey, 'calm_mode', value);
   Future<void> setSound(bool value) => _set(_soundKey, 'sound', value);
   Future<void> setHaptics(bool value) => _set(_hapticsKey, 'haptics', value);
+  Future<void> setMusic(bool value) => _set(_musicKey, 'music', value);
 
   Future<void> _set(String key, String field, bool value) async {
     await _prefs.setBool(key, value);
@@ -53,13 +57,14 @@ class AppSettings extends ChangeNotifier {
       await _prefs.setBool(_calmKey, body['calm_mode'] as bool);
       await _prefs.setBool(_soundKey, body['sound'] as bool);
       await _prefs.setBool(_hapticsKey, body['haptics'] as bool);
+      await _prefs.setBool(_musicKey, (body['music'] as bool?) ?? true);
       notifyListeners();
     } on ApiException {
       // Keep what is on the phone.
     }
   }
 
-  /// Built-in sound and vibration only. Calm mode is quieter and softer.
+  /// Vibration for an answer; calm mode is softer. Sounds come from GameSounds.
   void answerFeedback({required bool correct}) {
     if (haptics) {
       if (calmMode || correct) {
@@ -68,7 +73,6 @@ class AppSettings extends ChangeNotifier {
         HapticFeedback.mediumImpact();
       }
     }
-    if (sound && !calmMode) SystemSound.play(SystemSoundType.click);
   }
 }
 

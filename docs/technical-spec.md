@@ -63,7 +63,7 @@ PostgreSQL holds everything. The ledger is the source of truth for XP and RP; ba
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| user_settings | user_id (PK), large_text, calm_mode, sound, haptics, language | Large text and calm mode are v1 |
+| user_settings | user_id (PK), large_text, calm_mode, sound (sound effects), haptics, music, language | Large text and calm mode are v1 |
 | cosmetics | id, type (avatar, tile_theme), name, asset_url | Earned from network videos, events, kids mode |
 | user_cosmetics | user_id, cosmetic_id, source, earned_at | Never cash-convertible |
 | sponsor_campaigns | id, sponsor_id, country, video_url, rp_per_view, daily_cap_per_user, budget_rp, spent_rp, status | Direct deals only; feature flag `sponsored_videos` off until lawyer approves |
@@ -111,7 +111,7 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | GET | /v1/withdrawals/{id} | Withdrawal status |
 | GET | /v1/offerwall/url | Signed offerwall link for this user (P1) |
 | GET | /v1/referrals | Referral code and status (P1, flag off in pilot) |
-| GET/PUT | /v1/settings | Large text, calm mode, sound, haptics |
+| GET/PUT | /v1/settings | Large text, calm mode, sound effects (`sound`), music, haptics |
 | PUT | /v1/profile/name | Set the public display name |
 | POST | /v1/events | Batched product events, from a fixed list with no personal data |
 | GET | /v1/cosmetics | Owned and available cosmetic items |

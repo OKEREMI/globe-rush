@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../core/audio/game_sounds.dart';
+import '../../core/platform/game_audio.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/app_services.dart';
@@ -28,7 +30,10 @@ class DailyScreen extends StatefulWidget {
   State<DailyScreen> createState() => _DailyScreenState();
 }
 
-class _DailyScreenState extends State<DailyScreen> {
+class _DailyScreenState extends State<DailyScreen> with PlaysMusic {
+  @override
+  MusicTrack get musicTrack => MusicTrack.round;
+
   final _stopwatch = Stopwatch();
   late final List<DailySlot> _plan = dailyPlan(widget.start.seed, widget.start.rules);
   late final List<Json> _moves = List<Json>.of(widget.start.savedMoves);
@@ -80,6 +85,7 @@ class _DailyScreenState extends State<DailyScreen> {
     final move = {'shown_ms': _shownMs, 'answered_ms': _nowMs, ...answer};
     final right = isCorrect(item, move);
     widget.services.settings.answerFeedback(correct: right);
+    widget.services.sounds.effect(right ? SoundEffect.correct : SoundEffect.wrong);
     setState(() {
       _moves.add(move);
       _locked = !right;
@@ -94,6 +100,7 @@ class _DailyScreenState extends State<DailyScreen> {
 
   void _advance() {
     if (_index >= _plan.length) {
+      widget.services.sounds.effect(SoundEffect.roundEnd);
       _submit();
       return;
     }
@@ -160,7 +167,7 @@ class _DailyScreenState extends State<DailyScreen> {
           label: l10n.back,
           excludeSemantics: true,
           child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
+            onTap: withTap(() => Navigator.of(context).pop()),
             child: Container(
               width: 44,
               height: 44,
@@ -245,7 +252,7 @@ class _DailyScreenState extends State<DailyScreen> {
             style: AppText.bodyStrong.copyWith(color: Colors.white),
           ),
           const SizedBox(height: AppSpace.s4),
-          FilledButton(onPressed: _submit, child: Text(l10n.retry)),
+          FilledButton(onPressed: withTap(_submit), child: Text(l10n.retry)),
         ],
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/audio/game_sounds.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_services.dart';
@@ -218,7 +219,7 @@ class _HomeTabState extends State<HomeTab> {
           excludeSemantics: true,
           child: GestureDetector(
             key: const Key('profile-button'),
-            onTap: () => _open(ProfileScreen(services: services)),
+            onTap: withTap(() => _open(ProfileScreen(services: services))),
             child: Container(
               width: 44,
               height: 44,
@@ -341,7 +342,7 @@ class _RewardCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           key: const Key('wallet-card'),
-          onTap: onOpen,
+          onTap: withTap(onOpen),
           borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Padding(
             padding: const EdgeInsets.all(AppSpace.s4),
@@ -451,7 +452,7 @@ class QuickRoundButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           key: buttonKey ?? const Key('quick-round'),
-          onTap: onPressed,
+          onTap: withTap(onPressed),
           borderRadius: BorderRadius.circular(20),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 64),

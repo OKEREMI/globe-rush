@@ -560,7 +560,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calmModeBody => 'Practice without a timer, fewer ads';
 
   @override
-  String get sound => 'Sound';
+  String get soundEffects => 'Sound effects';
+
+  @override
+  String get music => 'Music';
 
   @override
   String get vibration => 'Vibration';

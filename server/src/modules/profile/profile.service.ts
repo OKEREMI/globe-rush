@@ -121,6 +121,7 @@ export interface Settings {
   calm_mode: boolean;
   sound: boolean;
   haptics: boolean;
+  music: boolean;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -128,11 +129,12 @@ const DEFAULT_SETTINGS: Settings = {
   calm_mode: false,
   sound: true,
   haptics: true,
+  music: true,
 };
 
 export async function readSettings(pool: pg.Pool, userId: string): Promise<Settings> {
   const result = await pool.query<Settings>(
-    'SELECT large_text, calm_mode, sound, haptics FROM user_settings WHERE user_id = $1',
+    'SELECT large_text, calm_mode, sound, haptics, music FROM user_settings WHERE user_id = $1',
     [userId],
   );
   return result.rows[0] ?? DEFAULT_SETTINGS;
@@ -145,12 +147,13 @@ export async function saveSettings(
 ): Promise<Settings> {
   const merged = { ...(await readSettings(pool, userId)), ...changes };
   await pool.query(
-    `INSERT INTO user_settings (user_id, large_text, calm_mode, sound, haptics)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO user_settings (user_id, large_text, calm_mode, sound, haptics, music)
+     VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (user_id) DO UPDATE
        SET large_text = EXCLUDED.large_text, calm_mode = EXCLUDED.calm_mode,
-           sound = EXCLUDED.sound, haptics = EXCLUDED.haptics, updated_at = now()`,
-    [userId, merged.large_text, merged.calm_mode, merged.sound, merged.haptics],
+           sound = EXCLUDED.sound, haptics = EXCLUDED.haptics,
+           music = EXCLUDED.music, updated_at = now()`,
+    [userId, merged.large_text, merged.calm_mode, merged.sound, merged.haptics, merged.music],
   );
   return merged;
 }

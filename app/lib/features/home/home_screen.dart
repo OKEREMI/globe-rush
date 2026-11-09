@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/audio/game_sounds.dart';
+import '../../core/platform/game_audio.dart';
 import '../../core/app_services.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -22,7 +24,10 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with PlaysMusic {
+  @override
+  MusicTrack get musicTrack => MusicTrack.home;
+
   late AppTab _tab = widget.initialTab;
   late final Set<AppTab> _visited = {widget.initialTab};
   int _walletVisit = 0;
@@ -131,7 +136,7 @@ class _BottomNav extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         key: Key('tab-${tab.name}'),
-        onTap: () => onSelect(tab),
+        onTap: withTap(() => onSelect(tab)),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 15.5),
           child: Column(
@@ -191,7 +196,7 @@ class NoticeBanner extends StatelessWidget {
           ),
           if (action != null)
             TextButton(
-              onPressed: onAction,
+              onPressed: withTap(onAction),
               style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
               child: Text(action!),
             ),
