@@ -11,3 +11,4 @@ coverage/
 key.properties
 *.apk
 *.aab
+*:Zone.Identifier

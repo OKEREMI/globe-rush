@@ -108,6 +108,12 @@ Reward rates differ by country (sometimes tenfold). The wallet must say so plain
 
 Follow `docs/design/README.md` and `docs/design/tokens.json` (exact values win over this summary): royal blue `#2B4BF2` for actions and XP, orange `#FF8A1F` for Reward Points, dark navy `#141A4A` for gameplay, light ground `#F4F6FB`, ink `#14162B`. Headings in Fredoka, UI text in Inter. Rounded corners (14–24 px). No casino or gambling visuals.
 
+Screens and mockups:
+
+- Before building a screen, look at its PNG mockup in `docs/design/screens/` (if one exists) and match it: layout, colours, spacing, fonts.
+- After building a screen, create a golden test that renders it to a PNG with the real Fredoka and Inter fonts. Open that PNG, compare it with the mockup, and fix any differences before committing.
+- Screens with no mockup follow `docs/screen-flow-map.md`, `docs/design/README.md` and `tokens.json`, and must look like the same family as the mockups.
+
 ## How to work in this repo
 
 1. Before coding a feature, state your plan in a few lines and list files you will touch.
