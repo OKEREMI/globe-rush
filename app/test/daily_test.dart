@@ -281,15 +281,14 @@ void main() {
       services.sync.stop();
     });
 
-    testWidgets('opens Leaderboards from the link', (tester) async {
+    testWidgets('opens Leaderboards from the Ranks tab', (tester) async {
       final services = await servicesWith(tester, FakeServer((p, _) => p.startsWith('/v1/leaderboards')
           ? jsonResponse({'entries': <Object>[], 'you': null})
           : home('available', p)));
       await pump(tester, HomeScreen(services: services));
       await tester.pump();
       await tester.pump();
-      await tester.ensureVisible(find.byKey(const Key('leaderboards-link')));
-      await tester.tap(find.byKey(const Key('leaderboards-link')));
+      await tester.tap(find.byKey(const Key('tab-ranks')));
       await tester.pumpAndSettle();
       expect(find.byType(LeaderboardsScreen), findsOneWidget);
       expect(find.text('Be the first today'), findsOneWidget);

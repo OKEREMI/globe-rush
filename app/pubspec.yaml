@@ -7,6 +7,7 @@ environment:
   sdk: ^3.13.7
 
 dependencies:
+  audioplayers: ^6.8.1
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -29,6 +30,7 @@ flutter:
   assets:
     - assets/puzzle_rules/v1.json
     - assets/puzzle_rules/v2.json
+    - assets/sounds/
   fonts:
     - family: Fredoka
       fonts:

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../core/audio/game_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -150,12 +151,12 @@ class _CodeScreenState extends State<CodeScreen> {
         const Spacer(),
         const SizedBox(height: AppSpace.s5),
         FilledButton(
-          onPressed: _busy ? null : _verify,
+          onPressed: withTap(_busy ? null : _verify),
           child: Text(l10n.continueButton),
         ),
         const SizedBox(height: AppSpace.s2),
         TextButton(
-          onPressed: _secondsLeft == 0 && !_busy ? _resend : null,
+          onPressed: withTap(_secondsLeft == 0 && !_busy ? _resend : null),
           child: Text(
             _secondsLeft == 0 ? l10n.resendCode : l10n.resendIn(_secondsLeft),
           ),

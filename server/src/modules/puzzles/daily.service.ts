@@ -98,7 +98,7 @@ interface StreakRow {
   last_played_date: string | null;
 }
 
-async function streakFor(db: Db, userId: string, lock = false): Promise<StreakRow> {
+export async function streakFor(db: Db, userId: string, lock = false): Promise<StreakRow> {
   const result = await db.query<StreakRow>(
     `SELECT current, longest, last_played_date::text FROM streaks WHERE user_id = $1 ${lock ? 'FOR UPDATE' : ''}`,
     [userId],
@@ -107,7 +107,7 @@ async function streakFor(db: Db, userId: string, lock = false): Promise<StreakRo
 }
 
 /** A streak shows as 0 once a whole UTC day has been missed. */
-function visibleStreak(streak: StreakRow, today: string) {
+export function visibleStreak(streak: StreakRow, today: string) {
   const alive =
     streak.last_played_date === today || streak.last_played_date === addDays(today, -1);
   return { current: alive ? streak.current : 0, longest: streak.longest };

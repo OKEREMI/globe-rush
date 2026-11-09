@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/audio/game_sounds.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_services.dart';
@@ -21,9 +22,14 @@ class ResultScreen extends StatelessWidget {
   final RoundOutcome outcome;
 
   void _goHome(BuildContext context) {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => HomeScreen(services: services)),
-    );
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.popUntil((route) => route.isFirst);
+    } else {
+      navigator.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => HomeScreen(services: services)),
+      );
+    }
   }
 
   @override
@@ -83,11 +89,11 @@ class ResultScreen extends StatelessWidget {
           const Spacer(),
           const SizedBox(height: AppSpace.s5),
           FilledButton(
-            onPressed: () => startQuickRound(context, services, replace: true),
+            onPressed: withTap(() => startQuickRound(context, services, replace: true)),
             child: Text(l10n.playAgain),
           ),
           const SizedBox(height: 10),
-          TextButton(onPressed: () => _goHome(context), child: Text(l10n.backToHome)),
+          TextButton(onPressed: withTap(() => _goHome(context)), child: Text(l10n.backToHome)),
         ],
       ),
     );

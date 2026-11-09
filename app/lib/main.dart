@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/analytics/analytics.dart';
 import 'core/app_services.dart';
+import 'core/audio/game_sounds.dart';
 import 'core/config/config_repository.dart';
 import 'core/network/api_client.dart';
 import 'core/platform/platform_services.dart';
+import 'core/settings/app_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/splash_screen.dart';
 import 'features/daily/daily_repository.dart';
+import 'features/home/home_store.dart';
 import 'features/rounds/round_repository.dart';
 import 'features/rounds/round_store.dart';
 import 'features/rounds/round_sync.dart';
@@ -21,6 +25,8 @@ Future<void> main() async {
   final api = ApiClient(http.Client());
   final config = ConfigRepository(api, prefs);
   final auth = AuthController(api, createTokenStore());
+  final settings = AppSettings(auth, prefs);
+  final home = HomeStore(auth, prefs);
   final rounds = RoundRepository(
     auth: auth,
     config: config,
@@ -36,6 +42,10 @@ Future<void> main() async {
         sync: RoundSync(rounds),
         daily: DailyRepository(auth, prefs),
         share: createShareService(),
+        settings: settings,
+        home: home,
+        analytics: Analytics(auth, prefs),
+        sounds: GameSounds(createGameAudio(), settings, home),
       ),
     ),
   );
@@ -48,13 +58,29 @@ class GlobeRushApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      onGenerateTitle: (context) => AppLocalizations.of(context).appName,
-      theme: buildAppTheme(),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: SplashScreen(services: services),
+    final settings = services.settings;
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+        theme: buildAppTheme(calm: settings.calmMode),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => SettingsScope(
+          settings: settings,
+          child: SoundLifecycle(
+            sounds: services.sounds,
+            child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(settings.textScale),
+              ),
+              child: child!,
+            ),
+          ),
+        ),
+        home: SplashScreen(services: services),
+      ),
     );
   }
 }

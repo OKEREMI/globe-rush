@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../core/audio/game_sounds.dart';
 import '../../core/app_services.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../home/home_screen.dart';
+import '../rounds/engine/generators.dart' show generatorVersion;
 import 'age_screen.dart';
 import 'auth_controller.dart';
 import 'welcome_screen.dart';
@@ -33,7 +35,14 @@ class _SplashScreenState extends State<SplashScreen> {
     setState(() => _message = null);
     final StartupState state;
     try {
-      await widget.services.config.load();
+      final config = await widget.services.config.load();
+      final minimum = config.values['min_generator_version'];
+      if (minimum is int && minimum > generatorVersion) {
+        if (mounted) {
+          setState(() => _message = AppLocalizations.of(context).updateRequired);
+        }
+        return;
+      }
       state = await widget.services.auth.restoreSession();
     } on ApiException {
       if (mounted) {
@@ -92,7 +101,7 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
               const SizedBox(height: AppSpace.s4),
               TextButton(
-                onPressed: _start,
+                onPressed: withTap(_start),
                 style: TextButton.styleFrom(foregroundColor: Colors.white),
                 child: Text(
                   l10n.retry,

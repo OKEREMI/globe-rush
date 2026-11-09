@@ -1,12 +1,17 @@
 import 'dart:convert';
 
+import 'package:app/core/analytics/analytics.dart';
 import 'package:app/core/app_services.dart';
+import 'package:app/core/audio/game_sounds.dart';
 import 'package:app/core/config/config_repository.dart';
 import 'package:app/core/network/api_client.dart';
+import 'package:app/core/platform/game_audio.dart';
 import 'package:app/core/platform/share_service.dart';
 import 'package:app/core/platform/token_store.dart';
+import 'package:app/core/settings/app_settings.dart';
 import 'package:app/features/auth/auth_controller.dart';
 import 'package:app/features/daily/daily_repository.dart';
+import 'package:app/features/home/home_store.dart';
 import 'package:app/features/rounds/round_repository.dart';
 import 'package:app/features/rounds/round_store.dart';
 import 'package:app/features/rounds/round_sync.dart';
@@ -73,6 +78,8 @@ Future<(AppServices, InMemoryTokenStore)> buildServices(FakeServer server) async
   final store = InMemoryTokenStore();
   final config = ConfigRepository(api, prefs);
   final auth = AuthController(api, store);
+  final settings = AppSettings(auth, prefs);
+  final home = HomeStore(auth, prefs);
   final rounds = RoundRepository(
     auth: auth,
     config: config,
@@ -87,6 +94,10 @@ Future<(AppServices, InMemoryTokenStore)> buildServices(FakeServer server) async
       sync: RoundSync(rounds),
       daily: DailyRepository(auth, prefs),
       share: NoShareService(),
+      settings: settings,
+      home: home,
+      analytics: Analytics(auth, prefs),
+      sounds: GameSounds(SilentAudio(), settings, home),
     ),
     store,
   );

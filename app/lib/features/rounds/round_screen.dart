@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../core/audio/game_sounds.dart';
+import '../../core/platform/game_audio.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -40,7 +42,10 @@ class RoundScreen extends StatefulWidget {
   State<RoundScreen> createState() => _RoundScreenState();
 }
 
-class _RoundScreenState extends State<RoundScreen> {
+class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
+  @override
+  MusicTrack get musicTrack => MusicTrack.round;
+
   late final RoundReplay _replay = RoundReplay(
     seed: widget.plan.seed,
     type: widget.plan.type,
@@ -54,7 +59,7 @@ class _RoundScreenState extends State<RoundScreen> {
   Timer? _ticker;
   Timer? _lockTimer;
   Timer? _countdownTimer;
-  late int _countdown = widget.skipCountdown ? 0 : _countdownFrom;
+  late int _countdown = widget.skipCountdown || widget.plan.practice ? 0 : _countdownFrom;
   late Json _item;
   late bool _hint;
   int _shownMs = 0;
@@ -74,7 +79,7 @@ class _RoundScreenState extends State<RoundScreen> {
     _remainingMs.value = _roundMs;
     _item = _replay.currentItem();
     _hint = widget.allowHint && widget.services.rounds.shouldShowHint(widget.plan.type);
-    if (widget.skipCountdown) {
+    if (_countdown == 0) {
       _begin();
     } else {
       _countdownTimer = Timer.periodic(const Duration(seconds: 1), _countDown);
@@ -93,7 +98,7 @@ class _RoundScreenState extends State<RoundScreen> {
     _stopwatch.start();
     _deviceStartedMs = DateTime.now().millisecondsSinceEpoch;
     _shownMs = _nowMs;
-    _ticker = Timer.periodic(_tick, (_) => _onTick());
+    if (!widget.plan.practice) _ticker = Timer.periodic(_tick, (_) => _onTick());
   }
 
   void _onTick() {
@@ -112,12 +117,14 @@ class _RoundScreenState extends State<RoundScreen> {
   }
 
   void _answer(Json answer) {
-    if (_locked || _finished || _nowMs >= _roundMs) return;
+    if (_locked || _finished || (!widget.plan.practice && _nowMs >= _roundMs)) return;
     final now = _nowMs;
     final move = {'shown_ms': _shownMs, 'answered_ms': now, ...answer};
     final type = widget.plan.type;
     final target = targetMsFor(_rules, type, _replay.level);
     final right = _replay.apply(move);
+    widget.services.settings.answerFeedback(correct: right);
+    widget.services.sounds.effect(right ? SoundEffect.correct : SoundEffect.wrong);
     _moves.add(move);
     if (_hint) {
       _hint = false;
@@ -125,7 +132,11 @@ class _RoundScreenState extends State<RoundScreen> {
     }
     _fastRun = right && now - _shownMs < target ? _fastRun + 1 : 0;
     if (_moves.length >= (_round['max_items'] as int)) {
-      _finish();
+      if (widget.plan.practice) {
+        Navigator.of(context).pop();
+      } else {
+        _finish();
+      }
     } else if (right) {
       _showNext();
     } else {
@@ -151,6 +162,7 @@ class _RoundScreenState extends State<RoundScreen> {
   Future<void> _finish() async {
     if (_finished) return;
     _finished = true;
+    widget.services.sounds.effect(SoundEffect.roundEnd);
     _ticker?.cancel();
     _lockTimer?.cancel();
     final round = <String, dynamic>{
@@ -163,6 +175,7 @@ class _RoundScreenState extends State<RoundScreen> {
     final services = widget.services;
     final outcome = await services.rounds.finishRound(round);
     await services.sync.refreshCount();
+    services.analytics.track('round_finish', type: widget.plan.type);
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
@@ -199,10 +212,12 @@ class _RoundScreenState extends State<RoundScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.playNavy,
-      body: SafeArea(
-        child: _countdown > 0 ? _countdownView() : _playView(context),
+    return MediaQuery.withNoTextScaling(
+      child: Scaffold(
+        backgroundColor: AppColors.playNavy,
+        body: SafeArea(
+          child: _countdown > 0 ? _countdownView() : _playView(context),
+        ),
       ),
     );
   }
@@ -258,7 +273,7 @@ class _RoundScreenState extends State<RoundScreen> {
           label: AppLocalizations.of(context).quitRound,
           excludeSemantics: true,
           child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
+            onTap: withTap(() => Navigator.of(context).pop()),
             child: Container(
               width: 44,
               height: 44,
@@ -273,8 +288,11 @@ class _RoundScreenState extends State<RoundScreen> {
             ),
           ),
         ),
-        _TimerRing(remainingMs: _remainingMs, totalMs: _roundMs),
-        _scorePill(),
+        if (widget.plan.practice)
+          const SizedBox.square(dimension: 84)
+        else
+          _TimerRing(remainingMs: _remainingMs, totalMs: _roundMs),
+        if (widget.plan.practice) const SizedBox(width: 44) else _scorePill(),
       ],
     );
   }

@@ -1,217 +1,206 @@
 import 'package:flutter/material.dart';
 
+import '../../core/audio/game_sounds.dart';
+import '../../core/platform/game_audio.dart';
 import '../../core/app_services.dart';
-import '../../core/network/api_client.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../auth/auth_messages.dart';
-import '../daily/challenges_card.dart';
-import '../daily/daily_card.dart';
-import '../daily/daily_repository.dart';
-import '../daily/daily_result_screen.dart';
-import '../daily/daily_screen.dart';
 import '../daily/leaderboards_screen.dart';
-import '../rounds/round_flow.dart';
-import '../rounds/round_sync.dart';
+import '../play/puzzle_picker_tab.dart';
+import '../wallet/wallet_tab.dart';
+import 'home_tab.dart';
 
-/// Daily Puzzle, Quick Round and challenges for now. The full Home is M7.
+enum AppTab { home, play, ranks, wallet }
+
+/// The four tabs. Android's back button returns to Home before leaving the app.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({required this.services, super.key});
+  const HomeScreen({required this.services, this.initialTab = AppTab.home, super.key});
 
   final AppServices services;
+  final AppTab initialTab;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  bool _starting = false;
-  DailyToday? _today;
-  List<DailyChallenge> _challenges = const [];
+class _HomeScreenState extends State<HomeScreen> with PlaysMusic {
+  @override
+  MusicTrack get musicTrack => MusicTrack.home;
+
+  late AppTab _tab = widget.initialTab;
+  late final Set<AppTab> _visited = {widget.initialTab};
+  int _walletVisit = 0;
 
   @override
   void initState() {
     super.initState();
-    widget.services.sync.start();
-    _loadToday();
+    final services = widget.services;
+    services.sync.start();
+    services.home.load();
+    services.settings.loadFromServer();
+    services.analytics.track('app_open').then((_) => services.analytics.flush());
   }
 
-  Future<void> _loadToday() async {
-    final daily = widget.services.daily;
-    try {
-      final results = await Future.wait([daily.today(), daily.challenges()]);
-      if (!mounted) return;
-      setState(() {
-        _today = results[0] as DailyToday;
-        _challenges = results[1] as List<DailyChallenge>;
-      });
-    } on ApiException {
-      if (mounted) setState(() => _today = null);
-    }
+  void _select(AppTab tab) {
+    setState(() {
+      _tab = tab;
+      _visited.add(tab);
+      if (tab == AppTab.wallet) _walletVisit += 1;
+    });
+    if (tab == AppTab.home || tab == AppTab.play) widget.services.home.load();
   }
 
-  Future<void> _play() async {
-    if (_starting) return;
-    setState(() => _starting = true);
-    await startQuickRound(context, widget.services);
-    if (mounted) setState(() => _starting = false);
-    widget.services.sync.sync();
-    _loadToday();
-  }
-
-  Future<void> _openDaily() async {
-    final today = _today;
-    if (_starting || today == null) return;
-    final result = today.result;
-    if (today.status == 'finished' && result != null) {
-      await _open(DailyResultScreen(services: widget.services, result: result));
-      return;
-    }
-    setState(() => _starting = true);
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final start = await widget.services.daily.start();
-      if (mounted) await _open(DailyScreen(services: widget.services, start: start));
-    } on ApiException catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(authErrorMessage(l10n, error))));
-    }
-    if (mounted) setState(() => _starting = false);
-  }
-
-  Future<void> _open(Widget screen) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
-    _loadToday();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s6, AppSpace.s5, AppSpace.s6),
-          children: [
-            DailyCard(today: _today, onPlay: _openDaily, onCountdownEnd: _loadToday),
-            const SizedBox(height: AppSpace.s4),
-            QuickRoundButton(label: l10n.quickRound, onPressed: _play),
-            const SizedBox(height: AppSpace.s4),
-            if (_challenges.isNotEmpty) ...[
-              ChallengesCard(challenges: _challenges),
-              const SizedBox(height: AppSpace.s2),
-            ],
-            TextButton(
-              key: const Key('leaderboards-link'),
-              onPressed: () => _open(LeaderboardsScreen(services: widget.services)),
-              child: Text(l10n.leaderboards),
-            ),
-            Center(child: SyncIndicator(sync: widget.services.sync)),
-          ],
-        ),
+  Widget _tabBody(AppTab tab) {
+    if (!_visited.contains(tab)) return const SizedBox.shrink();
+    final services = widget.services;
+    return switch (tab) {
+      AppTab.home => HomeTab(
+        services: services,
+        onOpenWallet: () => _select(AppTab.wallet),
       ),
-    );
+      AppTab.play => PuzzlePickerTab(services: services),
+      AppTab.ranks => LeaderboardsScreen(services: services, embedded: true),
+      AppTab.wallet => WalletTab(key: ValueKey(_walletVisit), services: services),
+    };
   }
-}
-
-/// Shows rounds waiting to upload, then a brief confirmation.
-class SyncIndicator extends StatelessWidget {
-  const SyncIndicator({required this.sync, super.key});
-
-  final RoundSync sync;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
-      listenable: sync,
+      listenable: widget.services.home,
       builder: (context, _) {
-        if (sync.waiting > 0) {
-          return _pill(
-            const StrokeIcon(AppIcons.timer, size: 18, color: AppColors.inkMuted),
-            l10n.roundsWaiting(sync.waiting),
-            AppText.pill.copyWith(color: AppColors.inkMuted),
-          );
-        }
-        if (sync.justSynced) {
-          return _pill(
-            const StrokeIcon(
-              AppIcons.check,
-              size: 18,
-              color: AppColors.success,
-              strokeWidth: 2.4,
+        // Under-18s have no wallet, so they get no Wallet tab.
+        final showWallet = widget.services.home.data?.isAdult ?? false;
+        final tabs = [
+          (AppTab.home, AppIcons.home, l10n.tabHome),
+          (AppTab.play, AppIcons.playCircle, l10n.tabPlay),
+          (AppTab.ranks, AppIcons.bars, l10n.tabRanks),
+          if (showWallet) (AppTab.wallet, AppIcons.walletTab, l10n.tabWallet),
+        ];
+        final tab = _tab == AppTab.wallet && !showWallet ? AppTab.home : _tab;
+        return PopScope(
+          canPop: tab == AppTab.home,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _select(AppTab.home);
+          },
+          child: Scaffold(
+            body: IndexedStack(
+              index: AppTab.values.indexOf(tab),
+              children: [for (final each in AppTab.values) _tabBody(each)],
             ),
-            l10n.synced,
-            AppText.pill.copyWith(color: AppColors.success),
-          );
-        }
-        return const SizedBox.shrink();
+            bottomNavigationBar: _BottomNav(tabs: tabs, selected: tab, onSelect: _select),
+          ),
+        );
       },
     );
   }
+}
 
-  Widget _pill(Widget icon, String text, TextStyle style) {
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceCard,
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: cardShadow,
+class _BottomNav extends StatelessWidget {
+  const _BottomNav({required this.tabs, required this.selected, required this.onSelect});
+
+  final List<(AppTab, IconDraw, String)> tabs;
+  final AppTab selected;
+  final ValueChanged<AppTab> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceCard,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
+          child: Row(
+            children: [
+              for (final (tab, icon, label) in tabs) Expanded(child: _item(tab, icon, label)),
+            ],
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            icon,
-            const SizedBox(width: 6),
-            Flexible(child: Text(text, style: style)),
-          ],
+      ),
+    );
+  }
+
+  Widget _item(AppTab tab, IconDraw icon, String label) {
+    final active = tab == selected;
+    final color = active ? AppColors.brandBlue : AppColors.inkMuted;
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('tab-${tab.name}'),
+        onTap: withTap(() => onSelect(tab)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 15.5),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StrokeIcon(icon, size: 22, color: color),
+              const SizedBox(height: 4),
+              Text(label, style: AppText.navLabel.copyWith(color: color)),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class QuickRoundButton extends StatelessWidget {
-  const QuickRoundButton({required this.label, required this.onPressed, super.key});
+/// A rounded placeholder for loading states.
+class SkeletonBox extends StatelessWidget {
+  const SkeletonBox({required this.height, super.key});
 
-  final String label;
-  final VoidCallback onPressed;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 68,
+      height: height,
+      decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(20)),
+    );
+  }
+}
+
+/// The small card used for offline, error and account messages.
+class NoticeBanner extends StatelessWidget {
+  const NoticeBanner({required this.text, this.action, this.onAction, super.key});
+
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.rewardOrangeShadow,
-        borderRadius: BorderRadius.circular(20),
+        color: AppColors.tintBlue,
+        borderRadius: BorderRadius.circular(16),
       ),
-      alignment: Alignment.topCenter,
-      child: Material(
-        color: AppColors.rewardOrange,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          key: const Key('quick-round'),
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(20),
-          child: SizedBox(
-            height: 64,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const FilledIcon(AppIcons.play, size: 22, color: AppColors.ink),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label, style: AppText.rewardButton),
-                  ),
-                ),
-              ],
+      child: Row(
+        children: [
+          const StrokeIcon(AppIcons.info, size: 20, color: AppColors.brandBlue),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: AppText.bodyNote.copyWith(color: AppColors.brandBlueDeep),
             ),
           ),
-        ),
+          if (action != null)
+            TextButton(
+              onPressed: withTap(onAction),
+              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+              child: Text(action!),
+            ),
+        ],
       ),
     );
   }

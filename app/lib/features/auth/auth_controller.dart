@@ -92,6 +92,28 @@ class AuthController {
     return _withFreshToken((token) => _api.post(path, body, token: token));
   }
 
+  Future<Map<String, dynamic>?> authorizedPut(
+    String path,
+    Map<String, dynamic> body,
+  ) {
+    return _withFreshToken((token) => _api.put(path, body, token: token));
+  }
+
+  /// Ends the session on the server if it can be reached, and forgets it here.
+  Future<void> signOut() async {
+    final token = await _store.read(_refreshTokenKey);
+    if (token != null) {
+      try {
+        await _api.post('/v1/auth/logout', {'refresh_token': token});
+      } on ApiException {
+        // Offline: the phone still forgets the session below.
+      }
+    }
+    await _store.delete(_refreshTokenKey);
+    _accessToken = null;
+    user = null;
+  }
+
   Future<Map<String, dynamic>?> authorizedGet(String path) {
     return _withFreshToken((token) async {
       final response = await _api.get(path, headers: {'authorization': 'Bearer $token'});

@@ -291,6 +291,13 @@ describe('refreshing a session', () => {
     expect((await refresh(next.refresh_token)).statusCode).toBe(401);
   });
 
+  it('sign out ends the session, and repeating it is harmless', async () => {
+    const { refresh_token } = await signUp();
+    expect((await post('/v1/auth/logout', { refresh_token })).statusCode).toBe(204);
+    expect((await post('/v1/auth/logout', { refresh_token })).statusCode).toBe(204);
+    expect((await refresh(refresh_token)).statusCode).toBe(401);
+  });
+
   it('rejects an unknown token', async () => {
     expect((await refresh('not-a-real-token')).statusCode).toBe(401);
   });

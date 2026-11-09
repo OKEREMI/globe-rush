@@ -13,6 +13,9 @@ import 'round_store.dart';
 const _seedsKey = 'offline_seeds';
 const _hintPrefix = 'hint_seen_';
 const _maxBatch = 20;
+const _latestBundledRules = 2;
+const _practiceStartLevel = 2;
+const _practiceTypes = ['what_comes_next', 'number_balance', 'rotate_fit'];
 const _bundledRules = {
   1: 'assets/puzzle_rules/v1.json',
   2: 'assets/puzzle_rules/v2.json',
@@ -26,8 +29,10 @@ class RoundPlan {
     required this.startLevel,
     required this.rules,
     required this.offline,
+    this.practice = false,
   });
 
+  final bool practice;
   final String seed;
   final String type;
   final int startLevel;
@@ -111,12 +116,15 @@ class RoundRepository {
   }
 
   /// Asks the server for a round, or falls back to a cached seed when offline.
-  Future<RoundPlan> startRound() async {
+  Future<RoundPlan> startRound({String? type}) async {
     try {
-      final body = await _auth.authorizedPost('/v1/rounds/start', {'generator': generatorVersion});
+      final body = await _auth.authorizedPost('/v1/rounds/start', {
+        'generator': generatorVersion,
+        'puzzle_type': ?type,
+      });
       return await _planFrom(body!, offline: false);
     } on ApiException catch (error) {
-      if (error.status == 0) return _offlinePlan();
+      if (error.status == 0) return _offlinePlan(type);
       throw NoRoundAvailable(error.code);
     }
   }
@@ -138,17 +146,49 @@ class RoundRepository {
 
   Future<void> _saveSeeds(List<Json> seeds) => _prefs.setString(_seedsKey, jsonEncode(seeds));
 
+  /// Rounds that can still be played offline.
+  int cachedCount() {
+    final now = DateTime.now().toUtc();
+    return _cachedSeeds()
+        .where((seed) => DateTime.parse(seed['expires_at'] as String).isAfter(now))
+        .length;
+  }
+
+  /// Practice stays on the phone: a local seed, and nothing is ever sent.
+  Future<RoundPlan> practicePlan() async {
+    final random = Random.secure();
+    final seed = List.generate(16, (_) => random.nextInt(16).toRadixString(16)).join();
+    final types = _practiceTypes.where(_typeEnabled).toList();
+    return RoundPlan(
+      seed: seed,
+      type: types[random.nextInt(types.length)],
+      startLevel: _practiceStartLevel,
+      rules: await _rules(_latestBundledRules),
+      offline: true,
+      practice: true,
+    );
+  }
+
+  /// For signing out: saved rounds cannot be sent from another account.
+  Future<void> clearLocal() async {
+    await _store.clear();
+    await _prefs.remove(_seedsKey);
+  }
+
   bool _typeEnabled(String type) {
     final types = _config.current?.values['puzzle_types'];
     return types is! Map || types[type] != false;
   }
 
-  Future<RoundPlan> _offlinePlan() async {
+  Future<RoundPlan> _offlinePlan(String? type) async {
     final now = DateTime.now().toUtc();
     final seeds = _cachedSeeds()
         .where((seed) => DateTime.parse(seed['expires_at'] as String).isAfter(now))
         .toList();
-    final playable = seeds.where((seed) => _typeEnabled(seed['puzzle_type'] as String)).toList();
+    final playable = seeds.where((seed) {
+      final seedType = seed['puzzle_type'] as String;
+      return _typeEnabled(seedType) && (type == null || seedType == type);
+    }).toList();
     if (playable.isEmpty) {
       await _saveSeeds(seeds);
       throw const NoRoundAvailable('no_rounds_cached');

@@ -359,4 +359,298 @@ class AppLocalizationsEn extends AppLocalizations {
   String challengeRewardWithRp(int xp, int rp) {
     return '+$xp XP · +$rp RP';
   }
+
+  @override
+  String get tabHome => 'Home';
+
+  @override
+  String get tabPlay => 'Play';
+
+  @override
+  String get tabRanks => 'Ranks';
+
+  @override
+  String get tabWallet => 'Wallet';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String levelNumber(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String xpToLevel(int level) {
+    return 'XP to Level $level';
+  }
+
+  @override
+  String get topLevel => 'Top level';
+
+  @override
+  String get playFirstRound => 'Play your first round';
+
+  @override
+  String get rewardPoints => 'Reward Points';
+
+  @override
+  String rpAmount(String amount) {
+    return '$amount RP';
+  }
+
+  @override
+  String get walletLink => 'Wallet ›';
+
+  @override
+  String get nigeriaRank => 'Nigeria rank';
+
+  @override
+  String rankToday(String rank) {
+    return '#$rank today';
+  }
+
+  @override
+  String get notRankedYet => 'Not ranked yet';
+
+  @override
+  String get offlineBanner =>
+      'You\'re offline. Quick Rounds still work and will sync later.';
+
+  @override
+  String get accountFrozen =>
+      'Your account is under review, so you can\'t earn or withdraw points right now. You can still play.';
+
+  @override
+  String get pickerIntro => '60 seconds. Pick a puzzle or let us mix them.';
+
+  @override
+  String get randomMix => 'Random mix · 60s';
+
+  @override
+  String get choosePuzzle => 'Choose a puzzle';
+
+  @override
+  String get difficultyAdapts =>
+      'Difficulty adapts to you. Levels rise as you get faster.';
+
+  @override
+  String roundsCached(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rounds saved for offline play',
+      one: '1 round saved for offline play',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get typeWhatComesNext => 'What Comes Next';
+
+  @override
+  String get typeWhatComesNextBody => 'Spot the pattern';
+
+  @override
+  String get typeNumberBalance => 'Number Balance';
+
+  @override
+  String get typeNumberBalanceBody => 'Make both sides equal';
+
+  @override
+  String get typeRotateFit => 'Rotate & Fit';
+
+  @override
+  String get typeRotateFitBody => 'Turn the shape to fit';
+
+  @override
+  String bestScore(String score) {
+    return 'Best $score';
+  }
+
+  @override
+  String get practiceTitle => 'Practice';
+
+  @override
+  String get practiceBody => 'No timer and no scores. Nothing is counted.';
+
+  @override
+  String get walletAvailable => 'Available';
+
+  @override
+  String get withdrawalsComingSoon => 'Withdrawals are coming soon';
+
+  @override
+  String pendingReady(String amount, int hours) {
+    return '$amount RP pending · ready in $hours h';
+  }
+
+  @override
+  String get walletInfo =>
+      'Points come from play, streaks, sponsored prizes and optional offers, never from watching ads. Rates differ by country; minimum payout and daily caps apply.';
+
+  @override
+  String tutorialStep(int step, int total) {
+    return 'HOW TO PLAY · $step OF $total';
+  }
+
+  @override
+  String get tutorialTitle1 => 'Find what comes next';
+
+  @override
+  String get tutorialBody1 =>
+      'Every puzzle is shapes and numbers. No reading needed.';
+
+  @override
+  String get tutorialNote1 => 'Tap the piece that continues the pattern';
+
+  @override
+  String get tutorialTitle2 => 'Make both sides equal';
+
+  @override
+  String get tutorialBody2 => 'Fill the empty space so the two sides balance.';
+
+  @override
+  String get tutorialNote2 => 'Tap the number that balances the sides';
+
+  @override
+  String get tutorialTitle3 => 'Turn the shape to fit';
+
+  @override
+  String get tutorialBody3 =>
+      'Find the piece that fills the gap. Turn it if you need to.';
+
+  @override
+  String get tutorialNote3 => 'Tap the piece that fits the gap';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get startPlaying => 'Start playing';
+
+  @override
+  String get comfort => 'Comfort';
+
+  @override
+  String get account => 'Account';
+
+  @override
+  String get largeText => 'Large text';
+
+  @override
+  String get largeTextBody => 'Bigger words and buttons';
+
+  @override
+  String get calmMode => 'Calm mode';
+
+  @override
+  String get calmModeBody => 'Practice without a timer, fewer ads';
+
+  @override
+  String get soundEffects => 'Sound effects';
+
+  @override
+  String get music => 'Music';
+
+  @override
+  String get vibration => 'Vibration';
+
+  @override
+  String get replayTutorial => 'Replay tutorial';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get avatarsBadges => 'Avatars and badges';
+
+  @override
+  String get privacyData => 'Privacy and data';
+
+  @override
+  String get helpFaq => 'Help and FAQ';
+
+  @override
+  String get comingSoon => 'Coming soon';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String signOutLoss(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count saved rounds haven\'t uploaded yet and will be lost if you sign out.',
+      one: '1 saved round hasn\'t uploaded yet and will be lost if you sign out.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get signOutAnyway => 'Sign out anyway';
+
+  @override
+  String get keepPlaying => 'Stay signed in';
+
+  @override
+  String levelProgress(int level, String into, String next) {
+    return 'Level $level · $into / $next XP';
+  }
+
+  @override
+  String get ageAdultChip => '18+ · cash rewards on';
+
+  @override
+  String get ageMinorChip => 'Under 18 · XP only';
+
+  @override
+  String get statDayStreak => 'Day streak';
+
+  @override
+  String get statBestStreak => 'Best streak';
+
+  @override
+  String get statRounds => 'Rounds';
+
+  @override
+  String versionLine(String version, String last4) {
+    return 'Globe Rush v$version · Phone ends $last4';
+  }
+
+  @override
+  String versionOnly(String version) {
+    return 'Globe Rush v$version';
+  }
+
+  @override
+  String get editName => 'Change your name';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get nameRules =>
+      '3 to 20 letters, numbers, spaces, dots or underscores. Shown on leaderboards.';
+
+  @override
+  String get nameNotAllowed =>
+      'That name can\'t be used. Try another, without long numbers.';
 }

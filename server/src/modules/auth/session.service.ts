@@ -127,6 +127,14 @@ async function rotateRetryOrRevoke(
   throw new AuthError('invalid_refresh_token', 401);
 }
 
+/** Safe to repeat: an unknown or already ended token simply does nothing. */
+export async function endSession(pool: pg.Pool, refreshToken: string): Promise<void> {
+  await pool.query(
+    'UPDATE sessions SET revoked_at = now() WHERE refresh_token_hash = $1 AND revoked_at IS NULL',
+    [hashToken(refreshToken)],
+  );
+}
+
 export async function refreshSession(
   pool: pg.Pool,
   secret: Uint8Array,

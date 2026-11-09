@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/audio/game_sounds.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_services.dart';
@@ -7,6 +8,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../home/home_screen.dart';
+import '../tutorial/tutorial_screen.dart';
 import 'auth_messages.dart';
 import 'auth_widgets.dart';
 import 'welcome_screen.dart';
@@ -47,7 +49,7 @@ class _AgeScreenState extends State<AgeScreen> {
     });
     try {
       await widget.services.auth.submitAge(year: _year!, month: _month!);
-      _replaceWith(HomeScreen(services: widget.services));
+      _replaceWith(_nextScreen());
     } on ApiException catch (error) {
       if (error.code == 'age_already_set') {
         _replaceWith(HomeScreen(services: widget.services));
@@ -57,6 +59,20 @@ class _AgeScreenState extends State<AgeScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// A new player sees the tutorial once, then Home.
+  Widget _nextScreen() {
+    final services = widget.services;
+    if (services.settings.tutorialSeen) return HomeScreen(services: services);
+    return Builder(
+      builder: (context) => TutorialScreen(
+        services: services,
+        onDone: () => Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => HomeScreen(services: services)),
+        ),
+      ),
+    );
   }
 
   void _replaceWith(Widget screen) {
@@ -109,7 +125,7 @@ class _AgeScreenState extends State<AgeScreen> {
         const Spacer(),
         const SizedBox(height: AppSpace.s5),
         FilledButton(
-          onPressed: canSubmit ? _submit : null,
+          onPressed: withTap(canSubmit ? _submit : null),
           child: Text(l10n.continueButton),
         ),
         const SizedBox(height: AppSpace.s5),

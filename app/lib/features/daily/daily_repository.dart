@@ -215,6 +215,12 @@ class DailyRepository {
     return _prefs.setString('$_progressPrefix$date', jsonEncode(moves));
   }
 
+  Future<void> clearLocal() async {
+    for (final key in _prefs.getKeys().toList()) {
+      if (key.startsWith(_progressPrefix)) await _prefs.remove(key);
+    }
+  }
+
   Future<DailyResult> submit(String date, List<Json> moves) async {
     final body = (await _auth.authorizedPost('/v1/daily/submit', {'date': date, 'moves': moves}))!;
     await _prefs.remove('$_progressPrefix$date');

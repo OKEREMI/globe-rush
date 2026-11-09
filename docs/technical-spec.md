@@ -55,13 +55,15 @@ PostgreSQL holds everything. The ledger is the source of truth for XP and RP; ba
 
 **Leaderboards:** PostgreSQL (`daily_attempts`, verified `rounds`) is the only source of truth. Ranks are computed by query; Redis only reuses a response for about 15 seconds. Ties go to the earliest finish. Offline and boosted rounds never rank.
 
+**Added in M7:** `analytics_events` (user_id, name, props, client_at, received_at) and the `metrics_retention` view (D1, D7, D30 by signup day). Money events stay server-side.
+
 **Added in M1:** `user_consents` (user_id, document, version, accepted_at), which records acceptance of the terms.
 
 **Added for the 9 Nov brief** (v1 unless marked):
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| user_settings | user_id (PK), large_text, calm_mode, sound, haptics, language | Large text and calm mode are v1 |
+| user_settings | user_id (PK), large_text, calm_mode, sound (sound effects), haptics, music, language | Large text and calm mode are v1 |
 | cosmetics | id, type (avatar, tile_theme), name, asset_url | Earned from network videos, events, kids mode |
 | user_cosmetics | user_id, cosmetic_id, source, earned_at | Never cash-convertible |
 | sponsor_campaigns | id, sponsor_id, country, video_url, rp_per_view, daily_cap_per_user, budget_rp, spent_rp, status | Direct deals only; feature flag `sponsored_videos` off until lawyer approves |
@@ -85,11 +87,12 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | POST | /v1/auth/otp/request | Send SMS code to a phone number |
 | POST | /v1/auth/otp/verify | Verify code, register device, return tokens |
 | POST | /v1/auth/refresh | Rotate tokens |
+| POST | /v1/auth/logout | End the session |
 | POST | /v1/profile/age | Set birth month and year (one time); sets `adult_from`; enforces `TBD_MIN_AGE` |
 | POST | /v1/consents | Record acceptance of the terms and privacy policy |
 | DELETE | /v1/account | Delete the account: anonymise personal data, keep ledger rows |
 | GET | /v1/config | Public country config (cached on device); needs no sign-in, because Splash loads it first |
-| GET | /v1/home | Level, XP, streak, wallet summary, today's puzzle, live prize pools |
+| GET | /v1/home | Name, level, XP progress, streak, rounds played, RP balance (adults only), today's rank, level and best per puzzle type, Lagos hour |
 | POST | /v1/rounds/start | Get a seed, start level and versions for a Quick Round; the server picks an enabled type unless one is named |
 | GET | /v1/rounds/offline-seeds | Up to 20 seeds, each with its generator version, for offline play |
 | POST | /v1/rounds/submit | Submit seed, moves, timestamps (single or batch for offline sync) |
@@ -101,14 +104,16 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | GET | /v1/prizes/live | Live pools, rules, sponsor, the player's current rank |
 | POST | /v1/ads/reward-token | Get a single-use token for a rewarded ad and boost type |
 | GET | /v1/boosts | Unused boosts |
-| GET | /v1/wallet | Available and pending RP, local value, next release time |
+| GET | /v1/wallet | Available and pending RP, next release time, frozen state (adults only; local value arrives with the wallet in M5) |
 | GET | /v1/wallet/activity | Ledger history, paged |
 | POST | /v1/payout-destinations | Add a bank account (name check) or the verified sign-up phone for airtime (no name check) |
 | POST | /v1/withdrawals | Request a withdrawal (idempotency key required) |
 | GET | /v1/withdrawals/{id} | Withdrawal status |
 | GET | /v1/offerwall/url | Signed offerwall link for this user (P1) |
 | GET | /v1/referrals | Referral code and status (P1, flag off in pilot) |
-| GET/PUT | /v1/settings | Large text, calm mode, sound, haptics, language |
+| GET/PUT | /v1/settings | Large text, calm mode, sound effects (`sound`), music, haptics |
+| PUT | /v1/profile/name | Set the public display name |
+| POST | /v1/events | Batched product events, from a fixed list with no personal data |
 | GET | /v1/cosmetics | Owned and available cosmetic items |
 | GET | /v1/sponsored-videos/next | Next eligible direct sponsor video (flag-gated) |
 | POST | /v1/sponsored-videos/{viewId}/complete | Report completion; server checks watch time, then credits RP |
@@ -233,7 +238,7 @@ The Daily Puzzle resets at 00:00 UTC, and streaks count on that UTC day. Daily R
 
 ### Remote config (per country)
 
-`currency`, `timezone` (Africa/Lagos), `min_age` (`TBD_MIN_AGE`), `phone_reverify_inactive_days` (90), `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`; an `{rp, minor_units}` ratio), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), `daily` (`time_slack_ms` 15000, `grace_ms` 600000, `days_ahead` 7), `challenges_per_day` (3), `challenge_pool`, `leaderboards.weekly_method` (`best_round`; can be `weekly_total`), `share_url`, `puzzle_types` (on/off per type), `offline_seed_ttl_days` (14), `offline_clock_tolerance_ms` (5000), `min_generator_version`, `identity_check_min_kobo`, `boost_plus_seconds` (10), `offline_seed_limit` (20), `fair_play` (`min_reaction_ms` 150, `round_tolerance_ms` 2000), `interstitial_cap`, `banner_cap`, `rewards` (XP and RP per round, streak and challenge amounts, referral bonus, level curve; an empty value pays nothing), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
+`currency`, `timezone` (Africa/Lagos), `min_age` (`TBD_MIN_AGE`), `phone_reverify_inactive_days` (90), `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`; an `{rp, minor_units}` ratio), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), `daily` (`time_slack_ms` 15000, `grace_ms` 600000, `days_ahead` 7), `challenges_per_day` (3), `challenge_pool`, `leaderboards.weekly_method` (`best_round`; can be `weekly_total`), `share_url`, `display_names` (3–20 characters, at most 4 digits in a row, blocked words), `puzzle_types` (on/off per type), `offline_seed_ttl_days` (14), `offline_clock_tolerance_ms` (5000), `min_generator_version`, `identity_check_min_kobo`, `boost_plus_seconds` (10), `offline_seed_limit` (20), `fair_play` (`min_reaction_ms` 150, `round_tolerance_ms` 2000), `interstitial_cap`, `banner_cap`, `rewards` (XP and RP per round, streak and challenge amounts, referral bonus, level curve; an empty value pays nothing), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
 
 ### Security
 

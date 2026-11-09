@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/audio/game_sounds.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -23,7 +24,7 @@ class SignUpTopBar extends StatelessWidget {
           label: AppLocalizations.of(context).back,
           excludeSemantics: true,
           child: GestureDetector(
-            onTap: onBack,
+            onTap: withTap(onBack),
             child: Container(
               width: 44,
               height: 44,

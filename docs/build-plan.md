@@ -34,6 +34,14 @@ Finish each milestone's "done when" checks before starting the next. Prompt numb
 
 Offerwall (prompt 3c), direct sponsored videos and referrals stay off for the pilot. Live Arena, Family Room, country leaderboards, squads, seasons and kids mode come after the pilot, once there are a few thousand daily players. These are switched on afterwards if the vendor answers allow.
 
+### M4 notes
+
+- Music must pause while a video ad plays and resume after it ends.
+
+### M7 part 2
+
+- ~~Real game sounds: our own short tones for correct, wrong, round end and button taps, played through the media volume, respecting the Sound setting and calm mode. Must work even when Android touch sounds are off.~~ Moved into M7 part 1 (branch m7a) at the owner's request: sound effects, looped music, separate Sound effects and Music switches. See `docs/design/sounds.md`.
+
 ## Before you start
 
 Set these up yourself; Claude Code can write the code but cannot open accounts. Items marked "before M4" or "before M5" can wait until then.
@@ -75,6 +83,8 @@ Tip: start a fresh session for each milestone so earlier conversation doesn't cr
 | M2 | 2026-11-09 | Android phone styled like an iPhone. RAM reported 12 GB, likely inaccurate; it also reports a fake Android version | Profile APK through a temporary tunnel | Passed: rounds smooth, wrong-answer pause works, XP shows on Result, Rotate & Fit turning felt fine. Offline sync not confirmed on this first run: the phone showed the round as saved, but the server received no upload |
 | M2 retest | 2026-11-09 | Same phone | Profile APK with sync indicator, through a temporary tunnel | Passed: offline round saved, Home showed "1 round waiting to sync", then "Synced" after reconnecting. Database shows 6 verified offline rounds, including rounds saved before the app update |
 | M3 | 2026-11-09 | Same phone | Profile APK through a temporary tunnel | Passed on the phone (reported by the owner): Home, Daily Puzzle, crash-resume, share, leaderboards and Quick Round weekly rank. Two-device check skipped by owner decision; automated tests cover two players getting the same puzzle |
+| M7a | 2026-11-09 | Same phone | Profile APK through a temporary tunnel | Passed on the phone (reported by the owner): four tabs and back-to-Home, avatar opens Profile, large text and calm mode, Practice, tutorial and Replay tutorial, Wallet shows real RP, offline states, sign out with a round waiting. Sound: no sound heard; likely Android's touch-sound setting or this phone (the built-in system click stayed silent even after checking settings), so our own game sounds were added. First database check failed (name not saved, session not revoked: the sign-out was done offline), so it was retested online: an 11-digit number as a name was refused twice, "Ada Test" saved, online sign-out revoked the session on the server. Practice sent nothing (no rounds stored) |
+| M7a sounds | 2026-11-09 | Same phone | Profile APK with game sounds, through a temporary tunnel | Passed (reported by the owner), with Android touch sounds off: tap, correct, wrong, round end, level up, home and round music, Sound effects and Music switches, calm mode, pause in background and during a call. Server received the sign-up and two Quick Rounds; no switch changes reached the server during this test, so check that the Music switch saves to the server in the next phone test. After the test, all volumes were lowered 20% (effects 64%, music 20%) and the wrong-answer sound was made easier to hear (E5 to C5); these changes get checked on the phone in the next milestone's test |
 
 This phone does not prove the 2 GB target; the real 2 GB test is on the checklist below.
 
@@ -92,6 +102,7 @@ All boxes ticked before the first real payout.
 - [ ] Closed-testing build approved on Google Play; ~300 invites ready
 - [ ] Quick Rounds tested on a real 2 GB RAM phone with a profile build: smooth 60-second rounds
 - [ ] Two devices get the same Daily Puzzle (real check)
+- [ ] In-app account deletion works (C12, built in M5; Google Play requires it)
 - [ ] Pilot invite message and in-app FAQ final
 - [ ] Daily metrics dashboard shows D1/D7/D30, revenue by stream, payouts and fraud holds
 

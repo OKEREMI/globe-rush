@@ -78,13 +78,19 @@ describe('GET /v1/config', () => {
   });
 
   it('answers 304 when the app already has this version', async () => {
-    const first = await app.inject({ method: 'GET', url: '/v1/config' });
-    const second = await app.inject({
-      method: 'GET',
-      url: '/v1/config',
-      headers: { 'if-none-match': first.headers.etag as string },
-    });
-    expect(second.statusCode).toBe(304);
+    // Another test file may publish new rules between the two requests, which
+    // correctly changes the version, so try again if that happens.
+    let status = 0;
+    for (let attempt = 0; attempt < 5 && status !== 304; attempt += 1) {
+      const first = await app.inject({ method: 'GET', url: '/v1/config' });
+      const second = await app.inject({
+        method: 'GET',
+        url: '/v1/config',
+        headers: { 'if-none-match': first.headers.etag as string },
+      });
+      status = second.statusCode;
+    }
+    expect(status).toBe(304);
   });
 
   it('answers 404 for a country with no config', async () => {
