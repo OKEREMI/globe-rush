@@ -1,0 +1,76 @@
+import 'dart:convert';
+
+import 'package:app/core/app_services.dart';
+import 'package:app/core/config/config_repository.dart';
+import 'package:app/core/network/api_client.dart';
+import 'package:app/core/platform/token_store.dart';
+import 'package:app/features/auth/auth_controller.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+typedef Handler = http.Response Function(String path, Map<String, dynamic> body);
+
+http.Response jsonResponse(
+  Object? body, {
+  int status = 200,
+  Map<String, String> headers = const {},
+}) {
+  return http.Response(
+    jsonEncode(body),
+    status,
+    headers: {'content-type': 'application/json', ...headers},
+  );
+}
+
+http.Response errorResponse(String code, int status) {
+  return jsonResponse({'error': code}, status: status);
+}
+
+const configBody = {
+  'version': 1,
+  'config': {'daily_rp_cap': 300},
+};
+
+Map<String, dynamic> session({bool ageSet = false, bool isAdult = false}) {
+  return {
+    'access_token': 'access',
+    'refresh_token': 'refresh-new',
+    'user': {'age_set': ageSet, 'is_adult': isAdult},
+  };
+}
+
+/// Records every request and answers through [handler].
+class FakeServer {
+  FakeServer(this.handler);
+
+  Handler handler;
+  final requests = <String>[];
+  final bodies = <String, Map<String, dynamic>>{};
+
+  late final http.Client client = MockClient((request) async {
+    final path = request.url.path;
+    requests.add(path);
+    final body = request.body.isEmpty
+        ? <String, dynamic>{}
+        : jsonDecode(request.body) as Map<String, dynamic>;
+    bodies[path] = body;
+    if (path == '/v1/config' && request.method == 'GET') {
+      return handler(path, {'if-none-match': request.headers['if-none-match']});
+    }
+    return handler(path, body);
+  });
+}
+
+Future<(AppServices, InMemoryTokenStore)> buildServices(FakeServer server) async {
+  final prefs = await SharedPreferences.getInstance();
+  final api = ApiClient(server.client, baseUrl: 'http://test');
+  final store = InMemoryTokenStore();
+  return (
+    AppServices(
+      config: ConfigRepository(api, prefs),
+      auth: AuthController(api, store),
+    ),
+    store,
+  );
+}
