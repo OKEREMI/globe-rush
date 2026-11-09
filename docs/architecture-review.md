@@ -105,8 +105,6 @@ The tables in `technical-spec.md` are a sound base. Changes below are proposals;
 | `leaderboard_entries` or a defined derived query | Prize results must be "reproducible from stored scores" (PRD); Redis can't be that source |
 | `device_push_tokens` | "Winners are notified", if push is chosen (C8) |
 
-Also needed: `user_settings` to hold nothing economic; and `interstitial` frequency in config (C7).
-
 ### Remote-config gaps (Rule 6)
 
 Missing from the config list: XP and RP per round, streak and challenge rewards, level curve, referral bonus, interstitial and banner caps outside calm mode, the identity-check amount (`BVN/NIN` hook), fair-play thresholds (150 ms, 2 s tolerance), boost durations, and offline seed limit (20).
