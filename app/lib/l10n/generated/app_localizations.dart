@@ -1738,6 +1738,42 @@ abstract class AppLocalizations {
   /// **'Choose your bank'**
   String get chooseBank;
 
+  /// No description provided for @bankSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for your bank'**
+  String get bankSearchHint;
+
+  /// No description provided for @mostUsedBanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Most used'**
+  String get mostUsedBanks;
+
+  /// No description provided for @allBanks.
+  ///
+  /// In en, this message translates to:
+  /// **'All banks'**
+  String get allBanks;
+
+  /// No description provided for @noBankMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No bank matches “{query}”. Check the spelling, or try a shorter name.'**
+  String noBankMatch(String query);
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// No description provided for @banksUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The bank list couldn\'t load. Check your connection and try again.'**
+  String get banksUnavailable;
+
   /// No description provided for @accountNumber.
   ///
   /// In en, this message translates to:

@@ -6,6 +6,8 @@ import '../../core/audio/game_sounds.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'bank_avatar.dart';
+import 'bank_picker_screen.dart';
 import 'money_widgets.dart';
 import 'wallet_store.dart';
 
@@ -24,7 +26,7 @@ class AddAccountScreen extends StatefulWidget {
 class _AddAccountScreenState extends State<AddAccountScreen> {
   final _number = TextEditingController();
   final _name = TextEditingController();
-  List<Bank>? _banks;
+  BankList? _banks;
   Bank? _bank;
   bool _sending = false;
   String? _error;
@@ -57,31 +59,15 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
       _bank != null && _number.text.length == 10 && (!widget.needsLegalName || _name.text.trim().length >= 3);
 
   Future<void> _chooseBank() async {
-    final banks = _banks;
-    if (banks == null) return;
-    final chosen = await showModalBottomSheet<Bank>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceCard,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (context) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.7,
-        builder: (context, controller) => ListView(
-          controller: controller,
-          padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
-          children: [
-            for (final bank in banks)
-              ListTile(
-                minTileHeight: 52,
-                title: Text(bank.name, style: AppText.settingTitle),
-                onTap: () => Navigator.of(context).pop(bank),
-              ),
-          ],
-        ),
-      ),
+    final list = _banks;
+    if (list == null) {
+      await _loadBanks();
+      return;
+    }
+    final chosen = await Navigator.of(context).push<Bank>(
+      MaterialPageRoute(builder: (_) => BankPickerScreen(list: list)),
     );
-    if (chosen != null) setState(() => _bank = chosen);
+    if (chosen != null && mounted) setState(() => _bank = chosen);
   }
 
   Future<void> _submit() async {
@@ -187,7 +173,10 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: 16),
           child: Row(
             children: [
-              const StrokeIcon(AppIcons.bank, size: 22, color: AppColors.brandBlue),
+              if (_bank == null)
+                const StrokeIcon(AppIcons.bank, size: 22, color: AppColors.brandBlue)
+              else
+                BankAvatar(bank: _bank!, showLogo: _banks?.logos ?? false, size: 28),
               const SizedBox(width: AppSpace.s3),
               Expanded(
                 child: Text(

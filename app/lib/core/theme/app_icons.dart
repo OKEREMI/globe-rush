@@ -262,6 +262,12 @@ abstract final class AppIcons {
     );
   }
 
+  /// Search (bank picker).
+  static void search(Canvas c, Paint p) {
+    c.drawCircle(const Offset(11, 11), 7, p);
+    _line(c, p, 16.5, 16.5, 21, 21);
+  }
+
   /// The invite sheet's gift (Referral.png).
   static void gift(Canvas c, Paint p) {
     _roundRect(c, p, 3, 8, 18, 4, 1);

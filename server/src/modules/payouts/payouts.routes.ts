@@ -1,10 +1,10 @@
+import { BankDirectory, playerBanks } from './banks.js';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { authenticatedUserId } from '../auth/auth.routes.js';
 import { AuthError } from '../auth/auth.errors.js';
 import { configForUser } from '../config/config.service.js';
 import type { StaffGuard } from '../staff/staff.routes.js';
-import type { Bank } from '../../providers/payout/payout.provider.js';
 import { addBankDestination, airtimeDestination, legalNameOf, listDestinations } from './destinations.service.js';
 import { financeSummary, recordAdIncome,
   editAdIncome, recordSponsorPayment } from './finance.service.js';
@@ -27,22 +27,21 @@ export interface PayoutRouteDeps {
   now?: () => number;
 }
 
-const BANKS_TTL_MS = 24 * 3600_000;
 const uuid = { type: 'string', format: 'uuid' } as const;
 
 export function registerPayoutRoutes(app: FastifyInstance, deps: PayoutRouteDeps): void {
   const { pool, jwtSecret } = deps;
   const now = deps.now ?? Date.now;
-  const banks = new Map<string, { at: number; list: Bank[] }>();
+  const bankDirectory = (deps.payouts.banks ??= new BankDirectory(now));
 
+  // Every bank Flutterwave supports for Nigeria, tidied, the most-used first.
+  // `logos` says whether the app may show bank logos (flag bank_logos, off
+  // until the lawyer approves); otherwise it shows initials.
   app.get('/v1/banks', async (request) => {
     const userId = await authenticatedUserId(request, jwtSecret);
-    const provider = providerFor(deps.payouts, await configForUser(pool, userId), 'bank');
-    const cached = banks.get(provider.name);
-    if (cached && now() - cached.at < BANKS_TTL_MS) return { banks: cached.list };
-    const list = await provider.listBanks();
-    banks.set(provider.name, { at: now(), list });
-    return { banks: list };
+    const config = await configForUser(pool, userId);
+    const provider = providerFor(deps.payouts, config, 'bank');
+    return { banks: playerBanks(await bankDirectory.raw(provider)), logos: config.flags.bank_logos === true };
   });
 
   app.get('/v1/payout-destinations', async (request) => {

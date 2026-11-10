@@ -194,5 +194,6 @@ Globe Rush is a free-to-play mobile puzzle game launching in Nigeria (Android). 
 16. Points earned before a Game Over count; after watching a video to continue, the rest of the round earns XP only. Does this keep rewards separate from ad viewing?
 17. Is a ₦1,000 referral reward, paid only after the friend verifies their phone and plays on 3 different days, allowed?
 18. When a player deletes their account with points below the minimum payout, we warn them and the points are forfeited (recorded in our ledger). At or above the minimum we offer "Withdraw first". Is forfeiting a small balance on deletion allowed, and what must the warning say?
+19. In the bank picker, may we show each bank's logo beside its name (OPay, PalmPay, Moniepoint, Kuda, GTBank, Access Bank, Zenith Bank, First Bank, UBA), so players pick the right bank to be paid into? The logos are the banks' trademarks; we would show them only to identify where the player's money goes, never to suggest a partnership. Do we need each bank's written permission, and must the logo files come from the bank (brand kit) rather than its website? Until you answer, every bank shows a coloured circle with its initials (flag `bank_logos`, off).
 
 When the answers come back, update rows S1, S2, E2, E4 and E8 and `TBD_MIN_AGE` in `decisions.md` and `CLAUDE.md`, and the Regulation risk in `prd.md`.

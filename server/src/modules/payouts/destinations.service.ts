@@ -1,3 +1,4 @@
+import { playerBanks, type BankDirectory } from './banks.js';
 import type pg from 'pg';
 import { withTransaction } from '../../db/postgres.js';
 import { AuthError } from '../auth/auth.errors.js';
@@ -13,6 +14,8 @@ export interface DestinationKeys {
   payoutKey: Buffer;
   /** Decrypts the verified sign-up phone. */
   phoneKey: Buffer;
+  /** Cached bank lists; without one, the provider is asked each time. */
+  banks?: BankDirectory;
 }
 
 const UNIQUE_VIOLATION = '23505';
@@ -59,8 +62,9 @@ export async function addBankDestination(
   input: { userId: string; bankCode: string; accountNumber: string; legalName?: string },
 ) {
   if (!/^\d{10}$/.test(input.accountNumber)) throw new AuthError('invalid_account_number', 400);
-  const banks = await provider.listBanks();
-  const bank = banks.find((b) => b.code === input.bankCode);
+  const raw = keys.banks ? await keys.banks.raw(provider) : await provider.listBanks();
+  // Only codes in the list players see: hidden wallet codes and replaced duplicates are refused.
+  const bank = playerBanks(raw).find((b) => b.code === input.bankCode);
   if (!bank) throw new AuthError('unknown_bank', 400);
   // The legal name is asked for once, at the first bank withdrawal (S12).
   const legalName = (await legalNameOf(pool, keys.payoutKey, input.userId)) ?? input.legalName?.trim();

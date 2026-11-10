@@ -29,12 +29,26 @@ export class MockPayoutProvider implements PayoutProvider {
     return 'ADA NGOZI OKAFOR';
   }
 
+  /** A small copy of Flutterwave's real Nigerian list: same codes and raw names. */
   async listBanks(): Promise<Bank[]> {
     return [
       { code: '044', name: 'Access Bank' },
-      { code: '058', name: 'GTBank' },
-      { code: '999992', name: 'OPay' },
-      { code: '999991', name: 'PalmPay' },
+      { code: '323', name: 'Access Money' },
+      { code: '090267', name: 'Kuda' },
+      { code: '011', name: 'First Bank of Nigeria' },
+      { code: '058', name: 'GTBank Plc' },
+      { code: '090405', name: 'Moniepoint Microfinance Bank' },
+      { code: '100004', name: 'Opay' },
+      { code: '100033', name: 'PALMPAY' },
+      { code: '090497', name: 'Palmcoast Microfinance Bank' },
+      { code: '070', name: 'Fidelity Bank' },
+      { code: '232', name: 'Sterling Bank' },
+      { code: '035', name: 'Wema Bank' },
+      { code: '90115', name: 'TCF MFB' },
+      { code: '090115', name: 'TCF MFB' },
+      { code: '033', name: 'United Bank for Africa' },
+      { code: '057', name: 'Zenith Bank' },
+      { code: '322', name: 'ZenithMobile' },
     ];
   }
 

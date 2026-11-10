@@ -6,6 +6,7 @@ import type { CountryConfig } from '../config/config.schema.js';
 import { configForUser } from '../config/config.service.js';
 import { debitRpInTransaction, reverseEntryInTransaction } from '../ledger/ledger.service.js';
 import { writeAudit, type Staff, actorOf } from '../staff/staff.service.js';
+import type { BankDirectory } from './banks.js';
 import type { PayoutProvider, PayoutStatus, SendOutcome } from '../../providers/payout/payout.provider.js';
 import { destinationDetails, type DestinationKeys } from './destinations.service.js';
 import { guardrail } from './finance.service.js';
@@ -19,6 +20,8 @@ type Db = pg.Pool | pg.PoolClient;
 export interface PayoutDeps extends DestinationKeys {
   /** Providers by name; config picks one per method (payout_providers). */
   providers: Record<string, PayoutProvider>;
+  /** Cached bank lists (24 hours, last good copy kept). One is made if missing. */
+  banks?: BankDirectory;
 }
 
 export type WithdrawalStatus =

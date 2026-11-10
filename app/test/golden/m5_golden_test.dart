@@ -9,6 +9,7 @@ import 'package:app/features/referrals/invite_sheet.dart';
 import 'package:app/features/rounds/result_screen.dart';
 import 'package:app/features/rounds/round_repository.dart';
 import 'package:app/features/wallet/add_account_screen.dart';
+import 'package:app/features/wallet/bank_picker_screen.dart';
 import 'package:app/features/wallet/wallet_store.dart';
 import 'package:app/features/wallet/withdraw_screen.dart';
 import 'package:app/features/wallet/withdrawal_status_screen.dart';
@@ -99,10 +100,32 @@ const referrals = {
   ],
 };
 
+/// As the server sends them (tidied, the most-used first), from Flutterwave's list.
 const banks = [
-  {'code': '999992', 'name': 'OPay'},
-  {'code': '058', 'name': 'GTBank'},
+  {'code': '100004', 'name': 'OPay', 'pinned': 1},
+  {'code': '100033', 'name': 'PalmPay', 'pinned': 2},
+  {'code': '090405', 'name': 'Moniepoint', 'pinned': 3},
+  {'code': '090267', 'name': 'Kuda', 'pinned': 4},
+  {'code': '058', 'name': 'GTBank', 'pinned': 5},
+  {'code': '044', 'name': 'Access Bank', 'pinned': 6},
+  {'code': '057', 'name': 'Zenith Bank', 'pinned': 7},
+  {'code': '011', 'name': 'First Bank', 'pinned': 8},
+  {'code': '033', 'name': 'UBA', 'pinned': 9},
+  {'code': '110005', 'name': '3Line Card Management', 'pinned': null},
+  {'code': '120001', 'name': '9 Payment Service Bank', 'pinned': null},
+  {'code': '070', 'name': 'Fidelity Bank', 'pinned': null},
+  {'code': '214', 'name': 'First City Monument Bank', 'pinned': null},
+  {'code': '100022', 'name': 'GoMoney', 'pinned': null},
+  {'code': '090497', 'name': 'Palmcoast Microfinance Bank', 'pinned': null},
+  {'code': '076', 'name': 'Polaris Bank', 'pinned': null},
+  {'code': '221', 'name': 'Stanbic IBTC Bank', 'pinned': null},
+  {'code': '232', 'name': 'Sterling Bank', 'pinned': null},
+  {'code': '035', 'name': 'Wema Bank', 'pinned': null},
 ];
+
+BankList bankList() => BankList(
+  [for (final b in banks) Bank(b['code']! as String, b['name']! as String, pinned: b['pinned'] as int?)],
+);
 
 Future<AppServices> servicesFor(WidgetTester tester) async {
   final server = FakeServer((path, body) {
@@ -122,7 +145,7 @@ Future<AppServices> servicesFor(WidgetTester tester) async {
       '/v1/wallet' => jsonResponse(wallet()),
       '/v1/wallet/activity' => jsonResponse({'items': activity}),
       '/v1/referrals' => jsonResponse(referrals),
-      '/v1/banks' => jsonResponse({'banks': banks}),
+      '/v1/banks' => jsonResponse({'banks': banks, 'logos': false}),
       '/v1/payout-destinations' => jsonResponse({'destinations': <Object>[], 'has_legal_name': false}),
       '/v1/notices' => jsonResponse({
         'notices': [
@@ -260,6 +283,10 @@ void main() {
     ));
 
     testWidgets('Home notices$suffix', (t) => shot(t, 'home_notices', (s) => HomeScreen(services: s), height: 1000, largeHeight: 1200));
+
+    testWidgets('Bank picker$suffix', (t) => shot(t, 'bank_picker', (s) => BankPickerScreen(list: bankList()), height: 1500, largeHeight: 1700));
+
+    testWidgets('Bank picker search$suffix', (t) => shot(t, 'bank_picker_search', (s) => BankPickerScreen(list: bankList(), initialQuery: 'pay')));
 
     testWidgets('Profile$suffix', (t) => shot(t, 'profile', (s) => ProfileScreen(services: s), height: 1250, largeHeight: 1550));
   }

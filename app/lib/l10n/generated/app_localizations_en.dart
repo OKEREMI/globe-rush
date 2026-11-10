@@ -974,6 +974,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseBank => 'Choose your bank';
 
   @override
+  String get bankSearchHint => 'Search for your bank';
+
+  @override
+  String get mostUsedBanks => 'Most used';
+
+  @override
+  String get allBanks => 'All banks';
+
+  @override
+  String noBankMatch(String query) {
+    return 'No bank matches “$query”. Check the spelling, or try a shorter name.';
+  }
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get banksUnavailable =>
+      'The bank list couldn\'t load. Check your connection and try again.';
+
+  @override
   String get accountNumber => 'Account number';
 
   @override

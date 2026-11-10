@@ -128,9 +128,20 @@ class Destination {
 }
 
 class Bank {
-  const Bank(this.code, this.name);
+  const Bank(this.code, this.name, {this.pinned});
   final String code;
   final String name;
+
+  /// 1 to 9 for the most-used banks, in the order shown first; null for the rest.
+  final int? pinned;
+}
+
+/// The banks players can choose, and whether logos may be shown (flag
+/// `bank_logos`, off until the lawyer approves).
+class BankList {
+  const BankList(this.banks, {this.logos = false});
+  final List<Bank> banks;
+  final bool logos;
 }
 
 DateTime? _date(Object? value) => value == null ? null : DateTime.parse(value as String);
@@ -155,12 +166,15 @@ class WalletStore {
     return (list, body['has_legal_name'] as bool);
   }
 
-  Future<List<Bank>> banks() async {
+  Future<BankList> banks() async {
     final body = (await _auth.authorizedGet('/v1/banks'))!;
-    return (body['banks'] as List)
-        .cast<Json>()
-        .map((b) => Bank(b['code'] as String, b['name'] as String))
-        .toList();
+    return BankList(
+      (body['banks'] as List)
+          .cast<Json>()
+          .map((b) => Bank(b['code'] as String, b['name'] as String, pinned: b['pinned'] as int?))
+          .toList(),
+      logos: body['logos'] == true,
+    );
   }
 
   /// Airtime goes only to the verified sign-up phone, so no number is sent.

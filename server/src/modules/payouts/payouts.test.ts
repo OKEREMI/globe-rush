@@ -182,6 +182,29 @@ describe('payout accounts', () => {
     expect(stored.rows[0].account_number).not.toMatch(/^\d{10}$/);
   });
 
+  it('lists banks for players: tidied, the most-used first, logos off until the lawyer approves', async () => {
+    const { userId } = await newPlayer();
+    const body = (await as(userId, 'GET', '/v1/banks')).json();
+    expect(body.logos).toBe(false);
+    expect(body.banks.slice(0, 3)).toEqual([
+      { code: '100004', name: 'OPay', pinned: 1 },
+      { code: '100033', name: 'PalmPay', pinned: 2 },
+      { code: '090405', name: 'Moniepoint', pinned: 3 },
+    ]);
+  });
+
+  it('saves the bank name players know, not Flutterwave\'s raw one', async () => {
+    const { userId } = await newPlayer();
+    const added = await as(userId, 'POST', '/v1/payout-destinations', {
+      method: 'bank', bank_code: '058', account_number: account(), legal_name: 'Ada Okafor',
+    });
+    expect(added.json().bank_name).toBe('GTBank');
+    const unknown = await as(userId, 'POST', '/v1/payout-destinations', {
+      method: 'bank', bank_code: '322', account_number: account(), legal_name: 'Ada Okafor',
+    });
+    expect(unknown.json()).toMatchObject({ error: 'unknown_bank' }); // hidden wallet codes can't be used
+  });
+
   it('refuses a name mismatch, an unknown account, and asks for the legal name once', async () => {
     const { userId } = await newPlayer();
     expect((await addBank(userId, account(), 'Emeka Bello')).json().error).toBe('name_mismatch');

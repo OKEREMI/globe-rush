@@ -6,6 +6,9 @@ import 'package:app/features/home/notices_card.dart';
 import 'package:app/features/profile/delete_account_sheet.dart';
 import 'package:app/features/referrals/invite_sheet.dart';
 import 'package:app/features/referrals/referral_store.dart';
+import 'package:app/features/wallet/add_account_screen.dart';
+import 'package:app/features/wallet/bank_avatar.dart';
+import 'package:app/features/wallet/bank_picker_screen.dart';
 import 'package:app/features/wallet/money.dart';
 import 'package:app/features/wallet/wallet_store.dart';
 import 'package:app/features/wallet/wallet_tab.dart';
@@ -321,6 +324,105 @@ void main() {
       expect(find.textContaining('₦1,000', findRichText: true), findsOneWidget);
       expect(find.text('Adults 18+. Paid after review. Limits apply.'), findsOneWidget);
       expect(find.byKey(const Key('share-invite')), findsOneWidget);
+    });
+  });
+
+  group('bank picker', () {
+    const list = BankList([
+      Bank('100004', 'OPay', pinned: 1),
+      Bank('100033', 'PalmPay', pinned: 2),
+      Bank('033', 'UBA', pinned: 9),
+      Bank('214', 'First City Monument Bank'),
+      Bank('090497', 'Palmcoast Microfinance Bank'),
+      Bank('035', 'Wema Bank'),
+    ]);
+
+    test('initials are one or two letters, never blank', () {
+      expect(bankInitials('OPay'), 'OP');
+      expect(bankInitials('PalmPay'), 'PP');
+      expect(bankInitials('GTBank'), 'GT');
+      expect(bankInitials('UBA'), 'UBA');
+      expect(bankInitials('Kuda'), 'K');
+      expect(bankInitials('Zenith Bank'), 'Z');
+      expect(bankInitials('First City Monument Bank'), 'FC');
+      expect(bankInitials('Palmcoast Microfinance Bank'), 'P');
+      expect(bankInitials('9 Payment Service Bank'), '9P');
+      expect(bankInitials('Bank'), 'B');
+    });
+
+    test('the same bank always gets the same colour', () {
+      expect(bankColour('058'), bankColour('058'));
+      expect({for (final code in ['044', '058', '057', '011', '033', '100004', '100033']) bankColour(code)}.length, greaterThan(1));
+    });
+
+    test('search ignores case, spaces and dashes, and matches a code', () {
+      expect(bankMatches(const Bank('100033', 'PalmPay'), 'palm pay'), isTrue);
+      expect(bankMatches(const Bank('090281', 'Mint-Finex Microfinance Bank'), 'mintfinex'), isTrue);
+      expect(bankMatches(const Bank('058', 'GTBank'), '058'), isTrue);
+      expect(bankMatches(const Bank('058', 'GTBank'), 'zenith'), isFalse);
+    });
+
+    testWidgets('shows the most-used banks first, then all A–Z, and returns the tapped bank', (tester) async {
+      Bank? picked;
+      await pumpApp(tester, Builder(builder: (context) => Scaffold(
+        body: Center(child: TextButton(
+          onPressed: () async => picked = await Navigator.of(context).push<Bank>(
+            MaterialPageRoute(builder: (_) => const BankPickerScreen(list: list)),
+          ),
+          child: const Text('open'),
+        )),
+      )), height: 1400);
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final most = tester.getTopLeft(find.text('Most used')).dy;
+      final all = tester.getTopLeft(find.text('All banks')).dy;
+      expect(tester.getTopLeft(find.byKey(const Key('bank-033'))).dy, inInclusiveRange(most, all));
+      expect(tester.getTopLeft(find.byKey(const Key('bank-035'))).dy, greaterThan(all));
+      await tester.tap(find.byKey(const Key('bank-033')));
+      await tester.pumpAndSettle();
+      expect(picked?.name, 'UBA');
+    });
+
+    testWidgets('search narrows the list and says when nothing matches', (tester) async {
+      await pumpApp(tester, const BankPickerScreen(list: list), height: 1200);
+      await tester.enterText(find.byKey(const Key('bank-search')), 'pay');
+      await tester.pump();
+      expect(find.text('Most used'), findsNothing);
+      expect(find.byKey(const Key('bank-100004')), findsOneWidget);
+      expect(find.byKey(const Key('bank-100033')), findsOneWidget);
+      expect(find.byKey(const Key('bank-035')), findsNothing);
+      await tester.enterText(find.byKey(const Key('bank-search')), 'qqq');
+      await tester.pump();
+      expect(find.byKey(const Key('no-bank-match')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('clear-bank-search')));
+      await tester.pump();
+      expect(find.text('Most used'), findsOneWidget);
+    });
+
+    testWidgets('logos stay hidden while the flag is off: initials for everyone', (tester) async {
+      await pumpApp(tester, const BankPickerScreen(list: list), height: 1200);
+      expect(find.byType(Image), findsNothing);
+      expect(find.text('OP'), findsOneWidget);
+      expect(find.text('PP'), findsOneWidget);
+    });
+
+    testWidgets('the add-account screen opens the picker and shows the chosen bank', (tester) async {
+      final server = FakeServer((path, body) {
+        if (path == '/v1/banks') {
+          return jsonResponse({'banks': [{'code': '100004', 'name': 'OPay', 'pinned': 1}], 'logos': false});
+        }
+        return moneyServer()(path, body);
+      });
+      final services = await loaded(tester, server);
+      await pumpApp(tester, AddAccountScreen(services: services, needsLegalName: false), height: 1000);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('choose-bank')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('bank-100004')));
+      await tester.pumpAndSettle();
+      expect(find.text('OPay'), findsOneWidget);
+      expect(find.text('OP'), findsOneWidget);
     });
   });
 }

@@ -88,6 +88,8 @@ export interface CountryConfig {
     live_arena: boolean;
     squads: boolean;
     kids_mode: boolean;
+    /** Bank logos in the bank picker; off until the lawyer approves (M5). */
+    bank_logos: boolean;
   };
 }
 
@@ -216,5 +218,6 @@ export const countryConfigSchema = strictObject({
     live_arena: flag,
     squads: flag,
     kids_mode: flag,
+    bank_logos: flag,
   }),
 });
