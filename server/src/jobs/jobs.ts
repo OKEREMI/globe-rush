@@ -11,7 +11,8 @@ export interface ScheduledJob {
 }
 
 export async function startJobs(connectionString: string, jobs: ScheduledJob[]): Promise<PgBoss> {
-  const boss = new PgBoss({ connectionString, schema: 'pgboss' });
+  // The app's database login can't create schemas; migration 0008 already did.
+  const boss = new PgBoss({ connectionString, schema: 'pgboss', createSchema: false });
   boss.on('error', (error) => console.error('[jobs]', error));
   await boss.start();
   for (const job of jobs) {
