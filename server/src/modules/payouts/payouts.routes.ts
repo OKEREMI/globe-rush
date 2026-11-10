@@ -180,6 +180,19 @@ export function registerPayoutRoutes(app: FastifyInstance, deps: PayoutRouteDeps
       }),
   );
 
+  app.get('/admin/payouts/status', { preHandler: guard('viewer') }, async () => {
+    const counts = await pool.query(`SELECT status, count(*)::int AS n FROM withdrawals GROUP BY status`);
+    const lastWebhook = await pool.query(
+      `SELECT provider, MAX(received_at) AS last, count(*)::int AS total FROM callback_log
+       WHERE provider <> 'admob' GROUP BY provider`,
+    );
+    return {
+      providers: Object.values(deps.payouts.providers).map((p) => ({ name: p.name, kind: p.constructor.name })),
+      withdrawals: Object.fromEntries(counts.rows.map((row) => [row.status, row.n])),
+      webhooks: lastWebhook.rows,
+    };
+  });
+
   app.get<{ Querystring: { country?: string } }>('/admin/finance', { preHandler: guard('viewer') }, (request) =>
     financeSummary(pool, request.query.country ?? 'NG', now()),
   );

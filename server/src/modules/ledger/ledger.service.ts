@@ -241,6 +241,34 @@ export async function debitRpInTransaction(client: pg.PoolClient, input: DebitIn
   }
 }
 
+/**
+ * Account deletion below the minimum payout (decision S11): the remaining RP
+ * is forfeited with adjustment rows, never by editing or deleting rows. The
+ * pending part is cancelled when it would have become available.
+ */
+export async function forfeitRpInTransaction(client: pg.PoolClient, userId: string): Promise<number> {
+  await lockUser(client, userId);
+  const { available, pending } = await readBalance(client, userId, 'RP');
+  if (available > 0) {
+    await client.query(
+      `INSERT INTO ledger_entries (user_id, currency, amount, reason, ref_type, ref_id, available_at)
+       VALUES ($1, 'RP', $2, 'adjustment', 'adjustment', $3, clock_timestamp())
+       ON CONFLICT DO NOTHING`,
+      [userId, -available, `forfeit:${userId}:available`],
+    );
+  }
+  if (pending > 0) {
+    await client.query(
+      `INSERT INTO ledger_entries (user_id, currency, amount, reason, ref_type, ref_id, available_at)
+       SELECT $1, 'RP', $2, 'adjustment', 'adjustment', $3, MAX(available_at)
+       FROM ledger_entries WHERE user_id = $1 AND currency = 'RP' AND available_at > clock_timestamp()
+       ON CONFLICT DO NOTHING`,
+      [userId, -pending, `forfeit:${userId}:pending`],
+    );
+  }
+  return Math.max(available, 0) + Math.max(pending, 0);
+}
+
 interface OriginalEntry {
   user_id: string;
   currency: Currency;

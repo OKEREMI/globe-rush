@@ -30,6 +30,8 @@ export interface AdminDeps {
   staffKey: Buffer;
   /** Secure cookies everywhere except local development over plain http. */
   secureCookies: boolean;
+  /** For finding a player by phone (matched through the keyed hash). */
+  phoneHashKey?: Buffer;
   now?: () => number;
 }
 

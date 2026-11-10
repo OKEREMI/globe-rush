@@ -47,7 +47,12 @@ const app = buildApp({
     redis: () => pingRedis(redis),
   },
   config: { pool },
-  admin: { pool, staffKey: config.staffSecretKey, secureCookies: config.appEnv !== 'development' },
+  admin: {
+    pool,
+    staffKey: config.staffSecretKey,
+    secureCookies: config.appEnv !== 'development',
+    phoneHashKey: config.phoneHashKey,
+  },
   rounds: { pool, redis, jwtSecret: config.jwtSecret, phoneEncryptionKey: config.phoneEncryptionKey },
   ads: {
     pool,
@@ -62,6 +67,7 @@ const app = buildApp({
   payouts: { pool, jwtSecret: config.jwtSecret, payouts: payoutDeps },
   prizes: { pool, jwtSecret: config.jwtSecret },
   referrals: { pool, jwtSecret: config.jwtSecret },
+  account: { pool, jwtSecret: config.jwtSecret },
   auth: {
     pool,
     redis,

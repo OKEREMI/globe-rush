@@ -129,7 +129,10 @@ export async function claimReferral(
     if (input.nowMs - me.rows[0]!.created_at.getTime() > CLAIM_WINDOW_DAYS * 86400_000) {
       throw new AuthError('claim_window_passed', 409);
     }
-    const owner = await client.query<{ user_id: string }>('SELECT user_id FROM referral_codes WHERE code = $1', [code]);
+    const owner = await client.query<{ user_id: string }>(
+      `SELECT c.user_id FROM referral_codes c JOIN users u ON u.id = c.user_id WHERE c.code = $1 AND u.status = 'active'`,
+      [code],
+    );
     const referrerId = owner.rows[0]?.user_id;
     if (!referrerId) throw new AuthError('unknown_code', 404);
     const existing = await client.query('SELECT 1 FROM referrals WHERE referred_id = $1', [input.userId]);

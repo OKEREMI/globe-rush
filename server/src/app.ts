@@ -7,6 +7,8 @@ import { registerSponsorRoutes, type SponsorRouteDeps } from './modules/sponsors
 import { registerPayoutRoutes, type PayoutRouteDeps } from './modules/payouts/payouts.routes.js';
 import { registerPrizeRoutes, type PrizeRouteDeps } from './modules/prizes/prizes.routes.js';
 import { registerReferralRoutes, type ReferralRouteDeps } from './modules/referrals/referrals.routes.js';
+import { registerAccountRoutes, type AccountRouteDeps } from './modules/account/account.routes.js';
+import { registerStaffToolRoutes } from './modules/staff/users.routes.js';
 import { registerAuthRoutes, type AuthRouteDeps } from './modules/auth/auth.routes.js';
 import { registerConfigRoutes, type ConfigRouteDeps } from './modules/config/config.routes.js';
 import { registerHealthRoutes, type HealthChecks } from './modules/health/health.routes.js';
@@ -26,6 +28,7 @@ export interface AppOptions {
   payouts?: Omit<PayoutRouteDeps, 'guard'>;
   prizes?: Omit<PrizeRouteDeps, 'guard'>;
   referrals?: ReferralRouteDeps;
+  account?: AccountRouteDeps;
   /** Staff logins and every admin endpoint (decision T13). */
   admin?: AdminDeps;
 }
@@ -53,6 +56,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
     registerStaffRoutes(app, options.admin, guard);
     registerPuzzleRulesRoutes(app, options.admin.pool, guard);
     registerDailyAdminRoutes(app, options.admin.pool, guard);
+    if (options.admin.phoneHashKey) {
+      registerStaffToolRoutes(app, { pool: options.admin.pool, phoneHashKey: options.admin.phoneHashKey, guard });
+    }
   }
   if (options.config) {
     registerConfigRoutes(app, { ...options.config, guard });
@@ -77,6 +83,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
   }
   if (options.referrals) {
     registerReferralRoutes(app, options.referrals);
+  }
+  if (options.account) {
+    registerAccountRoutes(app, options.account);
   }
   return app;
 }
