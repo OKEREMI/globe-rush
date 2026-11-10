@@ -7,6 +7,7 @@ import {
   recordEvents,
   saveSettings,
   setDisplayName,
+  walletActivity,
   walletFor,
   type AnalyticsEvent,
   type Settings,
@@ -48,6 +49,12 @@ export function registerProfileRoutes(
 
   app.get('/v1/wallet', async (request) =>
     walletFor(pool, { userId: await userOf(request), nowMs: Date.now() }),
+  );
+
+  app.get<{ Querystring: { before?: string } }>(
+    '/v1/wallet/activity',
+    { schema: { querystring: { type: 'object', properties: { before: { type: 'string', format: 'date-time' } } } } },
+    async (request) => walletActivity(pool, { userId: await userOf(request), before: request.query.before }),
   );
 
   app.get('/v1/settings', async (request) => readSettings(pool, await userOf(request)));

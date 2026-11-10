@@ -4,6 +4,7 @@ import { AuthError } from './modules/auth/auth.errors.js';
 import { registerStaffRoutes, staffGuard, type AdminDeps } from './modules/staff/staff.routes.js';
 import { StaffAuthError } from './modules/staff/staff.service.js';
 import { registerSponsorRoutes, type SponsorRouteDeps } from './modules/sponsors/sponsors.routes.js';
+import { registerPayoutRoutes, type PayoutRouteDeps } from './modules/payouts/payouts.routes.js';
 import { registerAuthRoutes, type AuthRouteDeps } from './modules/auth/auth.routes.js';
 import { registerConfigRoutes, type ConfigRouteDeps } from './modules/config/config.routes.js';
 import { registerHealthRoutes, type HealthChecks } from './modules/health/health.routes.js';
@@ -20,6 +21,7 @@ export interface AppOptions {
   rounds?: RoundRouteDeps;
   ads?: AdsRouteDeps;
   sponsors?: SponsorRouteDeps;
+  payouts?: Omit<PayoutRouteDeps, 'guard'>;
   /** Staff logins and every admin endpoint (decision T13). */
   admin?: AdminDeps;
 }
@@ -62,6 +64,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
   }
   if (options.sponsors) {
     registerSponsorRoutes(app, { ...options.sponsors, guard });
+  }
+  if (options.payouts) {
+    registerPayoutRoutes(app, { ...options.payouts, guard });
   }
   return app;
 }

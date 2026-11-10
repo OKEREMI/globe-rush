@@ -49,7 +49,21 @@ describe('ledger database guards', () => {
       .rejects.toThrow('append-only');
     await expect(owner.query('DELETE FROM ledger_entries WHERE id = $1', [id]))
       .rejects.toThrow('append-only');
-    await expect(owner.query('TRUNCATE ledger_entries CASCADE')).rejects.toThrow('append-only');
+    // TRUNCATE needs a lock on every table that references the ledger, so it
+    // can clash with other test files writing withdrawals at the same moment.
+    // Retry a lock clash; the refusal itself must always be "append-only".
+    let message = '';
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      try {
+        await owner.query('TRUNCATE ledger_entries CASCADE');
+        message = 'truncate succeeded';
+        break;
+      } catch (error) {
+        message = (error as Error).message;
+        if (!/deadlock|lock timeout/i.test(message)) break;
+      }
+    }
+    expect(message).toContain('append-only');
   });
 
   it.each([

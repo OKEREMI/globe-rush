@@ -5,6 +5,11 @@ import { createRedis, pingRedis } from './db/redis.js';
 import { ensureDailyPuzzles } from './modules/puzzles/daily.service.js';
 import { AdmobKeyStore, DevSsvSigner, fetchAdmobKeys } from './modules/ads/ssv.js';
 import { DevSmsProvider } from './providers/sms/sms.provider.js';
+import { FlutterwaveProvider } from './providers/payout/flutterwave.provider.js';
+import { MockPayoutProvider } from './providers/payout/mock.provider.js';
+import type { PayoutProvider } from './providers/payout/payout.provider.js';
+import { startJobs } from './jobs/jobs.js';
+import { reconcilePayouts, sendNextPayout } from './modules/payouts/withdrawals.service.js';
 
 const config = loadConfig();
 const pool = createPostgres(config.databaseUrl);
@@ -17,6 +22,21 @@ const keyStore = new AdmobKeyStore(
   fetchAdmobKeys,
   devSigner ? new Map([[devSigner.keyId, devSigner.publicKey]]) : new Map(),
 );
+
+// Flutterwave sandbox when its keys are set. Without them, development uses
+// the mock (never moves money) under the same name; production refuses.
+if (!config.flutterwave && config.appEnv === 'production') {
+  throw new Error('FLW_SECRET_KEY and FLW_SECRET_HASH are required in production');
+}
+const flutterwave: PayoutProvider = config.flutterwave
+  ? new FlutterwaveProvider(config.flutterwave.secretKey, config.flutterwave.secretHash)
+  : Object.assign(new MockPayoutProvider(), { name: 'flutterwave' });
+if (!config.flutterwave) console.warn('[payouts] No Flutterwave keys: using the mock provider (no money moves).');
+const payoutDeps = {
+  payoutKey: config.payoutEncryptionKey,
+  phoneKey: config.phoneEncryptionKey,
+  providers: { flutterwave },
+};
 
 const app = buildApp({
   logger: true,
@@ -37,6 +57,7 @@ const app = buildApp({
     devSigner,
   },
   sponsors: { pool, jwtSecret: config.jwtSecret },
+  payouts: { pool, jwtSecret: config.jwtSecret, payouts: payoutDeps },
   auth: {
     pool,
     redis,
@@ -61,5 +82,18 @@ process.once('SIGTERM', () => void shutdown());
 const HOUR_MS = 3600000;
 await ensureDailyPuzzles(pool, Date.now());
 setInterval(() => void ensureDailyPuzzles(pool, Date.now()), HOUR_MS).unref();
+
+const jobs = await startJobs(config.databaseUrl, [
+  {
+    name: 'send-payouts',
+    cron: '* * * * *',
+    run: async () => {
+      // Up to 20 a minute, one at a time.
+      for (let i = 0; i < 20 && (await sendNextPayout(pool, payoutDeps)) !== null; i += 1);
+    },
+  },
+  { name: 'reconcile-payouts', cron: '*/2 * * * *', run: async () => void (await reconcilePayouts(pool, payoutDeps)) },
+]);
+process.once('SIGTERM', () => void jobs.stop());
 
 await app.listen({ host: config.host, port: config.port });

@@ -1,0 +1,244 @@
+import type { FastifyInstance } from 'fastify';
+import type pg from 'pg';
+import { authenticatedUserId } from '../auth/auth.routes.js';
+import { AuthError } from '../auth/auth.errors.js';
+import { configForUser } from '../config/config.service.js';
+import type { StaffGuard } from '../staff/staff.routes.js';
+import type { Bank } from '../../providers/payout/payout.provider.js';
+import { addBankDestination, airtimeDestination, legalNameOf, listDestinations } from './destinations.service.js';
+import { financeSummary, recordAdIncome, recordSponsorPayment } from './finance.service.js';
+import {
+  handlePayoutWebhook,
+  listWithdrawals,
+  providerFor,
+  requestWithdrawal,
+  reviewWithdrawal,
+  withdrawalForUser,
+  type PayoutDeps,
+  type WithdrawalStatus,
+} from './withdrawals.service.js';
+
+export interface PayoutRouteDeps {
+  pool: pg.Pool;
+  jwtSecret: Uint8Array;
+  payouts: PayoutDeps;
+  guard?: StaffGuard;
+  now?: () => number;
+}
+
+const BANKS_TTL_MS = 24 * 3600_000;
+const uuid = { type: 'string', format: 'uuid' } as const;
+
+export function registerPayoutRoutes(app: FastifyInstance, deps: PayoutRouteDeps): void {
+  const { pool, jwtSecret } = deps;
+  const now = deps.now ?? Date.now;
+  const banks = new Map<string, { at: number; list: Bank[] }>();
+
+  app.get('/v1/banks', async (request) => {
+    const userId = await authenticatedUserId(request, jwtSecret);
+    const provider = providerFor(deps.payouts, await configForUser(pool, userId), 'bank');
+    const cached = banks.get(provider.name);
+    if (cached && now() - cached.at < BANKS_TTL_MS) return { banks: cached.list };
+    const list = await provider.listBanks();
+    banks.set(provider.name, { at: now(), list });
+    return { banks: list };
+  });
+
+  app.get('/v1/payout-destinations', async (request) => {
+    const userId = await authenticatedUserId(request, jwtSecret);
+    return {
+      destinations: await listDestinations(pool, userId),
+      has_legal_name: (await legalNameOf(pool, deps.payouts.payoutKey, userId)) !== null,
+    };
+  });
+
+  app.post<{ Body: { method: 'bank' | 'airtime'; bank_code?: string; account_number?: string; legal_name?: string } }>(
+    '/v1/payout-destinations',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['method'],
+          properties: {
+            method: { type: 'string', enum: ['bank', 'airtime'] },
+            bank_code: { type: 'string', pattern: '^[0-9A-Za-z]{2,10}$' },
+            account_number: { type: 'string', pattern: '^[0-9]{10}$' },
+            legal_name: { type: 'string', minLength: 3, maxLength: 120 },
+          },
+        },
+      },
+    },
+    async (request) => {
+      const userId = await authenticatedUserId(request, jwtSecret);
+      const body = request.body;
+      if (body.method === 'airtime') {
+        // Airtime only ever goes to the verified sign-up phone: no number is accepted.
+        if (body.account_number || body.bank_code) throw new AuthError('airtime_uses_signup_phone', 400);
+        return { id: await airtimeDestination(pool, deps.payouts, userId), method: 'airtime' };
+      }
+      if (!body.bank_code || !body.account_number) throw new AuthError('bank_details_required', 400);
+      const provider = providerFor(deps.payouts, await configForUser(pool, userId), 'bank');
+      return addBankDestination(pool, provider, deps.payouts, {
+        userId,
+        bankCode: body.bank_code,
+        accountNumber: body.account_number,
+        legalName: body.legal_name,
+      });
+    },
+  );
+
+  app.post<{ Body: { idempotency_key: string; destination_id: string; amount_rp: number } }>(
+    '/v1/withdrawals',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['idempotency_key', 'destination_id', 'amount_rp'],
+          properties: {
+            idempotency_key: { type: 'string', minLength: 8, maxLength: 64 },
+            destination_id: uuid,
+            amount_rp: { type: 'integer', minimum: 1 },
+          },
+        },
+      },
+    },
+    async (request) =>
+      requestWithdrawal(pool, deps.payouts, {
+        userId: await authenticatedUserId(request, jwtSecret),
+        idempotencyKey: request.body.idempotency_key,
+        destinationId: request.body.destination_id,
+        amountRp: request.body.amount_rp,
+        nowMs: now(),
+      }),
+  );
+
+  app.get<{ Params: { id: string } }>(
+    '/v1/withdrawals/:id',
+    { schema: { params: { type: 'object', properties: { id: uuid } } } },
+    async (request) => withdrawalForUser(pool, await authenticatedUserId(request, jwtSecret), request.params.id),
+  );
+
+  // Flutterwave webhook. Always 200 once logged, so it isn't retried forever;
+  // the status is confirmed by asking Flutterwave, never taken from the body.
+  app.post<{ Params: { provider: string } }>('/v1/callbacks/payouts/:provider', async (request) => {
+    const result = await handlePayoutWebhook(pool, deps.payouts, {
+      providerName: request.params.provider,
+      headers: request.headers,
+      body: request.body,
+    });
+    return { outcome: result.outcome };
+  });
+
+  const guard = deps.guard;
+  if (!guard) return;
+
+  app.get<{ Querystring: { status?: WithdrawalStatus } }>(
+    '/admin/withdrawals',
+    {
+      preHandler: guard('viewer'),
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: {
+            status: {
+              type: 'string',
+              enum: ['in_review', 'held', 'approved', 'sending', 'sent', 'paid', 'failed', 'rejected', 'cancelled'],
+            },
+          },
+        },
+      },
+    },
+    (request) => listWithdrawals(pool, request.query.status),
+  );
+
+  app.post<{ Params: { id: string }; Body: { action: 'approve' | 'reject' | 'hold'; reason?: string } }>(
+    '/admin/withdrawals/:id/review',
+    {
+      preHandler: guard('reviewer'),
+      schema: {
+        params: { type: 'object', properties: { id: uuid } },
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['action'],
+          properties: {
+            action: { type: 'string', enum: ['approve', 'reject', 'hold'] },
+            reason: { type: 'string', minLength: 3, maxLength: 300 },
+          },
+        },
+      },
+    },
+    (request) =>
+      reviewWithdrawal(pool, {
+        id: request.params.id,
+        action: request.body.action,
+        reason: request.body.reason,
+        staff: request.staff!,
+        nowMs: now(),
+      }),
+  );
+
+  app.get<{ Querystring: { country?: string } }>('/admin/finance', { preHandler: guard('viewer') }, (request) =>
+    financeSummary(pool, request.query.country ?? 'NG', now()),
+  );
+
+  app.post<{ Body: { day: string; network: string; country: string; amount_usd_micros: number; usd_to_kobo: number } }>(
+    '/admin/finance/ad-income',
+    {
+      preHandler: guard('admin'),
+      schema: {
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['day', 'network', 'country', 'amount_usd_micros', 'usd_to_kobo'],
+          properties: {
+            day: { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' },
+            network: { type: 'string', enum: ['admob'] },
+            country: { type: 'string', pattern: '^[A-Z]{2}$' },
+            amount_usd_micros: { type: 'integer', minimum: 0 },
+            usd_to_kobo: { type: 'integer', minimum: 1 },
+          },
+        },
+      },
+    },
+    (request) =>
+      recordAdIncome(pool, {
+        day: request.body.day,
+        network: request.body.network,
+        country: request.body.country,
+        usdMicros: request.body.amount_usd_micros,
+        usdToKobo: request.body.usd_to_kobo,
+        staff: request.staff!,
+      }),
+  );
+
+  app.post<{ Body: { sponsor_id: string; amount_kobo: number; received_on: string; reference: string } }>(
+    '/admin/finance/sponsor-payments',
+    {
+      preHandler: guard('admin'),
+      schema: {
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['sponsor_id', 'amount_kobo', 'received_on', 'reference'],
+          properties: {
+            sponsor_id: uuid,
+            amount_kobo: { type: 'integer', minimum: 1 },
+            received_on: { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' },
+            reference: { type: 'string', minLength: 1, maxLength: 120 },
+          },
+        },
+      },
+    },
+    (request) =>
+      recordSponsorPayment(pool, {
+        sponsorId: request.body.sponsor_id,
+        amountKobo: request.body.amount_kobo,
+        receivedOn: request.body.received_on,
+        reference: request.body.reference,
+        staff: request.staff!,
+      }),
+  );
+}
