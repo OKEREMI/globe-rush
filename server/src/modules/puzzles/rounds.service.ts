@@ -403,18 +403,23 @@ async function acceptRound(client: pg.PoolClient, input: AcceptInput): Promise<R
   });
   if (replay.attempted > 0) {
     await updateRating(client, seed, rules, replay.accuracy_bp);
-    await advanceChallenges(client, {
-      userId: seed.user_id,
-      config,
-      nowMs: Date.now(),
-      event: {
-        rounds: 1,
-        correct: replay.correct,
-        bestCombo: replay.best_combo,
-        stars: outcome.stars,
-        finishedDaily: false,
-      },
-    });
+    // Challenges can pay RP, so they see only the moves that may earn RP:
+    // none for a boosted round, and only the moves before Game Over on a
+    // continued round (Rule 1, decision G24).
+    if (input.boosts.length === 0) {
+      await advanceChallenges(client, {
+        userId: seed.user_id,
+        config,
+        nowMs: Date.now(),
+        event: {
+          rounds: 1,
+          correct: verdict.rankedCorrect,
+          bestCombo: verdict.rankedBestCombo,
+          stars: continued ? starsFor(rules, verdict.rankedAccuracyBp, false) : outcome.stars,
+          finishedDaily: false,
+        },
+      });
+    }
   }
   if (outcome.xp > 0) {
     await creditInTransaction(client, {

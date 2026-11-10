@@ -56,6 +56,7 @@ The app submits `round_seed`, any boosts used, and for each item the monotonic t
 - The server counts lives itself from the moves. The move that reaches 0 lives is the Game Over move. Moves after it are accepted only if the server holds a continue record for that seed; more moves after a second 0 reject the round.
 - **What counts:** the score up to and including the Game Over move (`ranked_score`) decides RP and prize rank. The full score, shown to the player, and the XP include the moves after a continue. The combo restarts after a continue.
 - Practice and the Daily Puzzle have no lives. Offline rounds have lives, but Game Over offers no continue there.
+- **Challenges** (which can pay RP) see only the moves that may earn RP: a boosted round (+10 seconds or hint) moves no challenge, and a continued round counts only its moves up to Game Over (correct answers, best combo and stars from those moves).
 
 ### Visual vocabulary
 

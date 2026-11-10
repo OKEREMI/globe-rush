@@ -25,6 +25,7 @@ const google = new DevSsvSigner(
 );
 const COUNTRY = 'QL';
 const RP_PER_ROUND = 5;
+const CHALLENGE_COUNTRY = 'QH';
 
 let pool: pg.Pool;
 let owner: pg.Pool;
@@ -56,6 +57,18 @@ beforeAll(async () => {
     },
     actor: 'test',
   });
+  // One challenge a day, "reach a combo of 3", paying RP.
+  await publishConfig(pool, {
+    country: CHALLENGE_COUNTRY,
+    config: {
+      ...nigeria,
+      challenges_per_day: 1,
+      challenge_pool: [{ key: 'reach_combo', target: 3 }],
+      daily_rewarded_views: 50,
+      rewards: { ...nigeria.rewards, challenge_rp: 5, challenge_xp: 15 },
+    },
+    actor: 'test',
+  });
 });
 
 afterAll(async () => {
@@ -65,9 +78,9 @@ afterAll(async () => {
   redis.disconnect();
 });
 
-async function newUser(adultFrom: string = ADULT): Promise<string> {
+async function newUser(adultFrom: string = ADULT, country = COUNTRY): Promise<string> {
   const userId = await insertUser(pool, adultFrom);
-  await pool.query('UPDATE users SET country = $2 WHERE id = $1', [userId, COUNTRY]);
+  await pool.query('UPDATE users SET country = $2 WHERE id = $1', [userId, country]);
   return userId;
 }
 
@@ -503,5 +516,57 @@ describe('Daily Puzzle', () => {
     // Without the hint the same body passes validation (and fails later for having no attempt).
     const plain = await post(userId, '/v1/daily/submit', { date, moves: [move] });
     expect(plain.statusCode).not.toBe(400);
+  });
+});
+
+describe('challenges never pay for ad-assisted play (Rule 1)', () => {
+  async function challengeRp(userId: string): Promise<number> {
+    const result = await pool.query(
+      `SELECT count(*)::int AS n FROM ledger_entries
+       WHERE user_id = $1 AND currency = 'RP' AND reason = 'challenge'`,
+      [userId],
+    );
+    return result.rows[0].n;
+  }
+
+  it('a combo built only after a continue completes no challenge', async () => {
+    const userId = await newUser(ADULT, CHALLENGE_COUNTRY);
+    const seed = await startRound(userId);
+    await continueRound(userId, seed.seed);
+    await age(seed.seed);
+    const outcome = await submit(userId, seed.seed, await play(seed, 'wwwrrrr'));
+    expect(outcome).toMatchObject({ status: 'verified', continued: true });
+    expect(outcome.best_combo).toBe(4);
+    expect(await challengeRp(userId)).toBe(0);
+  });
+
+  it('a boosted round moves no challenge', async () => {
+    const userId = await newUser(ADULT, CHALLENGE_COUNTRY);
+    await grantBoost(userId, 'hint');
+    const seed = await startRound(userId, ['hint']);
+    await age(seed.seed);
+    await submit(userId, seed.seed, await play(seed, 'rrrr'));
+    const progress = await pool.query('SELECT count(*)::int AS n FROM challenge_progress WHERE user_id = $1', [
+      userId,
+    ]);
+    expect(progress.rows[0].n).toBe(0);
+    expect(await challengeRp(userId)).toBe(0);
+  });
+
+  it('the same combo in a plain round still pays the challenge', async () => {
+    const userId = await newUser(ADULT, CHALLENGE_COUNTRY);
+    const seed = await startRound(userId);
+    await age(seed.seed);
+    await submit(userId, seed.seed, await play(seed, 'rrrr'));
+    expect(await challengeRp(userId)).toBe(1);
+  });
+
+  it('moves before Game Over still count toward challenges', async () => {
+    const userId = await newUser(ADULT, CHALLENGE_COUNTRY);
+    const seed = await startRound(userId);
+    await continueRound(userId, seed.seed);
+    await age(seed.seed);
+    await submit(userId, seed.seed, await play(seed, 'rrrwwwr'));
+    expect(await challengeRp(userId)).toBe(1);
   });
 });

@@ -37,6 +37,19 @@ export interface Accepted {
   /** What counts for RP and prize rank: the score up to Game Over on a continued round. */
   rankedScore: number;
   rankedCorrect: number;
+  /** Stats of the same moves, for challenges (which can pay RP). */
+  rankedAccuracyBp: number;
+  rankedBestCombo: number;
+}
+
+function longestRun(items: readonly { correct: boolean }[]): number {
+  let best = 0;
+  let run = 0;
+  for (const item of items) {
+    run = item.correct ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return best;
 }
 
 export type Verdict = { reason: string } | Accepted;
@@ -119,5 +132,10 @@ export function verifyRound(submission: Submission, ctx: VerifyContext): Verdict
     resumeAt: lives.resumeAt,
     rankedScore: ranked.reduce((sum, item) => sum + item.points, 0),
     rankedCorrect: ranked.filter((item) => item.correct).length,
+    rankedAccuracyBp:
+      ranked.length === 0
+        ? 0
+        : Math.floor((ranked.filter((item) => item.correct).length * 10000) / ranked.length),
+    rankedBestCombo: longestRun(ranked),
   };
 }
