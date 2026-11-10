@@ -1,3 +1,5 @@
+import '../referrals/invite_screen.dart';
+import 'delete_account_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../core/audio/game_sounds.dart';
 import 'package:intl/intl.dart';
@@ -57,14 +59,36 @@ class ProfileScreen extends StatelessWidget {
     }
     services.sync.stop();
     await services.auth.signOut();
-    await services.rounds.clearLocal();
-    await services.daily.clearLocal();
-    await services.home.clear();
-    services.boosts.clear();
+    await _forgetLocal();
     await navigator.pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => WelcomeScreen(services: services)),
       (_) => false,
     );
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    final outcome = await showDeleteAccountSheet(context, services);
+    if (outcome != DeleteOutcome.deleted) return;
+    services.sync.stop();
+    await services.auth.forget();
+    await _forgetLocal();
+    messenger.showSnackBar(SnackBar(content: Text(l10n.accountDeleted)));
+    await navigator.pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => WelcomeScreen(services: services)),
+      (_) => false,
+    );
+  }
+
+  Future<void> _forgetLocal() async {
+    await services.rounds.clearLocal();
+    await services.daily.clearLocal();
+    await services.home.clear();
+    services.boosts.clear();
+    services.referrals.clear();
+    services.notices.clear();
   }
 
   Future<bool?> _confirmLoss(BuildContext context, int waiting) {
@@ -104,7 +128,7 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: Listenable.merge([services.home, services.settings]),
+          listenable: Listenable.merge([services.home, services.settings, services.referrals]),
           builder: (context, _) {
             final data = services.home.data;
             return ListView(
@@ -134,7 +158,16 @@ class ProfileScreen extends StatelessWidget {
                 _accountCard(context, l10n),
                 const SizedBox(height: 20),
                 _signOutButton(context, l10n),
-                const SizedBox(height: 14),
+                const SizedBox(height: 6),
+                Center(
+                  child: TextButton(
+                    key: const Key('delete-account'),
+                    style: TextButton.styleFrom(foregroundColor: deleteRed, minimumSize: const Size(44, 48)),
+                    onPressed: withTap(() => _deleteAccount(context)),
+                    child: Text(l10n.deleteAccount, style: AppText.secondaryButton.copyWith(color: deleteRed, fontSize: 16)),
+                  ),
+                ),
+                const SizedBox(height: 6),
                 Text(
                   data == null
                       ? l10n.versionOnly(_appVersion)
@@ -359,6 +392,19 @@ class ProfileScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Column(
         children: [
+          if (_inviteOn) ...[
+            _link(
+              AppIcons.gift,
+              l10n.inviteFriends,
+              AppColors.tintOrange,
+              AppColors.rewardOrangeDeep,
+              () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => InviteScreen(services: services)),
+              ),
+              key: const Key('profile-invite'),
+            ),
+            _divider(),
+          ],
           _link(
             AppIcons.playCircle,
             l10n.replayTutorial,
@@ -403,6 +449,11 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  bool get _inviteOn {
+    final summary = services.referrals.summary;
+    return summary != null && summary.enabled && summary.code != null;
   }
 
   Widget _divider() => const Divider(height: 1, thickness: 1, color: AppColors.line);

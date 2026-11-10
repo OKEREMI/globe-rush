@@ -20,6 +20,7 @@ interface UserRow {
   wallet_frozen: boolean;
   is_adult: boolean;
   age_set: boolean;
+  created_at: Date;
 }
 
 async function readUser(pool: pg.Pool, userId: string, nowMs: number): Promise<UserRow> {
@@ -27,7 +28,7 @@ async function readUser(pool: pg.Pool, userId: string, nowMs: number): Promise<U
     `SELECT COALESCE(display_name, 'Player ' || (1000 + abs(hashtext(id::text)) % 9000)) AS name,
             phone_encrypted, status, wallet_frozen_at IS NOT NULL AS wallet_frozen,
             COALESCE(adult_from <= $2::date, false) AS is_adult,
-            birth_year IS NOT NULL AS age_set
+            birth_year IS NOT NULL AS age_set, created_at
      FROM users WHERE id = $1`,
     [userId, utcDateOf(nowMs)],
   );
@@ -92,6 +93,8 @@ export async function homeFor(
     status: user.status,
     wallet_frozen: user.wallet_frozen,
     local_hour: localHour(nowMs, config.timezone),
+    /** For the invite pop-up's "not in the first 2 days" rule (E10). */
+    joined_at: user.created_at,
     xp_total: xp.available + xp.pending,
     ...progress,
     streak: visibleStreak(await streakFor(pool, userId), utcDateOf(nowMs)),

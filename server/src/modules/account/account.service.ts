@@ -3,7 +3,7 @@ import { withTransaction } from '../../db/postgres.js';
 import { AuthError } from '../auth/auth.errors.js';
 import { configForUser } from '../config/config.service.js';
 import { forfeitRpInTransaction, readBalance } from '../ledger/ledger.service.js';
-import { cancelUnsent, hasSentWithdrawal, toKobo } from '../payouts/withdrawals.service.js';
+import { cancelUnsent, hasSentWithdrawal, toKobo, unsentWithdrawalRp } from '../payouts/withdrawals.service.js';
 import { writeAudit } from '../staff/staff.service.js';
 
 // Account deletion (decision S11, Google Play requirement, C12). Personal data
@@ -20,6 +20,8 @@ export async function deletionSummary(pool: pg.Pool, userId: string) {
     available_rp: balance.available,
     pending_rp: balance.pending,
     available_kobo: availableKobo,
+    /** Points in a withdrawal not yet sent: deleting returns them, then forfeits them. */
+    unsent_withdrawal_rp: await unsentWithdrawalRp(pool, userId),
     min_payout_kobo: lowest,
     /** At or above the minimum: offer "Withdraw first" before deleting. */
     can_withdraw_first: availableKobo !== null && lowest !== null && availableKobo >= lowest,

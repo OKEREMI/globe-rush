@@ -73,6 +73,21 @@ class ApiClient {
     return response.body;
   }
 
+  Future<Map<String, dynamic>?> delete(
+    String path,
+    Map<String, dynamic> body, {
+    String? token,
+  }) async {
+    final headers = {
+      'content-type': 'application/json',
+      if (token != null) 'authorization': 'Bearer $token',
+    };
+    final response = await _send(
+      () => _http.delete(_url(path), headers: headers, body: jsonEncode(body)),
+    );
+    return response.body;
+  }
+
   Uri _url(String path) => Uri.parse('$baseUrl$path');
 
   Future<ApiResponse> _send(Future<http.Response> Function() request) async {

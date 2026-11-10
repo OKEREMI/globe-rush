@@ -1,6 +1,10 @@
+import '../referrals/invite_sheet.dart';
+import '../referrals/referral_store.dart' show InviteMoment;
+
 import 'dart:ui' as ui;
 
 import '../../core/audio/game_sounds.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -25,11 +29,15 @@ class DailyResultScreen extends StatefulWidget {
   const DailyResultScreen({
     required this.services,
     required this.result,
+    this.justFinished = false,
     super.key,
   });
 
   final AppServices services;
   final DailyResult result;
+
+  /// True right after playing: a good moment for the invite pop-up (E10).
+  final bool justFinished;
 
   @override
   State<DailyResultScreen> createState() => _DailyResultScreenState();
@@ -72,28 +80,33 @@ class _DailyResultScreenState extends State<DailyResultScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final result = widget.result;
-    return Scaffold(
-      backgroundColor: AppColors.brandBlue,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.s5,
-            vertical: AppSpace.s6,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              BlueTopBar(title: l10n.dailyPuzzleNumber(result.number)),
-              const SizedBox(height: AppSpace.s4),
-              RepaintBoundary(
-                key: _cardKey,
-                child: ShareCard(result: result),
-              ),
-              const SizedBox(height: AppSpace.s4),
-              _actions(l10n),
-              const SizedBox(height: AppSpace.s4),
-              Expanded(child: _board()),
-            ],
+    return InviteTrigger(
+      services: widget.services,
+      moment: InviteMoment.dailyFinished,
+      when: widget.justFinished,
+      child: Scaffold(
+        backgroundColor: AppColors.brandBlue,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.s5,
+              vertical: AppSpace.s6,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                BlueTopBar(title: l10n.dailyPuzzleNumber(result.number)),
+                const SizedBox(height: AppSpace.s4),
+                RepaintBoundary(
+                  key: _cardKey,
+                  child: ShareCard(result: result),
+                ),
+                const SizedBox(height: AppSpace.s4),
+                _actions(l10n),
+                const SizedBox(height: AppSpace.s4),
+                Expanded(child: _board()),
+              ],
+            ),
           ),
         ),
       ),

@@ -89,7 +89,7 @@ void main() {
       expect(find.text('Random mix · 60s'), findsOneWidget);
       await tester.tap(find.byKey(const Key('tab-wallet')));
       await tester.pumpAndSettle();
-      expect(find.text('Withdrawals are coming soon'), findsOneWidget);
+      expect(find.text('Withdrawals open once the Nigeria rate is set.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('tab-home')));
       await tester.pump();
       expect(find.byKey(const Key('profile-button')), findsOneWidget);
@@ -273,12 +273,12 @@ void main() {
   });
 
   group('Wallet', () {
-    testWidgets('shows the real balance, pending and Coming soon, with no Withdraw', (tester) async {
+    testWidgets('while the rate is TBD: balance and pending, no Withdraw and no naira', (tester) async {
       final services = await servicesFor(tester, FakeServer(serverFor(homeJson())));
       await pumpApp(tester, Scaffold(body: WalletTab(services: services)));
       expect(find.text('2,450 RP'), findsOneWidget);
       expect(find.textContaining('300 RP pending'), findsOneWidget);
-      expect(find.text('Withdrawals are coming soon'), findsOneWidget);
+      expect(find.text('Withdrawals open once the Nigeria rate is set.'), findsOneWidget);
       expect(find.text('Withdraw'), findsNothing);
       expect(find.textContaining('₦'), findsNothing);
     });
@@ -306,9 +306,9 @@ void main() {
       expect(find.textContaining('Phone ends 5325'), findsOneWidget);
     });
 
-    testWidgets('has no Delete account until M5', (tester) async {
+    testWidgets('shows the Delete account link (M5)', (tester) async {
       await open(tester);
-      expect(find.textContaining('Delete'), findsNothing);
+      expect(find.byKey(const Key('delete-account')), findsOneWidget);
     });
 
     testWidgets('toggles save and survive a restart', (tester) async {

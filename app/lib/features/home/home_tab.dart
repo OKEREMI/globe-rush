@@ -1,3 +1,6 @@
+import '../referrals/invite_sheet.dart';
+import '../referrals/referral_store.dart' show InviteMoment;
+import 'notices_card.dart';
 import 'package:flutter/material.dart';
 import '../../core/audio/game_sounds.dart';
 import 'package:intl/intl.dart';
@@ -46,6 +49,16 @@ class _HomeTabState extends State<HomeTab> {
   void initState() {
     super.initState();
     _loadToday();
+    _loadNotices();
+  }
+
+  /// A paid withdrawal is a happy moment for the invite pop-up (E10).
+  Future<void> _loadNotices() async {
+    await services.notices.load();
+    if (!mounted) return;
+    if (services.notices.notices.any((notice) => notice.isPayoutPaid)) {
+      await maybeOfferInvite(context, services, InviteMoment.payoutArrived);
+    }
   }
 
   Future<void> _loadToday() async {
@@ -63,7 +76,12 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Future<void> _refresh() async {
-    await Future.wait([services.home.load(), _loadToday(), services.boosts.load(force: true)]);
+    await Future.wait([
+      services.home.load(),
+      _loadToday(),
+      services.boosts.load(force: true),
+      services.notices.load(),
+    ]);
   }
 
   Future<void> _play() async {
@@ -124,6 +142,7 @@ class _HomeTabState extends State<HomeTab> {
               ),
               children: [
                 ..._banners(l10n, data, store),
+                NoticesCard(services: services),
                 if (data != null)
                   ..._summary(l10n, data)
                 else

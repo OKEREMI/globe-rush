@@ -19,6 +19,10 @@ import 'features/boosts/boost_store.dart';
 import 'core/ads/ads_controller.dart';
 import 'features/daily/daily_repository.dart';
 import 'features/home/home_store.dart';
+import 'features/home/notices_store.dart';
+import 'features/prizes/prize_store.dart';
+import 'features/referrals/referral_store.dart';
+import 'features/wallet/wallet_store.dart';
 import 'features/rounds/round_repository.dart';
 import 'features/rounds/round_store.dart';
 import 'features/rounds/round_sync.dart';
@@ -66,6 +70,10 @@ Future<void> main() async {
           analytics: analytics,
         ),
         boosts: BoostStore(auth),
+        wallet: WalletStore(auth),
+        referrals: ReferralStore(auth, prefs, createInstallReferrer()),
+        prizes: PrizeStore(auth),
+        notices: NoticesStore(auth, prefs),
       ),
     ),
   );

@@ -29,6 +29,8 @@ const EVENT_NAMES = [
   'game_over',
   'continue_used',
   'frame_stats',
+  'invite_offered',
+  'invite_shared',
 ];
 const MAX_EVENTS = 50;
 

@@ -114,6 +114,7 @@ describe('account deletion', () => {
     const withdrawal = await requestWithdrawal(pool, deps, {
       userId, idempotencyKey: randomUUID(), destinationId: destination, amountRp: 2000, nowMs: Date.now(),
     });
+    expect(await summary(userId)).toMatchObject({ available_rp: 1000, unsent_withdrawal_rp: 2000 });
     const done = (await remove(userId, true)).json();
     expect(done).toEqual({ deleted: true, forfeited_rp: 3000, cancelled_withdrawals: 1 });
     const status = await pool.query('SELECT status FROM withdrawals WHERE id = $1', [withdrawal.id]);

@@ -391,6 +391,14 @@ export async function cancelUnsent(client: pg.PoolClient, userId: string, actor:
   return result.rows.length;
 }
 
+export async function unsentWithdrawalRp(db: Db, userId: string): Promise<number> {
+  const result = await db.query<{ total: string | null }>(
+    `SELECT SUM(amount_rp) AS total FROM withdrawals WHERE user_id = $1 AND status IN ('in_review', 'held', 'approved')`,
+    [userId],
+  );
+  return Number(result.rows[0]!.total ?? 0);
+}
+
 export async function hasSentWithdrawal(db: Db, userId: string): Promise<boolean> {
   const result = await db.query(`SELECT 1 FROM withdrawals WHERE user_id = $1 AND status IN ('sending', 'sent') LIMIT 1`, [
     userId,

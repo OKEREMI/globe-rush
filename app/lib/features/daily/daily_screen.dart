@@ -127,7 +127,7 @@ class _DailyScreenState extends State<DailyScreen> with PlaysMusic {
       }
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => DailyResultScreen(services: services, result: result),
+          builder: (_) => DailyResultScreen(services: services, result: result, justFinished: true),
         ),
       );
     } on ApiException catch (error) {
