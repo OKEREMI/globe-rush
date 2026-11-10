@@ -38,3 +38,4 @@ shot 09_staff x staff 900
 shot 10_config x config 900
 shot 11_payout_provider x payouts 800
 shot 12_audit x audit 700
+shot 13_money_edit editincome finance 1500

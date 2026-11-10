@@ -6,7 +6,8 @@ import { configForUser } from '../config/config.service.js';
 import type { StaffGuard } from '../staff/staff.routes.js';
 import type { Bank } from '../../providers/payout/payout.provider.js';
 import { addBankDestination, airtimeDestination, legalNameOf, listDestinations } from './destinations.service.js';
-import { financeSummary, recordAdIncome, recordSponsorPayment } from './finance.service.js';
+import { financeSummary, recordAdIncome,
+  editAdIncome, recordSponsorPayment } from './finance.service.js';
 import {
   handlePayoutWebhook,
   listWithdrawals,
@@ -223,6 +224,41 @@ export function registerPayoutRoutes(app: FastifyInstance, deps: PayoutRouteDeps
         country: request.body.country,
         usdMicros: request.body.amount_usd_micros,
         usdToKobo: request.body.usd_to_kobo,
+        staff: request.staff!,
+      }),
+  );
+
+  app.post<{
+    Params: { day: string };
+    Body: { network: string; country: string; amount_usd_micros: number; usd_to_kobo: number; reason: string };
+  }>(
+    '/admin/finance/ad-income/:day/edit',
+    {
+      preHandler: guard('admin'),
+      schema: {
+        params: { type: 'object', properties: { day: { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' } } },
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['network', 'country', 'amount_usd_micros', 'usd_to_kobo', 'reason'],
+          properties: {
+            network: { type: 'string', enum: ['admob'] },
+            country: { type: 'string', pattern: '^[A-Z]{2}$' },
+            amount_usd_micros: { type: 'integer', minimum: 0 },
+            usd_to_kobo: { type: 'integer', minimum: 1 },
+            reason: { type: 'string', minLength: 5, maxLength: 300 },
+          },
+        },
+      },
+    },
+    (request) =>
+      editAdIncome(pool, {
+        day: request.params.day,
+        network: request.body.network,
+        country: request.body.country,
+        usdMicros: request.body.amount_usd_micros,
+        usdToKobo: request.body.usd_to_kobo,
+        reason: request.body.reason,
         staff: request.staff!,
       }),
   );

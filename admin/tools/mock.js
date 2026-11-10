@@ -50,7 +50,7 @@
     ], daily: [] }],
     'GET /admin/finance': [200, {
       month: { adIncomeKobo: 182450000, sponsorKobo: 50000000, payoutsKobo: 61200000, limitKobo: 72980000, pct: 40 },
-      days: Array.from({ length: 8 }, (_, i) => ({ day: day(-i).slice(0, 10), ad_income_kobo: 6000000 + i * 120000, sponsor_kobo: i === 2 ? 50000000 : 0, payouts_kobo: 1800000 + i * 50000 })),
+      days: Array.from({ length: 8 }, (_, i) => ({ day: day(-i).slice(0, 10), ad_income_kobo: 6000000 + i * 120000, admob_usd_micros: Math.round(((6000000 + i * 120000) / 150000) * 1e6), admob_usd_to_kobo: 150000, sponsor_kobo: i === 2 ? 50000000 : 0, payouts_kobo: 1800000 + i * 50000 })),
     }],
     'GET /admin/adjustments': [200, [
       { id: id(2), user_id: id(7), amount_rp: 2000, reason: 'Prize credited to the wrong account', requested_by: 'tunde@globerush.test', created_at: day(0) },
@@ -79,5 +79,6 @@
   };
   window.addEventListener('load', () => {
     if (screen === 'code') setTimeout(() => showCode(), 50);
+    if (screen === 'editincome') setTimeout(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Edit')?.click(), 400);
   });
 })();

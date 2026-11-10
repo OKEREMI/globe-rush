@@ -408,6 +408,7 @@ async function sponsorsPage() {
 
 async function financePage() {
   const f = await api('GET', '/admin/finance?country=NG');
+  const editor = h('div', {});
   const m = f.month;
   const over = m.payoutsKobo > m.limitKobo;
   const income = h(
@@ -427,6 +428,7 @@ async function financePage() {
       field('AdMob earnings (US$)', h('input', { name: 'usd', type: 'number', step: '0.01', min: 0, required: true })),
       field('Naira per US$ that day', h('input', { name: 'rate', type: 'number', step: '0.01', min: 1, required: true })),
       h('button', { type: 'submit' }, 'Save')),
+    h('p', { class: 'muted' }, 'Each day can be added once. To fix a day, use Edit in the table below.'),
   );
   const sponsor = h(
     'form',
@@ -457,9 +459,41 @@ async function financePage() {
     can('admin') ? h('div', { class: 'card' }, h('h2', { class: 'flush' }, 'Add a day of AdMob income'), income) : '',
     can('admin') ? h('div', { class: 'card' }, h('h2', { class: 'flush' }, 'Add a sponsor payment'), sponsor) : '',
     h('h2', {}, 'Last 31 days'),
-    table(['Day', '#AdMob income', '#Sponsor money', '#Payouts paid'], f.days.map((d) => h('tr', {},
-      h('td', {}, d.day), h('td', { class: 'num' }, naira(d.ad_income_kobo)), h('td', { class: 'num' }, naira(d.sponsor_kobo)), h('td', { class: 'num' }, naira(d.payouts_kobo))))),
+    editor,
+    table(['Day', '#AdMob income', '#Sponsor money', '#Payouts paid', ''], f.days.map((d) => h('tr', {},
+      h('td', {}, d.day), h('td', { class: 'num' }, naira(d.ad_income_kobo)), h('td', { class: 'num' }, naira(d.sponsor_kobo)), h('td', { class: 'num' }, naira(d.payouts_kobo)),
+      h('td', {}, can('admin') && d.admob_usd_micros !== null
+        ? h('button', { class: 'secondary small', onclick: () => editIncome(editor, d) }, 'Edit')
+        : '')))),
   );
+}
+
+/** Corrects one day's AdMob figure; the reason goes in the audit log with the old and new figures. */
+function editIncome(editor, d) {
+  const form = h(
+    'form',
+    {
+      onsubmit: (event) => {
+        event.preventDefault();
+        const v = formValues(form);
+        act(() => api('POST', `/admin/finance/ad-income/${d.day}/edit`, {
+          network: 'admob', country: 'NG',
+          amount_usd_micros: Math.round(Number(v.usd) * 1e6), usd_to_kobo: Math.round(Number(v.rate) * 100),
+          reason: v.reason,
+        }), `Ad income for ${d.day} corrected.`);
+      },
+    },
+    h('div', { class: 'row' },
+      field('AdMob earnings (US$)', h('input', { name: 'usd', type: 'number', step: '0.01', min: 0, required: true, value: String(d.admob_usd_micros / 1e6) })),
+      field('Naira per US$ that day', h('input', { name: 'rate', type: 'number', step: '0.01', min: 1, required: true, value: String(d.admob_usd_to_kobo / 100) }))),
+    field('Reason for the change (kept in the audit log)', h('input', { name: 'reason', required: true, minlength: 5, maxlength: 300 })),
+    h('p', { class: 'muted' }, 'To remove a day entered by mistake, save US$0.'),
+    h('div', { class: 'row' },
+      h('button', { type: 'submit' }, 'Save correction'),
+      h('button', { type: 'button', class: 'secondary', onclick: () => editor.replaceChildren() }, 'Cancel')),
+  );
+  editor.replaceChildren(h('div', { class: 'card' }, h('h2', { class: 'flush' }, `Correct AdMob income for ${d.day}`), form));
+  editor.scrollIntoView({ block: 'nearest' });
 }
 
 async function adjustmentsPage() {

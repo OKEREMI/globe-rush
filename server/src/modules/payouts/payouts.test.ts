@@ -475,3 +475,62 @@ describe('wallet', () => {
     expect((await walletFor(pool, { userId, nowMs: Date.now() })).available_kobo).toBeNull();
   });
 });
+
+describe('correcting ad income', () => {
+  // Its own country, so these figures never change the 40% limit for the other tests.
+  const country = 'QE';
+  const day = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+  const add = (usd: number) =>
+    app.inject({
+      method: 'POST',
+      url: '/admin/finance/ad-income',
+      headers: admin,
+      payload: { day, network: 'admob', country, amount_usd_micros: usd * 1e6, usd_to_kobo: 150000 },
+    });
+  const edit = (usd: number, reason: string, headers = admin, onDay = day) =>
+    app.inject({
+      method: 'POST',
+      url: `/admin/finance/ad-income/${onDay}/edit`,
+      headers,
+      payload: { network: 'admob', country, amount_usd_micros: usd * 1e6, usd_to_kobo: 150000, reason },
+    });
+  const income = async () =>
+    (await app.inject({ method: 'GET', url: `/admin/finance?country=${country}`, headers: admin })).json();
+
+  it('adds a day once; adding the same day again is refused, not overwritten', async () => {
+    expect((await add(100)).statusCode).toBe(200);
+    const again = await add(5);
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error).toBe('already_recorded');
+    expect((await income()).month.adIncomeKobo).toBe(15_000_000);
+  });
+
+  it('an edit needs a reason, an admin and an existing entry', async () => {
+    expect((await edit(40, 'oops')).statusCode).toBe(400);
+    expect((await edit(40, 'Wrong figure typed', reviewer)).statusCode).toBe(403);
+    const missing = await edit(40, 'Wrong figure typed', admin, '2020-01-01');
+    expect(missing.json().error).toBe('no_entry_for_day');
+  });
+
+  it('corrects the figure, shows it for prefilling, and audits old, new and reason', async () => {
+    expect((await edit(40, 'Test entry, real figure was $40')).statusCode).toBe(200);
+    const summary = await income();
+    expect(summary.month.adIncomeKobo).toBe(6_000_000);
+    const today = summary.days.find((d: { day: string }) => d.day === day);
+    expect(today).toMatchObject({ admob_usd_micros: 40_000_000, admob_usd_to_kobo: 150000 });
+    const audit = await pool.query(
+      `SELECT action, before, after FROM audit_log WHERE entity = 'ad_revenue_daily' AND entity_id = $1 ORDER BY at`,
+      [`${country}:admob:${day}`],
+    );
+    expect(audit.rows.map((r) => r.action)).toEqual(['record', 'edit']);
+    expect(audit.rows[1]).toMatchObject({
+      before: { amount_usd_micros: 100_000_000, usd_to_kobo: 150000 },
+      after: { amount_usd_micros: 40_000_000, reason: 'Test entry, real figure was $40' },
+    });
+  });
+
+  it('saving US$0 removes a mistaken day from the totals', async () => {
+    expect((await edit(0, 'Entered by mistake')).statusCode).toBe(200);
+    expect((await income()).month.adIncomeKobo).toBe(0);
+  });
+});

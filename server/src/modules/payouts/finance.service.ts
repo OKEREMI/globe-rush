@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { withTransaction } from '../../db/postgres.js';
+import { AuthError } from '../auth/auth.errors.js';
 import { getLiveConfig } from '../config/config.service.js';
 import { actorOf, writeAudit, type Staff } from '../staff/staff.service.js';
 
@@ -47,31 +48,65 @@ export async function guardrail(db: Db, country: string, nowMs: number): Promise
   };
 }
 
-/** Staff enter each day's AdMob income (USD) with that day's naira rate (C24). */
-export async function recordAdIncome(
-  pool: pg.Pool,
-  input: { day: string; network: string; country: string; usdMicros: number; usdToKobo: number; staff: Staff },
-) {
+interface AdIncomeInput {
+  day: string;
+  network: string;
+  country: string;
+  usdMicros: number;
+  usdToKobo: number;
+  staff: Staff;
+}
+
+const AD_INCOME_KEY = 'day = $1 AND network = $2 AND country = $3';
+
+/**
+ * Staff enter each day's AdMob income (USD) with that day's naira rate (C24).
+ * A day can be added once; a wrong figure is fixed with `editAdIncome`, so
+ * nothing is overwritten by accident.
+ */
+export async function recordAdIncome(pool: pg.Pool, input: AdIncomeInput) {
   return withTransaction(pool, async (client) => {
-    const before = await client.query(
-      'SELECT amount_usd_micros, usd_to_kobo FROM ad_revenue_daily WHERE day = $1 AND network = $2 AND country = $3',
-      [input.day, input.network, input.country],
-    );
-    await client.query(
+    const inserted = await client.query(
       `INSERT INTO ad_revenue_daily (day, network, country, amount_usd_micros, usd_to_kobo, entered_by)
        VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (day, network, country) DO UPDATE
-         SET amount_usd_micros = EXCLUDED.amount_usd_micros, usd_to_kobo = EXCLUDED.usd_to_kobo,
-             entered_by = EXCLUDED.entered_by, entered_at = now()`,
+       ON CONFLICT (day, network, country) DO NOTHING`,
       [input.day, input.network, input.country, input.usdMicros, input.usdToKobo, input.staff.id],
     );
+    if (inserted.rowCount === 0) throw new AuthError('already_recorded', 409);
     await writeAudit(client, {
       actor: actorOf(input.staff),
       action: 'record',
       entity: 'ad_revenue_daily',
       entityId: `${input.country}:${input.network}:${input.day}`,
-      before: before.rows[0],
       after: { amount_usd_micros: input.usdMicros, usd_to_kobo: input.usdToKobo },
+    });
+    return { day: input.day, network: input.network, country: input.country };
+  });
+}
+
+/** Corrects a day's entry. The old and new figures and the reason go in the audit log. */
+export async function editAdIncome(pool: pg.Pool, input: AdIncomeInput & { reason: string }) {
+  const reason = input.reason.trim();
+  if (reason.length < 5) throw new AuthError('reason_required', 400);
+  return withTransaction(pool, async (client) => {
+    const before = await client.query<{ amount_usd_micros: string; usd_to_kobo: number }>(
+      `SELECT amount_usd_micros, usd_to_kobo FROM ad_revenue_daily WHERE ${AD_INCOME_KEY} FOR UPDATE`,
+      [input.day, input.network, input.country],
+    );
+    const old = before.rows[0];
+    if (!old) throw new AuthError('no_entry_for_day', 404);
+    await client.query(
+      `UPDATE ad_revenue_daily SET amount_usd_micros = $4, usd_to_kobo = $5, entered_by = $6, entered_at = now()
+       WHERE ${AD_INCOME_KEY}`,
+      [input.day, input.network, input.country, input.usdMicros, input.usdToKobo, input.staff.id],
+    );
+    await writeAudit(client, {
+      actor: actorOf(input.staff),
+      action: 'edit',
+      entity: 'ad_revenue_daily',
+      entityId: `${input.country}:${input.network}:${input.day}`,
+      before: { amount_usd_micros: Number(old.amount_usd_micros), usd_to_kobo: old.usd_to_kobo },
+      after: { amount_usd_micros: input.usdMicros, usd_to_kobo: input.usdToKobo, reason },
     });
     return { day: input.day, network: input.network, country: input.country };
   });
@@ -109,6 +144,10 @@ export async function financeSummary(pool: pg.Pool, country: string, nowMs: numb
      SELECT d.day::text,
        COALESCE((SELECT SUM(amount_usd_micros::numeric * usd_to_kobo / 1000000) FROM ad_revenue_daily a
                  WHERE a.day = d.day AND a.country = $1), 0)::bigint AS ad_income_kobo,
+       (SELECT amount_usd_micros FROM ad_revenue_daily a
+          WHERE a.day = d.day AND a.country = $1 AND a.network = 'admob')::bigint AS admob_usd_micros,
+       (SELECT usd_to_kobo FROM ad_revenue_daily a
+          WHERE a.day = d.day AND a.country = $1 AND a.network = 'admob') AS admob_usd_to_kobo,
        COALESCE((SELECT SUM(amount_kobo) FROM sponsor_payments s WHERE s.received_on = d.day), 0)::bigint AS sponsor_kobo,
        COALESCE((SELECT SUM(w.amount_kobo) FROM withdrawals w JOIN users u ON u.id = w.user_id
                  WHERE u.country = $1 AND w.status = 'paid'
@@ -116,5 +155,9 @@ export async function financeSummary(pool: pg.Pool, country: string, nowMs: numb
      FROM days d ORDER BY d.day DESC`,
     [country, nowMs],
   );
-  return { month: await guardrail(pool, country, nowMs), days: days.rows };
+  const rows = days.rows.map((d) => ({
+    ...d,
+    admob_usd_micros: d.admob_usd_micros === null ? null : Number(d.admob_usd_micros),
+  }));
+  return { month: await guardrail(pool, country, nowMs), days: rows };
 }
