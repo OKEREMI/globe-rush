@@ -192,5 +192,6 @@ Globe Rush is a free-to-play mobile puzzle game launching in Nigeria (Android). 
 14. Ad-earned boosts: a rewarded ad can give +10 seconds or a hint, but a round using one earns XP only, with no Reward Points and no prize rank. A "streak save" boost keeps a streak alive but pays no streak bonus for that day. Does this keep cash rewards legally separate from ad viewing and purely skill based, or is more needed?
 15. Airtime payouts go only to the player's own verified sign-up phone number, with no name match (bank payouts do have a name match). Is that a sufficient check for airtime, and above what amount would more be required?
 16. Points earned before a Game Over count; after watching a video to continue, the rest of the round earns XP only. Does this keep rewards separate from ad viewing?
+17. Is a ₦1,000 referral reward, paid only after the friend verifies their phone and plays on 3 different days, allowed?
 
 When the answers come back, update rows S1, S2, E2, E4 and E8 and `TBD_MIN_AGE` in `decisions.md` and `CLAUDE.md`, and the Regulation risk in `prd.md`.

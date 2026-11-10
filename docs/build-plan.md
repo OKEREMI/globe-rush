@@ -27,7 +27,7 @@ Finish each milestone's "done when" checks before starting the next. Prompt numb
 | M2 | Game core | Shared random generator with test vectors; 3 puzzle generators (What Comes Next, Number Balance, Rotate & Fit); Quick Round engine; server score check; adaptive difficulty; offline play | 6, 7, 8, 11 | 60-second rounds play smoothly on a 2 GB phone; server and app scores always match; offline rounds sync correctly |
 | M3 | Daily & ranks | Daily Puzzle (15 items), share grid, leaderboards, streaks | 9, 10 | Two phones get the same daily puzzle; second attempt blocked; share grid reveals no answers |
 | M4 | Boosts | Rewarded network video with server verification, boost and cosmetic rewards, daily limit; ads preload on Wi-Fi only; direct sponsored videos built behind a flag that stays off | 3, 3d, 3e | Test ads grant boosts only after the server callback; the "no ad view earns points" test passes |
-| M5 | Money | Prize pools, wallet, payout accounts, withdrawals through Flutterwave sandbox, admin console | 3b, 4, 14 | A test prize pool settles correctly; a sandbox withdrawal goes requested → paid; a failed one returns the points; every step is in the audit log |
+| M5 | Money | Prize pools, wallet, payout accounts, withdrawals through Flutterwave sandbox, admin console, referrals with the invite pop-up (moved from P1) | 3b, 4, 14, 15 | A test prize pool settles correctly; a sandbox withdrawal goes requested → paid; a failed one returns the points; every step is in the audit log |
 | M6 | Fair play & safety | Risk scoring, fair-play checks, device limits, rate limits | 12 | Sample cheats (scripted taps, device farm, shared payout account) are rejected or flagged |
 | M7 | Polish | All 21 screens and their states, full Home from Main.png, bottom nav, a way back to Home from every screen, a profile button in the top corner, Profile & settings (screen 20) with sign out, large text and calm mode, design system applied, messages localized, analytics events | 16, 17, 20 | Every screen in the Screen & Flow Map exists with loading, error and offline states; events reach the dashboard |
 | M8 | Pilot ready | Test plan run, economics simulator, Play Store closed-testing listing, in-app FAQ | 21, 22, 23, 24 | Test plan passes; app under 30 MB; closed-testing build approved by Google Play |
@@ -43,6 +43,7 @@ Offerwall (prompt 3c), direct sponsored videos and referrals stay off for the pi
 ### M5 and M7 part 2 notes
 
 - The wallet must clearly show today's RP against the 300 limit, the naira value, the next payout date, sponsor prize pools with their amounts, and payout history.
+- Referrals (prompt 15) move into M5: invite pop-up from `Referral.png`, Play Install Referrer link plus a sign-up code field, qualification and caps from decision E10, behind the `referrals` flag.
 
 ### M7 part 2
 

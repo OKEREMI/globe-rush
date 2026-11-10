@@ -17,6 +17,7 @@ Ad-network videos never pay cash. Reward Points come from play, prizes, the Aren
 | E7 | Withdrawal fees | Globe Rush absorbs fees on airtime. Bank transfer fees are passed on, or covered by its higher minimum. | Airtime suits small sums; bank fees would eat small payouts. | Approved |
 | E8 | Sponsored videos | Allow RP only for videos a brand pays Globe Rush for directly, served by our own campaign system, never an ad network SDK. Behind a feature flag, off until the lawyer approves. | Network policies ban cash for ad views; direct deals are our own contracts (verify: lawyer). | Needs info |
 | E9 | Ad-free pass pricing | Priced per country, above the ad revenue a heavy viewer generates there. Launch in phase 2. | Revenue per view varies tenfold between countries. | Proposed |
+| E10 | Referral reward | ₦1,000 per verified friend (`referral_reward`, in config, changeable without an app update; paid as pending RP once the RP-to-naira rate exists). The friend gets a small welcome reward (`referral_welcome`). A friend counts only after: verified phone, 18+, a different device from the referrer, and play on 3 different days. Normal review window. Monthly cap per referrer (`referral_monthly_cap`, start 10). Under-18 referrers get XP or a cosmetic, never RP. Self-referral and same-device referral are rejected and flagged. One level only; never tied to anyone paying. | Organic growth in Nigeria, with fraud controls before any payout. Lawyer question 17. | Approved |
 
 ## Game
 
@@ -82,7 +83,7 @@ Keep the pilot small and locked down: adults only for cash, no referrals and no 
 | --- | --- | --- | --- | --- |
 | S1 | Age rule | 18+ for any cash feature. Under-18s can play for XP only; wallet hidden; no RP rows at all. Minimum signup age is `TBD_MIN_AGE` (lawyer decides). No Kids mode in v1. | Keeps minors away from money. | Proposed |
 | S2 | Identity check | Verified phone + payout account name match for every bank withdrawal. Airtime goes only to the verified sign-up phone, with no name match. Full ID check (e.g. BVN or NIN) only above a set amount or when risk flags fire. | Light enough for small payouts, strong where it matters (verify: lawyer and provider requirements). | Needs info |
-| S3 | Referrals in v1 | Built but switched off for the pilot; turn on once fraud checks have run for a few weeks. | Referral bonuses attract fake accounts. | Proposed |
+| S3 | Referrals in v1 | Built in M5 (prompt 15 moved from P1) behind the `referrals` flag, with the invite pop-up from `Referral.png`. Whether the flag is on for the pilot is still to be decided by the owner. | Referral bonuses attract fake accounts, so the qualification rules (E10) come first. | Changed |
 | S4 | Ad-free pass in v1 | Off for the pilot; launch after you know real ad revenue per heavy viewer. | The pass must be priced above that revenue. | Proposed |
 | S9 | Age data | Ask for birth month and year. A player counts as adult from the first day of the month after their 18th birthday. | Stores little, needs no daily job, and nobody qualifies early. | Approved |
 | S10 | Phone numbers at rest | Encrypted, with a keyed hash for matching. | Protects numbers if the database leaks. | Approved |
