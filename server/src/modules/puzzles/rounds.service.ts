@@ -13,6 +13,7 @@ import { levelForRating, starsFor, updatedRating, type ReplayResult } from './sc
 import { advanceChallenges, canEarnRp } from './challenges.service.js';
 import { boostsSpentOn, continueOf, expireRoundOffers, spendBoosts, type RoundBoost } from '../ads/boosts.js';
 import { weeklyRankOf } from './leaderboards.service.js';
+import { advanceReferral } from '../referrals/referrals.service.js';
 import { verifyRound, type Accepted, type Submission } from './verify.js';
 
 type Db = pg.Pool | pg.PoolClient;
@@ -434,6 +435,7 @@ async function acceptRound(client: pg.PoolClient, input: AcceptInput): Promise<R
     });
   }
   await payRoundRp(client, input, roundId);
+  await advanceReferral(client, seed.user_id, input.nowMs);
   return outcome;
 }
 
