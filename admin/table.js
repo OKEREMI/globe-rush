@@ -62,10 +62,31 @@ function toolbar(o) {
         field('From', h('input', { name: 'from', type: 'date', value: params.get('from') || '', max: today, onchange: (event) => setParams({ from: event.target.value, page: '' }) })),
         field('To', h('input', { name: 'to', type: 'date', value: params.get('to') || '', max: today, onchange: (event) => setParams({ to: event.target.value, page: '' }) })))));
   }
+  if (o.exportKind && can('admin')) controls.push(exportButtons(o.exportKind, params, o.filters));
   if (filtered(params, o.filters)) {
     controls.push(h('button', { type: 'button', class: 'secondary clear', onclick: () => setParams(Object.fromEntries([...LIST_PARAMS, ...(o.filters || []).map((f) => f.name)].map((n) => [n, '']))) }, 'Clear filters'));
   }
   return controls.length ? h('div', { class: 'toolbar' }, controls) : '';
+}
+
+/**
+ * Export CSV and Export Excel, for admins: the same filters as the table,
+ * every row (up to 10,000). Each export is written to the audit log.
+ */
+function exportButtons(kind, params, filters = []) {
+  const query = new URLSearchParams();
+  for (const name of ['q', 'sort', 'dir', 'from', 'to', ...filters.map((f) => f.name)]) {
+    if (params.get(name)) query.set(name, params.get(name));
+  }
+  const run = (button, format) => {
+    query.set('format', format);
+    act(button, () => downloadFile(`/admin/export/${kind}?${query}`),
+      (rows) => `Exported ${num(rows)} row${rows === 1 ? '' : 's'} as ${format === 'csv' ? 'CSV' : 'Excel'}. Phone and account numbers show only their last 4 digits.`,
+      { reload: false });
+  };
+  return h('div', { class: 'exports', role: 'group', 'aria-label': 'Export' },
+    h('button', { type: 'button', class: 'secondary', onclick: (e) => run(e.currentTarget, 'csv') }, 'Export CSV'),
+    h('button', { type: 'button', class: 'secondary', onclick: (e) => run(e.currentTarget, 'xlsx') }, 'Export Excel'));
 }
 
 /** Column headings; sortable ones are buttons that flip the order. */

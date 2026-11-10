@@ -439,3 +439,38 @@ describe('step 4: detail pages and idle sign-out', () => {
     expect(ui.toasts()).toContain('You were signed out after 15 minutes without activity.');
   });
 });
+
+describe('step 5: exports', () => {
+  const users = { rows: [user(1)], total: 1, page: 1, page_size: 25 };
+
+  it('admins export the filtered list as CSV or Excel and are told how many rows', async () => {
+    const ui = await openConsole(server({
+      'GET /admin/users': [200, users],
+      'GET /admin/export/players': (_b, path) => [200, 'file', {
+        'x-export-rows': '1',
+        'content-disposition': `attachment; filename="globe-rush-players-2026-11-10.${path.includes('format=csv') ? 'csv' : 'xlsx'}"`,
+      }],
+    }), { hash: '#users?q=5311&age=adult' });
+    await ui.click(ui.button('Export CSV'));
+    expect(ui.calls.at(-1)!.path).toBe('/admin/export/players?q=5311&age=adult&format=csv');
+    expect(ui.downloads).toEqual(['globe-rush-players-2026-11-10.csv']);
+    expect(ui.toasts().at(-1)).toBe('Exported 1 row as CSV. Phone and account numbers show only their last 4 digits.');
+    await ui.click(ui.button('Export Excel'));
+    expect(ui.calls.at(-1)!.path).toBe('/admin/export/players?q=5311&age=adult&format=xlsx');
+    expect(ui.downloads.at(-1)).toBe('globe-rush-players-2026-11-10.xlsx');
+  });
+
+  it('reviewers and viewers see no export buttons', async () => {
+    const ui = await openConsole(server({ 'GET /admin/users': [200, users] }), { hash: '#users', me: { ...ADMIN_ME_BASE, role: 'reviewer' } });
+    expect(ui.button('Export CSV')).toBeNull();
+  });
+
+  it('a refused export says why', async () => {
+    const ui = await openConsole(server({ 'GET /admin/users': [200, users], 'GET /admin/export/players': [403, { error: 'forbidden' }] }), { hash: '#users' });
+    await ui.click(ui.button('Export CSV'));
+    expect(ui.toasts().at(-1)).toBe('Your role is not allowed to do this. Ask an admin.');
+    expect(ui.downloads).toEqual([]);
+  });
+});
+
+const ADMIN_ME_BASE = { id: '00000000-0000-4000-8000-000000000001', email: 'admin@test.globerush', csrf: 'csrf' };

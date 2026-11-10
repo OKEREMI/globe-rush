@@ -7,7 +7,7 @@ import { JSDOM } from 'jsdom';
 const UI_DIR = '../admin';
 const SCRIPTS = ['core.js', 'table.js', 'app.js'];
 
-export type Reply = [status: number, body: unknown];
+export type Reply = [status: number, body: unknown, headers?: Record<string, string>];
 export type FakeServer = (method: string, path: string, body: unknown) => Reply | Promise<Reply>;
 
 export interface Call {
@@ -20,6 +20,8 @@ export interface Console {
   window: JSDOM['window'];
   document: Document;
   calls: Call[];
+  /** File names the console saved (exports). */
+  downloads: string[];
   /** Lets pending requests and redraws finish. */
   settle: () => Promise<void>;
   go: (hash: string) => Promise<void>;
@@ -47,9 +49,17 @@ export async function openConsole(server: FakeServer, options: { me?: object; ha
     const method = init?.method ?? 'GET';
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, path, body });
-    const [status, reply] = path === '/admin/auth/me' ? [200, me] : await server(method, path, body);
-    return new Response(reply === undefined ? null : JSON.stringify(reply), { status, headers: { 'content-type': 'application/json' } });
+    const [status, reply, headers = {}] = path === '/admin/auth/me' ? [200, me] : await server(method, path, body);
+    return new Response(reply === undefined ? null : JSON.stringify(reply), { status, headers: { 'content-type': 'application/json', ...headers } });
   }) as typeof fetch;
+  // jsdom has no object URLs; downloads only need one to exist.
+  const downloads: string[] = [];
+  (window.URL as unknown as { createObjectURL: () => string }).createObjectURL = () => 'blob:test';
+  (window.URL as unknown as { revokeObjectURL: () => void }).revokeObjectURL = () => {};
+  window.HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) {
+    if (this.hasAttribute('download')) downloads.push(this.getAttribute('download')!);
+    else this.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  };
   if (options.now) {
     const fixed = options.now;
     window.eval(`Date.now = () => ${fixed};`);
@@ -69,6 +79,7 @@ export async function openConsole(server: FakeServer, options: { me?: object; ha
     window,
     document,
     calls,
+    downloads,
     settle,
     go: async (hash) => {
       window.location.hash = hash;

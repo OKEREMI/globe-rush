@@ -182,6 +182,7 @@ async function withdrawalsPage(_arg, params) {
   };
   const { element } = await listView({
     endpoint: '/admin/withdrawals',
+    exportKind: 'withdrawals',
     params,
     search: 'Player id, account last 4 digits, or name at the bank',
     filters: [
@@ -223,6 +224,7 @@ async function usersPage(userId, params) {
   const q = params.get('q') || '';
   const { element } = await listView({
     endpoint: '/admin/users',
+    exportKind: 'players',
     params,
     search: '0803 123 4567, last 4 digits, player id or name',
     filters: [
@@ -359,6 +361,7 @@ async function poolsPage(poolId, params) {
   const [list, sponsorList] = await Promise.all([
     listView({
       endpoint: '/admin/prize-pools',
+    exportKind: 'prize-pools',
       params,
       search: 'Title or sponsor',
       filters: [
@@ -615,7 +618,7 @@ async function financePage(_arg, params) {
     can('admin') ? h('div', { class: 'card' }, h('h2', { class: 'flush' }, 'Add a day of AdMob income'), income) : '',
     can('admin') ? h('div', { class: 'card' }, h('h2', { class: 'flush' }, 'Add a sponsor payment'), sponsor) : '',
     h('h2', {}, params.get('from') || params.get('to') ? `${day(f.from)} to ${day(f.to)}` : 'Last 31 days'),
-    toolbar({ params, dates: 'Show days' }),
+    toolbar({ params, dates: 'Show days', exportKind: 'money' }),
     editor,
     table(['Day', '#AdMob income', '#Sponsor money', '#Payouts paid', ''], f.days.map((d) => h('tr', {},
       h('td', {}, d.day), h('td', { class: 'num' }, naira(d.ad_income_kobo)), h('td', { class: 'num' }, naira(d.sponsor_kobo)), h('td', { class: 'num' }, naira(d.payouts_kobo)),
@@ -755,6 +758,7 @@ async function providerPage() {
 async function auditPage(_arg, params) {
   const { element } = await listView({
     endpoint: '/admin/audit',
+    exportKind: 'audit',
     params,
     search: 'Who, what, or the id of the thing changed',
     filters: [

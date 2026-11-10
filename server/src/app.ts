@@ -1,3 +1,4 @@
+import { registerExportRoutes } from './modules/staff/exports.routes.js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAdsRoutes, type AdsRouteDeps } from './modules/ads/ads.routes.js';
 import { AuthError } from './modules/auth/auth.errors.js';
@@ -77,6 +78,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     if (options.admin.uiDir) registerAdminUi(app, options.admin.uiDir);
     if (options.admin.phoneHashKey) {
       registerStaffToolRoutes(app, { pool: options.admin.pool, phoneHashKey: options.admin.phoneHashKey, guard });
+      registerExportRoutes(app, { pool: options.admin.pool, phoneHashKey: options.admin.phoneHashKey, guard, now: options.admin.now });
     }
   }
   if (options.config) {

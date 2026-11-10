@@ -77,6 +77,10 @@ describe('admin console files', () => {
     const endpoints = [...source().matchAll(/endpoint: '([^']+)'/g)].map(([, url]) => ({ method: 'GET' as const, url: url!.split('?')[0]! }));
     expect(endpoints.length).toBeGreaterThanOrEqual(5);
     calls.push(...endpoints);
+    // Every export a page offers exists on the server.
+    const exports = [...source().matchAll(/exportKind: '([^']+)'/g)].map(([, kind]) => ({ method: 'GET' as const, url: `/admin/export/${kind}` }));
+    expect(exports.length).toBe(5);
+    calls.push(...exports);
     for (const call of calls) {
       expect(app.hasRoute({ method: call.method, url: call.url.replace(/0{8}-0{4}-0{4}-0{4}-0{12}/g, ':id') }) || routeMatches(call), `${call.method} ${call.url}`).toBe(true);
     }

@@ -64,6 +64,39 @@ async function api(method, path, body) {
   return data;
 }
 
+/**
+ * Downloads a file from the server (exports). Resolves to the number of rows
+ * the server says it wrote.
+ */
+async function downloadFile(path) {
+  let response;
+  try {
+    response = await fetch(path, { credentials: 'same-origin' });
+  } catch {
+    throw new ApiError(0, { error: 'network' });
+  }
+  activity.last = Date.now();
+  if (!response.ok) {
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+    if (response.status === 401 && typeof showLogin === 'function') showLogin(data && data.error === 'session_idle' ? 'idle' : 'expired');
+    throw new ApiError(response.status, data);
+  }
+  const name = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') || '');
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = h('a', { href: url, download: name ? name[1] : 'export' });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return Number(response.headers.get('x-export-rows') || 0);
+}
+
 // ---------------------------------------------------------------- plain words
 
 /** What each server code means, for staff. Unknown codes fall back to a readable form. */
