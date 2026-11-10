@@ -178,6 +178,37 @@ export async function listSponsors(pool: pg.Pool, query: ListQuery = {}) {
   return { rows: rows.rows.map((row) => ({ ...row, paid_kobo: Number(row.paid_kobo) })), total: total.rows[0]!.n, page, page_size: pageSize };
 }
 
+/** One sponsor with its campaigns, the payments received and its prize pools. */
+export async function sponsorDetails(pool: pg.Pool, id: string) {
+  const sponsor = await pool.query('SELECT id, name, contact, notes, created_at FROM sponsors WHERE id = $1', [id]);
+  if (!sponsor.rows[0]) throw new AuthError('unknown_sponsor', 404);
+  const [campaigns, payments, pools] = await Promise.all([
+    pool.query(
+      `SELECT id, placement, status, budget_views, views_used, rp_per_view, price_per_view_kobo, created_at
+       FROM sponsor_campaigns WHERE sponsor_id = $1 ORDER BY created_at DESC`,
+      [id],
+    ),
+    pool.query(
+      `SELECT p.id, p.amount_kobo::bigint AS amount_kobo, p.received_on, p.reference, s.email AS entered_by, p.entered_at
+       FROM sponsor_payments p LEFT JOIN staff_users s ON s.id = p.entered_by
+       WHERE p.sponsor_id = $1 ORDER BY p.received_on DESC, p.entered_at DESC`,
+      [id],
+    ),
+    pool.query(
+      `SELECT id, title, mode, status, total_rp, period_start, period_end FROM prize_pools WHERE sponsor_id = $1 ORDER BY period_end DESC`,
+      [id],
+    ),
+  ]);
+  const paymentRows = payments.rows.map((row) => ({ ...row, amount_kobo: Number(row.amount_kobo) }));
+  return {
+    sponsor: sponsor.rows[0],
+    campaigns: campaigns.rows,
+    payments: paymentRows,
+    paid_kobo: paymentRows.reduce((sum, row) => sum + row.amount_kobo, 0),
+    pools: pools.rows,
+  };
+}
+
 export function createSponsor(
   pool: pg.Pool,
   input: { name: string; logo_url?: string; contact?: string },

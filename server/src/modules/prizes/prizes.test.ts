@@ -181,6 +181,22 @@ describe('settling a Quick Round pool', () => {
     expect((await settlePool(pool, id, { nowMs: AFTER, actor: 'test' }))[0]!.user_id).toBe(grinder);
   });
 
+  it('the console preview shows the live leaderboard before settling and the credited winners after', async () => {
+    const country = await freshCountry();
+    const [a, b] = [await player(country), await player(country)];
+    await round(a, 1500, '2025-01-08T10:00:00Z');
+    await round(b, 900, '2025-01-09T10:00:00Z');
+    const id = await newPool(country);
+    const preview = (await app.inject({ method: 'GET', url: `/admin/prize-pools/${id}/preview`, headers: admin })).json();
+    expect(preview.standings.map((s: { user_id: string; prize_rp: number }) => [s.user_id, s.prize_rp])).toEqual([[a, 500], [b, 300]]);
+    expect(preview).toMatchObject({ winners: [], credited_rp: 0 });
+    await settlePool(pool, id, { nowMs: AFTER, actor: 'test' });
+    const after = (await app.inject({ method: 'GET', url: `/admin/prize-pools/${id}/preview`, headers: admin })).json();
+    expect(after.standings).toEqual([]);
+    expect(after.winners.map((w: { user_id: string; rank: number; rp_amount: number }) => [w.user_id, w.rank, w.rp_amount])).toEqual([[a, 1, 500], [b, 2, 300]]);
+    expect(after.credited_rp).toBe(800);
+  });
+
   it('refuses to settle before the end, and the job settles due pools', async () => {
     const country = await freshCountry();
     const winner = await player(country);

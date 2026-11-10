@@ -12,6 +12,10 @@ export type StaffRole = 'viewer' | 'reviewer' | 'admin';
 export const ROLE_RANK: Record<StaffRole, number> = { viewer: 1, reviewer: 2, admin: 3 };
 
 const SESSION_HOURS = 12;
+/** Staff are signed out after this long without activity (owner, 2026-11-10). */
+export const IDLE_MINUTES = 15;
+/** last_active_at is written at most this often, to keep writes low. */
+const ACTIVITY_WRITE_MS = 30_000;
 const MAX_FAILED = 5;
 const LOCK_MINUTES = 15;
 
@@ -110,8 +114,8 @@ export async function login(db: pg.Pool, input: { email: string; password: strin
   const token = randomBytes(32).toString('base64url');
   const csrf = randomBytes(24).toString('base64url');
   await db.query(
-    `INSERT INTO staff_sessions (staff_id, token_hash, csrf_token, expires_at)
-     VALUES ($1, $2, $3, to_timestamp($4 / 1000.0) + make_interval(hours => $5))`,
+    `INSERT INTO staff_sessions (staff_id, token_hash, csrf_token, expires_at, last_active_at)
+     VALUES ($1, $2, $3, to_timestamp($4 / 1000.0) + make_interval(hours => $5), to_timestamp($4 / 1000.0))`,
     [staff.id, hashToken(token), csrf, input.nowMs, SESSION_HOURS],
   );
   return { token, csrf };
@@ -124,18 +128,48 @@ interface SessionRow {
   id: string;
   email: string;
   role: StaffRole;
+  last_active_at: Date;
 }
 
 export async function sessionFor(db: Db, token: string | undefined, nowMs: number): Promise<SessionRow | null> {
   if (!token) return null;
   const result = await db.query<SessionRow>(
-    `SELECT s.id AS session_id, s.totp_passed, s.csrf_token, u.id, u.email, u.role
+    `SELECT s.id AS session_id, s.totp_passed, s.csrf_token, s.last_active_at, u.id, u.email, u.role
      FROM staff_sessions s JOIN staff_users u ON u.id = s.staff_id
      WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > to_timestamp($2 / 1000.0)
        AND u.status = 'active'`,
     [hashToken(token), nowMs],
   );
   return result.rows[0] ?? null;
+}
+
+/**
+ * A signed-in session that is still in use. After 15 minutes without a
+ * request the session is ended for good (the server decides, not the
+ * browser) and 'idle' comes back; otherwise its activity time moves on.
+ */
+export async function activeSession(
+  db: Db,
+  token: string | undefined,
+  nowMs: number,
+): Promise<{ session: SessionRow } | { idle: true } | null> {
+  const session = await sessionFor(db, token, nowMs);
+  if (!session) return null;
+  const quietMs = nowMs - session.last_active_at.getTime();
+  if (quietMs > IDLE_MINUTES * 60_000) {
+    await db.query(
+      `UPDATE staff_sessions SET revoked_at = to_timestamp($2 / 1000.0) WHERE id = $1 AND revoked_at IS NULL`,
+      [session.session_id, nowMs],
+    );
+    if (session.totp_passed) {
+      await writeAudit(db, { actor: `staff:${session.email}`, action: 'signed_out_idle', entity: 'staff_user', entityId: session.id });
+    }
+    return { idle: true };
+  }
+  if (quietMs > ACTIVITY_WRITE_MS) {
+    await db.query('UPDATE staff_sessions SET last_active_at = to_timestamp($2 / 1000.0) WHERE id = $1', [session.session_id, nowMs]);
+  }
+  return { session };
 }
 
 /** Step 2: the authenticator code. Each code works once. */
@@ -171,6 +205,21 @@ export async function listStaff(db: Db) {
     `SELECT id, email, role, status, last_login_at, created_at FROM staff_users ORDER BY created_at`,
   );
   return result.rows;
+}
+
+/** Changes another staff member's role; their sessions end so the new role applies at once. */
+export async function setStaffRole(db: pg.Pool, input: { id: string; role: StaffRole; actor: Staff }) {
+  if (input.id === input.actor.id) throw new StaffAuthError('cannot_change_own_role', 409);
+  const before = await db.query<{ role: StaffRole }>('SELECT role FROM staff_users WHERE id = $1', [input.id]);
+  if (!before.rows[0]) throw new StaffAuthError('unknown_staff', 404);
+  if (before.rows[0].role === input.role) return { id: input.id, role: input.role };
+  await db.query('UPDATE staff_users SET role = $2 WHERE id = $1', [input.id, input.role]);
+  await db.query('UPDATE staff_sessions SET revoked_at = now() WHERE staff_id = $1 AND revoked_at IS NULL', [input.id]);
+  await writeAudit(db, {
+    actor: actorOf(input.actor), action: 'set_role', entity: 'staff_user', entityId: input.id,
+    before: { role: before.rows[0].role }, after: { role: input.role },
+  });
+  return { id: input.id, role: input.role };
 }
 
 export async function setStaffStatus(db: pg.Pool, input: { id: string; status: 'active' | 'disabled'; actor: Staff }) {

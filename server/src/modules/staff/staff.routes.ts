@@ -11,6 +11,9 @@ import {
   passTotp,
   ROLE_RANK,
   sessionFor,
+  activeSession,
+  setStaffRole,
+  IDLE_MINUTES,
   setStaffStatus,
   actorOf,
   type Staff,
@@ -48,7 +51,9 @@ export type StaffGuard = (role: StaffRole) => (request: FastifyRequest, reply: F
 export function staffGuard(deps: AdminDeps): StaffGuard {
   const now = deps.now ?? Date.now;
   return (role) => async (request, reply) => {
-    const session = await sessionFor(deps.pool, request.cookies[STAFF_COOKIE], now());
+    const found = await activeSession(deps.pool, request.cookies[STAFF_COOKIE], now());
+    if (found && 'idle' in found) return reply.code(401).send({ error: 'session_idle' });
+    const session = found?.session;
     if (!session || !session.totp_passed) {
       return reply.code(401).send({ error: 'unauthorized' });
     }
@@ -117,10 +122,27 @@ export function registerStaffRoutes(app: FastifyInstance, deps: AdminDeps, guard
 
   app.get('/admin/auth/me', { preHandler: guard('viewer') }, async (request) => {
     const session = await sessionFor(pool, request.cookies[STAFF_COOKIE], now());
-    return { ...request.staff, csrf: session?.csrf_token };
+    return { ...request.staff, csrf: session?.csrf_token, idle_minutes: IDLE_MINUTES };
   });
 
   app.get('/admin/staff', { preHandler: guard('admin') }, () => listStaff(pool));
+
+  app.post<{ Params: { id: string }; Body: { role: StaffRole } }>(
+    '/admin/staff/:id/role',
+    {
+      preHandler: guard('admin'),
+      schema: {
+        params: { type: 'object', properties: { id: { type: 'string', format: 'uuid' } } },
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['role'],
+          properties: { role: { type: 'string', enum: ['viewer', 'reviewer', 'admin'] } },
+        },
+      },
+    },
+    async (request) => setStaffRole(pool, { id: request.params.id, role: request.body.role, actor: request.staff! }),
+  );
 
   app.post<{ Body: { email: string; role: StaffRole } }>(
     '/admin/staff',

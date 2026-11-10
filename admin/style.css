@@ -142,3 +142,19 @@ th .sort:hover { color: var(--blue-deep); background: var(--tint-blue); }
 th[aria-sort="ascending"] .sort, th[aria-sort="descending"] .sort { color: var(--blue-deep); }
 th.num .sort { text-align: right; }
 .arrow { font-size: 11px; }
+
+/* Detail pages */
+.button-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 16px; }
+a.button { display: inline-block; padding: 9px 16px; border-radius: 10px; font-weight: 600; text-decoration: none; background: var(--blue); color: #fff; }
+a.button.secondary { background: var(--tint-blue); color: var(--blue-deep); }
+.notes { list-style: none; padding: 0; margin: 0 0 8px; }
+.notes li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; white-space: pre-wrap; }
+.note-meta { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+textarea.note-input { min-height: 80px; font-family: inherit; font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+.chip { background: #FFF1E3; color: var(--orange-deep); border-radius: 999px; padding: 4px 12px; font-weight: 600; font-size: 13px; }
+tr.winning td { background: #FAFBFE; }
+.pos { color: var(--success); font-weight: 600; }
+.neg { color: var(--ink); font-weight: 600; }
+select.compact { width: auto; padding: 4px 8px; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--ground); padding: 1px 5px; border-radius: 6px; }

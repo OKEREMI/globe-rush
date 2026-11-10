@@ -203,16 +203,15 @@ async function act(button, fn, done, options = {}) {
   }
 }
 
-function lockButton(button) {
-  const text = button.textContent;
-  button.disabled = true;
-  button.classList.add('busy');
-  button.setAttribute('aria-busy', 'true');
+/** Locks a button (or a menu) while its action runs. */
+function lockButton(control) {
+  control.disabled = true;
+  control.classList.add('busy');
+  control.setAttribute('aria-busy', 'true');
   return () => {
-    button.disabled = false;
-    button.classList.remove('busy');
-    button.removeAttribute('aria-busy');
-    button.textContent = text;
+    control.disabled = false;
+    control.classList.remove('busy');
+    control.removeAttribute('aria-busy');
   };
 }
 
@@ -284,7 +283,8 @@ function confirmBox(options) {
 const main = () => document.getElementById('main');
 
 function page(title, ...content) {
-  main().replaceChildren(h('h1', {}, title), ...content);
+  const parts = content.flat(Infinity).filter((part) => part !== null && part !== undefined && part !== false && part !== '');
+  main().replaceChildren(h('h1', {}, title), ...parts);
   main().focus({ preventScroll: true });
 }
 

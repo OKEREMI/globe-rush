@@ -105,18 +105,22 @@ export async function backfillPhoneLast4(
 
 export async function userRecord(pool: pg.Pool, userId: string) {
   const user = await pool.query(
-    `SELECT id, display_name, country, status, adult_from, wallet_frozen_at, created_at,
-            COALESCE(adult_from <= (now() AT TIME ZONE 'UTC')::date, false) AS is_adult
-     FROM users WHERE id = $1`,
+    `SELECT u.id, u.display_name, ${PLAYER_NAME_SQL} AS name, u.country, u.status, u.adult_from, u.wallet_frozen_at,
+            u.created_at, u.phone_last4, u.birth_year IS NOT NULL AS age_set,
+            COALESCE(u.adult_from <= (now() AT TIME ZONE 'UTC')::date, false) AS is_adult,
+            (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = u.id) AS last_active,
+            (SELECT count(*)::int FROM rounds r WHERE r.user_id = u.id) AS rounds,
+            (SELECT count(*)::int FROM daily_attempts a WHERE a.user_id = u.id AND a.submitted_at IS NOT NULL) AS daily_puzzles
+     FROM users u WHERE u.id = $1`,
     [userId],
   );
   if (!user.rows[0]) throw new AuthError('unknown_user', 404);
-  const [rp, xp, ledger, flags, withdrawals, destinations, referrals] = await Promise.all([
+  const [rp, xp, ledger, flags, withdrawals, destinations, referrals, devices, freezes, notes] = await Promise.all([
     readBalance(pool, userId, 'RP'),
     readBalance(pool, userId, 'XP'),
     pool.query(
       `SELECT id, currency, amount::int AS amount, reason, ref_type, ref_id, available_at, created_at
-       FROM ledger_entries WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100`,
+       FROM ledger_entries WHERE user_id = $1 ORDER BY created_at DESC LIMIT 25`,
       [userId],
     ),
     pool.query(`SELECT id, signal, score, details, resolved_by, resolved_at, created_at FROM risk_flags WHERE user_id = $1 ORDER BY created_at DESC`, [userId]),
@@ -126,12 +130,30 @@ export async function userRecord(pool: pg.Pool, userId: string) {
       [userId],
     ),
     pool.query(
-      `SELECT id, method, bank_name, account_last4, resolved_name, status FROM payout_destinations WHERE user_id = $1`,
+      `SELECT id, method, bank_name, account_last4, resolved_name, status, created_at FROM payout_destinations
+       WHERE user_id = $1 ORDER BY created_at`,
       [userId],
     ),
     pool.query(
       `SELECT referrer_id, referred_id, status, block_reason, play_days, created_at FROM referrals
        WHERE referrer_id = $1 OR referred_id = $1`,
+      [userId],
+    ),
+    // Devices by a hash of their id (never the raw id), with how many other accounts used each.
+    pool.query(
+      `SELECT left(d.device_hash, 10) AS device, d.integrity_verdict, d.first_seen, d.last_seen,
+              (SELECT count(DISTINCT o.user_id)::int FROM devices o WHERE o.device_hash = d.device_hash AND o.user_id <> d.user_id) AS other_accounts
+       FROM devices d WHERE d.user_id = $1 ORDER BY d.last_seen DESC`,
+      [userId],
+    ),
+    pool.query(
+      `SELECT action, actor, after ->> 'reason' AS reason, at FROM audit_log
+       WHERE entity = 'user' AND entity_id = $1 AND action IN ('freeze_wallet', 'unfreeze_wallet') ORDER BY at DESC`,
+      [userId],
+    ),
+    pool.query(
+      `SELECT n.id, n.body, n.created_at, s.email AS staff FROM staff_notes n JOIN staff_users s ON s.id = n.staff_id
+       WHERE n.user_id = $1 ORDER BY n.created_at DESC`,
       [userId],
     ),
   ]);
@@ -143,7 +165,55 @@ export async function userRecord(pool: pg.Pool, userId: string) {
     withdrawals: withdrawals.rows,
     destinations: destinations.rows,
     referrals: referrals.rows,
+    devices: devices.rows,
+    freeze_history: freezes.rows,
+    notes: notes.rows,
   };
+}
+
+export const LEDGER_SORTABLE = ['at', 'amount'] as const;
+
+export interface LedgerListQuery extends ListQuery {
+  currency?: 'RP' | 'XP';
+  reason?: string;
+}
+
+/** One player's ledger, newest first, 25 a page (the ledger itself never changes). */
+export async function playerLedger(pool: pg.Pool, userId: string, query: LedgerListQuery) {
+  const where = new Where();
+  where.add(`user_id = ${where.param(userId)}`);
+  if (query.currency) where.add(`currency = ${where.param(query.currency)}`);
+  if (query.reason) where.add(`reason = ${where.param(query.reason)}`);
+  where.dateRange('created_at', query);
+  const { page, pageSize, offset } = paging(query);
+  const total = await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM ledger_entries ${where.sql()}`, where.params);
+  const rows = await pool.query(
+    `SELECT id, currency, amount::int AS amount, reason, ref_type, ref_id, available_at, created_at
+     FROM ledger_entries ${where.sql()}
+     ${orderBy(query, { at: 'created_at', amount: 'amount' }, { sort: 'at', dir: 'desc' }, 'id')}
+     LIMIT ${pageSize} OFFSET ${offset}`,
+    where.params,
+  );
+  return { rows: rows.rows, total: total.rows[0]!.n, page, page_size: pageSize };
+}
+
+/** A staff note on a player. Notes are add-only: the database login can't change or delete them. */
+export async function addStaffNote(pool: pg.Pool, input: { userId: string; body: string; staff: Staff }) {
+  const body = input.body.trim();
+  if (body.length < 3) throw new AuthError('note_too_short', 400);
+  return withTransaction(pool, async (client) => {
+    const user = await client.query('SELECT 1 FROM users WHERE id = $1', [input.userId]);
+    if (!user.rowCount) throw new AuthError('unknown_user', 404);
+    const note = await client.query<{ id: string; created_at: Date }>(
+      `INSERT INTO staff_notes (user_id, staff_id, body) VALUES ($1, $2, $3) RETURNING id, created_at`,
+      [input.userId, input.staff.id, body],
+    );
+    await writeAudit(client, {
+      actor: actorOf(input.staff), action: 'add_note', entity: 'user', entityId: input.userId,
+      after: { note_id: note.rows[0]!.id, body },
+    });
+    return { id: note.rows[0]!.id, body, created_at: note.rows[0]!.created_at, staff: input.staff.email };
+  });
 }
 
 export async function setWalletFrozen(pool: pg.Pool, input: { userId: string; frozen: boolean; reason: string; staff: Staff }) {

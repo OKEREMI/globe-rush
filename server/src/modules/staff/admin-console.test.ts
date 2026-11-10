@@ -345,3 +345,97 @@ describe('step 3: tables', () => {
 });
 
 const ADMIN_EMAIL = 'admin@test.globerush';
+
+describe('step 4: detail pages and idle sign-out', () => {
+  const PLAYER = '43850643-d587-40aa-8ce5-8e022e57796e';
+  const record = {
+    user: { id: PLAYER, name: 'Player 4821', display_name: null, country: 'NG', status: 'active', wallet_frozen_at: null, created_at: '2026-11-09T10:00:00Z', phone_last4: '2347', is_adult: true, last_active: '2026-11-10T21:00:00Z', rounds: 12, daily_puzzles: 2 },
+    balances: { rp: { available: 2600, pending: 15 }, xp: { available: 840, pending: 0 } },
+    ledger: [], risk_flags: [], withdrawals: [], destinations: [], referrals: [],
+    devices: [{ device: 'a1b2c3d4e5', integrity_verdict: null, first_seen: '2026-11-09T10:00:00Z', last_seen: '2026-11-10T21:00:00Z', other_accounts: 2 }],
+    freeze_history: [{ action: 'freeze_wallet', actor: 'staff:ops@globerush.test', reason: 'Checking activity', at: '2026-11-10T22:00:00Z' }],
+    notes: [{ id: 'n1', body: 'Called the player.', created_at: '2026-11-10T22:05:00Z', staff: 'ops@globerush.test' }],
+  };
+  const ledger = { rows: [{ id: 'l1', currency: 'RP', amount: -400, reason: 'withdrawal', available_at: '2026-11-10T21:31:59Z', created_at: '2026-11-10T21:31:59Z' }], total: 1, page: 1, page_size: 25 };
+
+  it('the player page shows profile, balances, notes, freeze history, devices and a paged ledger', async () => {
+    const ui = await openConsole(server({
+      [`GET /admin/users/${PLAYER}`]: [200, record],
+      [`GET /admin/users/${PLAYER}/ledger`]: [200, ledger],
+      [`POST /admin/users/${PLAYER}/notes`]: [201, { id: 'n2' }],
+    }), { hash: `#users/${PLAYER}` });
+    const text = ui.text();
+    expect(ui.document.querySelector('h1')!.textContent).toBe('Player 4821');
+    expect(text).toContain('RP available2,600');
+    expect(text).toContain('•••• 2347');
+    expect(text).toContain('Called the player.');
+    expect(text).toContain('Checking activity');
+    expect(text).toContain('1 of these devices were also used by other accounts');
+    expect(text).toContain('-400');
+    expect(ui.calls.some((c) => c.path === `/admin/users/${PLAYER}/ledger`)).toBe(true);
+    ui.fill('textarea[name="body"]', '  Confirmed the payout account.  ');
+    await ui.submit(ui.document.querySelector('textarea[name="body"]')!.closest('form'));
+    expect(ui.calls.find((c) => c.method === 'POST')!.body).toEqual({ body: 'Confirmed the payout account.' });
+    expect(ui.toasts()).toContain('Note added.');
+  });
+
+  it('a prize pool shows the live leaderboard before settling and the winners after', async () => {
+    const pool = { id: 'p1', title: 'Weekly prize', sponsor: 'Indomie', mode: 'quick', rules: 'Best single round counts.', period_start: '2026-11-09T00:00:00Z', period_end: '2099-11-15T22:59:00Z', total_rp: 1000, winners_count: 3, prizes: [500, 300, 200], status: 'live' };
+    const live = await openConsole(server({
+      'GET /admin/prize-pools/p1/preview': [200, { ...pool, standings: [{ rank: 1, user_id: PLAYER, score: 2140, reached_at: '2026-11-10T10:00:00Z', prize_rp: 500 }], winners: [], credited_rp: 0 }],
+    }), { hash: '#pools/p1' });
+    expect(live.text()).toContain('Live leaderboard');
+    expect(live.text()).toContain('What each place would win if the pool ended now');
+    expect(live.button('Settle now')).toBeNull(); // not ended yet
+    const settled = await openConsole(server({
+      'GET /admin/prize-pools/p1/preview': [200, { ...pool, status: 'settled', period_end: '2026-11-10T00:00:00Z', standings: [], winners: [{ rank: 1, user_id: PLAYER, score: 2140, reached_at: '2026-11-10T10:00:00Z', rp_amount: 500, credited_at: '2026-11-10T23:00:00Z' }], credited_rp: 500 }],
+    }), { hash: '#pools/p1' });
+    expect(settled.text()).toContain('Winners');
+    expect(settled.text()).toContain('500 RP');
+    expect(settled.text()).not.toContain('Live leaderboard');
+  });
+
+  it('a sponsor page lists payments, pools and campaigns', async () => {
+    const ui = await openConsole(server({
+      'GET /admin/sponsors/s1': [200, {
+        sponsor: { id: 's1', name: 'Indomie', contact: 'ads@example.com', created_at: '2026-11-01T10:00:00Z' },
+        campaigns: [], payments: [{ id: 'm1', amount_kobo: 5000000, received_on: '2026-11-01', reference: 'TRF-1', entered_by: 'ops@globerush.test' }],
+        paid_kobo: 5000000, pools: [{ id: 'p1', title: 'Weekly prize', mode: 'quick', status: 'live', total_rp: 1000, period_end: '2026-11-15T22:59:00Z' }],
+      }],
+    }), { hash: '#sponsors/s1' });
+    expect(ui.text()).toContain('Paid to us₦50,000.00');
+    expect(ui.text()).toContain('TRF-1');
+    expect(ui.document.querySelector('a[href="#pools/p1"]')).not.toBeNull();
+  });
+
+  it('changing a staff role asks first, and putting it back cancels', async () => {
+    const staff = [{ id: 'z', email: 'zara@globerush.test', role: 'viewer', status: 'active', last_login_at: null }];
+    const ui = await openConsole(server({ 'GET /admin/staff': [200, staff], 'POST /admin/staff/z/role': [200, { id: 'z', role: 'reviewer' }] }), { hash: '#staff' });
+    const select = ui.document.querySelector('select[aria-label="Role for zara@globerush.test"]') as HTMLSelectElement;
+    select.value = 'reviewer';
+    select.dispatchEvent(new ui.window.Event('change'));
+    await ui.settle();
+    expect(ui.document.querySelector('.dialog')!.textContent).toContain('Make zara@globerush.test a reviewer?');
+    await ui.click(ui.button('Change role'));
+    expect(ui.calls.find((c) => c.method === 'POST')!.body).toEqual({ role: 'reviewer' });
+    expect(ui.toasts()).toContain('zara@globerush.test is now a reviewer.');
+  });
+
+  it('warns a minute before the 15-minute sign-out, and signs out at 15', async () => {
+    let now = Date.parse('2026-11-10T22:00:00Z');
+    const ui = await openConsole(server({ 'GET /admin/overview': [500, null] }), { now });
+    const tick = async (ms: number) => {
+      now += ms;
+      ui.window.eval(`Date.now = () => ${now}; checkIdle();`);
+      await ui.settle();
+    };
+    await tick(13 * 60_000);
+    expect(ui.document.getElementById('idle-warning')).toBeNull();
+    await tick(60_000 + 5_000);
+    expect(ui.document.getElementById('idle-warning')!.textContent).toContain('signed out in about');
+    await tick(60_000);
+    expect(ui.document.getElementById('idle-warning')).toBeNull();
+    expect(ui.document.querySelector('h1')!.textContent).toBe('Sign in');
+    expect(ui.toasts()).toContain('You were signed out after 15 minutes without activity.');
+  });
+});

@@ -10,6 +10,7 @@ import {
   createCampaign,
   createSponsor,
   listSponsors,
+  sponsorDetails,
   SPONSOR_SORTABLE,
   nextSponsoredVideo,
   setCampaignStatus,
@@ -66,6 +67,12 @@ export function registerSponsorRoutes(app: FastifyInstance, deps: SponsorRouteDe
     '/admin/sponsors',
     { preHandler: guard('viewer'), schema: { querystring: listSchema(SPONSOR_SORTABLE) } },
     (request) => listSponsors(pool, request.query),
+  );
+
+  app.get<{ Params: { id: string } }>(
+    '/admin/sponsors/:id',
+    { preHandler: guard('viewer'), schema: { params: { type: 'object', properties: { id: { type: 'string', format: 'uuid' } } } } },
+    (request) => sponsorDetails(pool, request.params.id),
   );
 
   app.get('/admin/sponsor-campaigns', { preHandler: guard('viewer') }, () => campaignReport(pool));

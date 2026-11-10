@@ -273,8 +273,17 @@ export async function previewPool(db: pg.Pool, id: string) {
   const row = (await poolsFor(db, 'p.id = $1', [id]))[0];
   if (!row) throw new AuthError('unknown_pool', 404);
   const amounts = prizeAmounts(row);
+  if (row.status === 'settled') {
+    // After settling: the winners as credited, never recomputed.
+    const winners = await db.query<{ rank: number; user_id: string; score: number; reached_at: Date; rp_amount: number; credited_at: Date }>(
+      `SELECT rank, user_id, score, reached_at, rp_amount, created_at AS credited_at FROM prize_awards WHERE pool_id = $1 ORDER BY rank`,
+      [row.id],
+    );
+    return { ...publicView(row), standings: [], winners: winners.rows, credited_rp: winners.rows.reduce((sum, w) => sum + w.rp_amount, 0) };
+  }
+  // Before settling: the live leaderboard, with what each place would win if the pool ended now.
   const top = await standings(db, row, Math.max(amounts.length, 20));
-  return { ...publicView(row), standings: top.map((s, i) => ({ ...s, prize_rp: amounts[i] ?? 0 })) };
+  return { ...publicView(row), standings: top.map((s, i) => ({ ...s, prize_rp: amounts[i] ?? 0 })), winners: [], credited_rp: 0 };
 }
 
 export const POOL_SORTABLE = ['ends', 'starts', 'total', 'title', 'created'] as const;

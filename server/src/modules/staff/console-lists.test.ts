@@ -213,3 +213,70 @@ describe('tables: search, filters, sorting, pages, dates (step 3)', () => {
     expect((await get('/admin/prize-pools?status=paused')).statusCode).toBe(400);
   });
 });
+
+describe('detail pages (step 4)', () => {
+  it('a player record shows devices shared with other accounts, freeze history and notes', async () => {
+    const id = await insertUser(pool, ADULT);
+    const other = await insertUser(pool, ADULT);
+    const device = randomUUID();
+    await pool.query('INSERT INTO devices (user_id, device_hash) VALUES ($1, $2), ($3, $2)', [id, device, other]);
+    const reviewer = await staffHeaders(pool, 'reviewer');
+    await post(`/admin/users/${id}/freeze`, { reason: 'Checking activity' }, reviewer);
+    await post(`/admin/users/${id}/unfreeze`, { reason: 'All clear' }, reviewer);
+    const note = await post(`/admin/users/${id}/notes`, { body: '  Called the player; they confirmed the payout account.  ' }, reviewer);
+    expect(note.statusCode).toBe(201);
+    expect(note.json()).toMatchObject({ body: 'Called the player; they confirmed the payout account.' });
+    const record = (await get(`/admin/users/${id}`, viewer)).json();
+    expect(record.devices).toEqual([expect.objectContaining({ device: device.slice(0, 10), other_accounts: 1 })]);
+    expect(record.freeze_history.map((f: { action: string; reason: string }) => [f.action, f.reason])).toEqual([
+      ['unfreeze_wallet', 'All clear'],
+      ['freeze_wallet', 'Checking activity'],
+    ]);
+    expect(record.notes).toEqual([expect.objectContaining({ body: 'Called the player; they confirmed the payout account.' })]);
+    expect(record.user).toMatchObject({ rounds: 0, daily_puzzles: 0 });
+  });
+
+  it('notes are add-only: viewers cannot add, and the database refuses edits and deletions', async () => {
+    const id = await insertUser(pool, ADULT);
+    expect((await post(`/admin/users/${id}/notes`, { body: 'Viewer note' }, viewer)).statusCode).toBe(403);
+    expect((await post(`/admin/users/${id}/notes`, { body: 'no' })).json()).toMatchObject({ error: 'invalid_input', field: 'body' });
+    const note = (await post(`/admin/users/${id}/notes`, { body: 'Keep this note' })).json();
+    await expect(pool.query(`UPDATE staff_notes SET body = 'changed' WHERE id = $1`, [note.id])).rejects.toThrow(/permission denied/);
+    await expect(pool.query(`DELETE FROM staff_notes WHERE id = $1`, [note.id])).rejects.toThrow(/permission denied/);
+    const audit = await pool.query(`SELECT action, after FROM audit_log WHERE entity = 'user' AND entity_id = $1`, [id]);
+    expect(audit.rows).toEqual([{ action: 'add_note', after: { note_id: note.id, body: 'Keep this note' } }]);
+  });
+
+  it('pages a player ledger and filters it by currency', async () => {
+    const id = await insertUser(pool, ADULT);
+    for (let i = 0; i < 30; i += 1) {
+      await pool.query(
+        `INSERT INTO ledger_entries (user_id, currency, amount, reason, ref_type, ref_id, available_at) VALUES ($1, $2, $3, 'adjustment', 'adjustment', $4, now())`,
+        [id, i % 3 === 0 ? 'XP' : 'RP', i + 1, randomUUID()],
+      );
+    }
+    const first = (await get(`/admin/users/${id}/ledger`)).json();
+    expect(first).toMatchObject({ total: 30, page: 1, page_size: 25 });
+    expect(first.rows).toHaveLength(25);
+    expect((await get(`/admin/users/${id}/ledger?page=2`)).json().rows).toHaveLength(5);
+    expect((await get(`/admin/users/${id}/ledger?currency=XP`)).json().total).toBe(10);
+    const biggest = (await get(`/admin/users/${id}/ledger?sort=amount&dir=desc&page_size=1`)).json();
+    expect(biggest.rows[0].amount).toBe(30);
+  });
+
+  it('a sponsor page shows campaigns, payments received and prize pools', async () => {
+    const name = `Detail ${randomUUID().slice(0, 6)}`;
+    const id = (await post('/admin/sponsors', { name, contact: 'brand@example.com' })).json().id as string;
+    const staffId = (await pool.query<{ id: string }>(`SELECT id FROM staff_users LIMIT 1`)).rows[0]!.id;
+    await pool.query(
+      `INSERT INTO sponsor_payments (sponsor_id, amount_kobo, received_on, reference, entered_by) VALUES ($1, 5000000, '2026-11-01', 'TRF-1', $2), ($1, 2500000, '2026-11-05', 'TRF-2', $2)`,
+      [id, staffId],
+    );
+    const body = (await get(`/admin/sponsors/${id}`, viewer)).json();
+    expect(body.sponsor).toMatchObject({ name, contact: 'brand@example.com' });
+    expect(body.payments.map((p: { reference: string }) => p.reference)).toEqual(['TRF-2', 'TRF-1']);
+    expect(body.paid_kobo).toBe(7500000);
+    expect(body).toMatchObject({ campaigns: [], pools: [] });
+    expect((await get(`/admin/sponsors/${randomUUID()}`)).json().error).toBe('unknown_sponsor');
+  });
+});

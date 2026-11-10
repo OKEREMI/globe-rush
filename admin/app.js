@@ -8,6 +8,7 @@ const nav = () => document.getElementById('nav');
 
 function showLogin(why) {
   state.me = null;
+  if (typeof closeIdleWarning === 'function') closeIdleWarning();
   nav().hidden = true;
   document.getElementById('who').textContent = '';
   if (why === 'idle') toast(ERRORS.session_idle, false);
@@ -218,7 +219,7 @@ async function withdrawalsPage(_arg, params) {
 // ---------------------------------------------------------------- players
 
 async function usersPage(userId, params) {
-  if (userId) return userRecordPage(userId);
+  if (userId) return userRecordPage(userId, params);
   const q = params.get('q') || '';
   const { element } = await listView({
     endpoint: '/admin/users',
@@ -247,8 +248,28 @@ async function usersPage(userId, params) {
   return undefined;
 }
 
-async function userRecordPage(userId) {
-  const r = await api('GET', `/admin/users/${userId}`);
+async function userRecordPage(userId, params) {
+  const [r, ledger] = await Promise.all([
+    api('GET', `/admin/users/${userId}`),
+    listView({
+      endpoint: `/admin/users/${userId}/ledger`,
+      params,
+      filters: [
+        { name: 'currency', label: 'Currency', options: [['RP', 'RP'], ['XP', 'XP']] },
+        { name: 'reason', label: 'Reason', options: [['round', 'Round'], ['streak', 'Streak'], ['challenge', 'Challenge'], ['prize_award', 'Prize'], ['referral', 'Referral'], ['withdrawal', 'Withdrawal'], ['reversal', 'Returned'], ['adjustment', 'Correction']] },
+      ],
+      dates: 'Between',
+      sort: { sort: 'at', dir: 'desc' },
+      columns: [
+        { title: 'When', sort: 'at', cell: (l) => when(l.created_at) },
+        { title: 'Currency', cell: (l) => l.currency },
+        { title: 'Amount', sort: 'amount', num: true, cell: (l) => h('span', { class: l.amount < 0 ? 'neg' : 'pos' }, `${l.amount > 0 ? '+' : ''}${num(l.amount)}`) },
+        { title: 'Reason', cell: (l) => label(l.reason) },
+        { title: 'Available', cell: (l) => (new Date(l.available_at) > new Date() ? h('span', { class: 'pill pending' }, `pending until ${when(l.available_at)}`) : when(l.available_at)) },
+      ],
+      empty: 'No ledger entries yet.',
+    }),
+  ]);
   const u = r.user;
   const reasonAct = async (button, path, title, done, danger) => {
     const reason = await confirmBox({ title, reason: 'Reason', confirm: 'Confirm', danger });
@@ -267,57 +288,74 @@ async function userRecordPage(userId) {
     },
     (v) => api('POST', '/admin/adjustments', { user_id: userId, amount_rp: Number(v.amount_rp), reason: v.reason.trim() }),
     (result) => (result.needs_second_admin ? 'Large adjustment saved: it waits for a different admin to approve it (Adjustments page).' : 'Adjustment applied.'),
+    { confirm: { title: 'Change this player\'s points?', body: 'A new ledger entry is added; nothing is edited.', confirm: 'Adjust' } },
   );
+  const note = onSubmit(
+    h('form', {},
+      field('Add a note (kept for good: notes cannot be edited or deleted)', h('textarea', { name: 'body', class: 'note-input', required: true, minlength: 3, maxlength: 2000 })),
+      h('p', {}, h('button', { type: 'submit' }, 'Add note'))),
+    (v) => ((v.body || '').trim().length < 3 ? 'The note needs at least 3 characters.' : ''),
+    (v) => api('POST', `/admin/users/${userId}/notes`, { body: v.body.trim() }),
+    'Note added.',
+  );
+  const sharedDevices = r.devices.filter((d) => d.other_accounts > 0).length;
   page(
-    `Player ${u.id.slice(0, 8)}`,
+    u.name,
+    h('p', { class: 'muted' }, `Player ${u.id}`),
     h('div', { class: 'stats' },
-      h('div', { class: 'stat' }, h('div', { class: 'k' }, 'Name'), h('div', { class: 'v' }, u.display_name || '—')),
-      h('div', { class: 'stat' }, h('div', { class: 'k' }, 'Status'), h('div', { class: 'v' }, u.wallet_frozen_at ? 'Wallet frozen' : u.status)),
-      h('div', { class: 'stat' }, h('div', { class: 'k' }, 'RP available / pending'), h('div', { class: 'v' }, `${num(r.balances.rp.available)} / ${num(r.balances.rp.pending)}`)),
-      h('div', { class: 'stat' }, h('div', { class: 'k' }, 'Age'), h('div', { class: 'v' }, u.is_adult ? 'Adult' : 'Under 18'))),
-    can('reviewer')
-      ? h('p', {},
-          u.wallet_frozen_at
+      stat('Status', u.wallet_frozen_at ? 'Wallet frozen' : u.status, u.wallet_frozen_at ? `Since ${when(u.wallet_frozen_at)}` : '', u.wallet_frozen_at ? 'warn' : ''),
+      stat('RP available', num(r.balances.rp.available), `${num(r.balances.rp.pending)} pending`),
+      stat('XP', num(r.balances.xp.available), `${num(u.rounds)} rounds · ${num(u.daily_puzzles)} Daily Puzzles`),
+      stat('Phone', u.phone_last4 ? `•••• ${u.phone_last4}` : '—', 'Only the last 4 digits are shown'),
+      stat('Age', u.is_adult ? 'Adult' : 'Under 18', u.is_adult ? 'Cash rewards on' : 'XP only, no wallet'),
+      stat('Joined', day(u.created_at), u.last_active ? `Last active ${when(u.last_active)}` : 'Not active yet'),
+    ),
+    h('div', { class: 'button-row' },
+      can('reviewer')
+        ? (u.wallet_frozen_at
             ? h('button', { class: 'secondary', onclick: (e) => reasonAct(e.currentTarget, `/admin/users/${userId}/unfreeze`, 'Unfreeze this wallet?', 'Wallet unfrozen.') }, 'Unfreeze wallet')
             : h('button', { class: 'danger', onclick: (e) => reasonAct(e.currentTarget, `/admin/users/${userId}/freeze`, 'Freeze this wallet? The player can still play but cannot withdraw.', 'Wallet frozen.', true) }, 'Freeze wallet'))
-      : '',
+        : '',
+      h('a', { class: 'button secondary', href: `#withdrawals?q=${userId}` }, 'All their withdrawals'),
+      h('a', { class: 'button secondary', href: `#audit?entity=user&entity_id=${userId}` }, 'Their audit log')),
     can('admin') ? h('div', { class: 'card' }, h('h2', { class: 'flush' }, 'Manual adjustment'), adjust) : '',
+    h('h2', {}, 'Staff notes'),
+    can('reviewer') ? h('div', { class: 'card' }, note) : '',
+    r.notes.length
+      ? h('ul', { class: 'notes' }, r.notes.map((n) => h('li', {}, h('div', { class: 'note-meta' }, `${n.staff} · ${when(n.created_at)}`), h('div', {}, n.body))))
+      : h('p', { class: 'muted' }, 'No notes yet.'),
     h('h2', {}, 'Risk flags'),
     table(['When', 'Signal', 'Resolved', ''], r.risk_flags.map((f) => h('tr', {},
       h('td', {}, when(f.created_at)), h('td', {}, label(f.signal)), h('td', {}, f.resolved_at ? `${f.resolved_by}, ${when(f.resolved_at)}` : 'Open'),
       h('td', {}, !f.resolved_at && can('reviewer') ? h('button', { class: 'small secondary', onclick: (e) => reasonAct(e.currentTarget, `/admin/risk-flags/${f.id}/resolve`, 'Resolve this risk flag?', 'Flag resolved.') }, 'Resolve') : ''))),
       'No risk flags.'),
-    h('h2', {}, 'Withdrawals'),
-    table(['Asked', 'Method', '#RP', '#Naira', 'Status'], r.withdrawals.map((w) => h('tr', {},
-      h('td', {}, when(w.created_at)), h('td', {}, w.method), h('td', { class: 'num' }, num(w.amount_rp)), h('td', { class: 'num' }, naira(w.amount_kobo)), h('td', {}, pill(w.status)))),
+    h('h2', {}, 'Freeze history'),
+    table(['When', 'What', 'By', 'Reason'], r.freeze_history.map((f) => h('tr', {},
+      h('td', {}, when(f.at)), h('td', {}, f.action === 'freeze_wallet' ? 'Frozen' : 'Unfrozen'), h('td', {}, f.actor), h('td', {}, f.reason || '—'))),
+      'Never frozen.'),
+    h('h2', {}, 'Withdrawals (latest 50)'),
+    table(['Asked', 'Method', '#RP', '#Naira', 'Status', 'Note'], r.withdrawals.map((w) => h('tr', {},
+      h('td', {}, when(w.created_at)), h('td', {}, w.method === 'bank' ? 'Bank' : 'Airtime'), h('td', { class: 'num' }, num(w.amount_rp)), h('td', { class: 'num' }, naira(w.amount_kobo)), h('td', {}, pill(w.status)), h('td', {}, label(w.reason)))),
       'No withdrawals yet.'),
     h('h2', {}, 'Payout accounts'),
-    table(['Method', 'Account', 'Name at bank', 'Status'], r.destinations.map((d) => h('tr', {},
-      h('td', {}, d.method), h('td', {}, d.bank_name ? `${d.bank_name} ••${d.account_last4}` : `••${d.account_last4 || ''}`), h('td', {}, d.resolved_name || '—'), h('td', {}, pill(d.status)))),
+    table(['Method', 'Account', 'Name at bank', 'Added', 'Status'], r.destinations.map((d) => h('tr', {},
+      h('td', {}, d.method === 'bank' ? 'Bank' : 'Airtime'), h('td', {}, d.bank_name ? `${d.bank_name} ••${d.account_last4}` : `Sign-up phone ••${d.account_last4 || ''}`), h('td', {}, d.resolved_name || '—'), h('td', {}, when(d.created_at)), h('td', {}, pill(d.status)))),
       'No payout accounts added.'),
-    h('h2', {}, 'Ledger (latest 100)'),
-    table(['When', 'Currency', '#Amount', 'Reason', 'Available'], r.ledger.map((l) => h('tr', {},
-      h('td', {}, when(l.created_at)), h('td', {}, l.currency), h('td', { class: 'num' }, num(l.amount)), h('td', {}, label(l.reason)), h('td', {}, when(l.available_at)))),
-      'No ledger entries yet.'),
+    h('h2', {}, 'Devices'),
+    sharedDevices ? h('div', { class: 'msg err' }, `${sharedDevices} of these devices were also used by other accounts. Check before approving payouts.`) : '',
+    table(['Device (hashed)', 'Check', 'First seen', 'Last seen', '#Other accounts'], r.devices.map((d) => h('tr', {},
+      h('td', {}, h('code', {}, d.device)), h('td', {}, d.integrity_verdict || '—'), h('td', {}, when(d.first_seen)), h('td', {}, when(d.last_seen)),
+      h('td', { class: 'num' }, d.other_accounts ? h('span', { class: 'pill failed' }, num(d.other_accounts)) : '0'))),
+      'No devices recorded.'),
+    h('h2', {}, 'Ledger'),
+    ledger.element,
   );
 }
 
 // ---------------------------------------------------------------- prize pools
 
 async function poolsPage(poolId, params) {
-  if (poolId) {
-    const p = await api('GET', `/admin/prize-pools/${poolId}/preview`);
-    return page(
-      p.title,
-      h('p', { class: 'muted' }, `${p.sponsor} · ${p.mode === 'daily' ? 'Daily Puzzle' : 'Quick Rounds'} · ${when(p.period_start)} to ${when(p.period_end)} (Lagos time) · ${num(p.total_rp)} RP`),
-      p.status === 'live' && can('admin') && new Date(p.period_end) <= new Date()
-        ? h('p', {}, h('button', { onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/prize-pools/${poolId}/settle`), 'Pool settled. Winners have been credited.', { confirm: { title: 'Settle this pool now?', body: 'Winners are credited at once. This cannot be undone.', confirm: 'Settle' } }) }, 'Settle now'))
-        : '',
-      table(['#Place', 'Player', '#Score', 'Reached', '#Prize RP'], p.standings.map((s) => h('tr', {},
-        h('td', { class: 'num' }, s.rank), h('td', {}, h('a', { href: `#users/${s.user_id}` }, s.user_id.slice(0, 8))), h('td', { class: 'num' }, num(s.score)), h('td', {}, when(s.reached_at)), h('td', { class: 'num' }, num(s.prize_rp)))),
-        'Nobody has a score in this pool yet.'),
-    );
-  }
+  if (poolId) return poolDetailPage(poolId);
   const [list, sponsorList] = await Promise.all([
     listView({
       endpoint: '/admin/prize-pools',
@@ -378,6 +416,39 @@ async function poolsPage(poolId, params) {
   return undefined;
 }
 
+/** One prize pool: the live leaderboard before settling, the credited winners after. */
+async function poolDetailPage(poolId) {
+  const p = await api('GET', `/admin/prize-pools/${poolId}/preview`);
+  const ended = new Date(p.period_end) <= new Date();
+  const settled = p.status === 'settled';
+  const playerCell = (id) => h('a', { href: `#users/${id}` }, id.slice(0, 8));
+  page(
+    p.title,
+    h('p', { class: 'muted' }, `${p.sponsor} · ${p.mode === 'daily' ? 'Daily Puzzle' : 'Quick Rounds'} · ${when(p.period_start)} to ${when(p.period_end)} (Lagos time)`),
+    h('div', { class: 'stats' },
+      stat('Status', p.status, settled ? 'Winners credited' : ended ? 'Ended: ready to settle' : 'Running', ended && !settled && p.status === 'live' ? 'warn' : ''),
+      stat('Prize pool', `${num(p.total_rp)} RP`, `${num(p.winners_count)} winning places`),
+      stat(settled ? 'Credited' : 'Players with a score', settled ? `${num(p.credited_rp)} RP` : num(p.standings.length), settled ? 'Pending 24 hours in their wallets' : 'Boosted and offline rounds never count'),
+    ),
+    h('div', { class: 'card' }, h('h2', { class: 'flush' }, 'Prize split'),
+      h('div', { class: 'chips' }, p.prizes.map((rp, i) => h('span', { class: 'chip' }, `#${i + 1} · ${num(rp)} RP`))),
+      h('p', { class: 'muted' }, p.rules)),
+    p.status === 'live' && can('admin') && ended
+      ? h('p', {}, h('button', { onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/prize-pools/${poolId}/settle`), 'Pool settled. Winners have been credited.', { confirm: { title: 'Settle this pool now?', body: 'Winners are credited at once (pending 24 hours). This cannot be undone.', confirm: 'Settle' } }) }, 'Settle now'))
+      : '',
+    settled
+      ? [h('h2', {}, 'Winners'),
+         table(['#Place', 'Player', '#Score', 'Reached', '#Credited RP', 'Credited'], p.winners.map((w) => h('tr', {},
+           h('td', { class: 'num' }, w.rank), h('td', {}, playerCell(w.user_id)), h('td', { class: 'num' }, num(w.score)), h('td', {}, when(w.reached_at)), h('td', { class: 'num' }, num(w.rp_amount)), h('td', {}, when(w.credited_at)))),
+           'Nobody qualified, so nothing was credited.')]
+      : [h('h2', {}, 'Live leaderboard'),
+         h('p', { class: 'muted' }, 'What each place would win if the pool ended now. It changes as people play.'),
+         table(['#Place', 'Player', '#Score', 'Reached', '#Would win RP'], p.standings.map((st) => h('tr', { class: st.prize_rp ? 'winning' : '' },
+           h('td', { class: 'num' }, st.rank), h('td', {}, playerCell(st.user_id)), h('td', { class: 'num' }, num(st.score)), h('td', {}, when(st.reached_at)), h('td', { class: 'num' }, st.prize_rp ? num(st.prize_rp) : '—'))),
+           'Nobody has a score in this pool yet.')],
+  );
+}
+
 /** Publish and Cancel for a draft pool. */
 function poolActions(p) {
   if (!can('admin') || p.status !== 'draft') return '';
@@ -407,7 +478,8 @@ function checkPool(v) {
 
 // ---------------------------------------------------------------- sponsors
 
-async function sponsorsPage(_arg, params) {
+async function sponsorsPage(sponsorId, params) {
+  if (sponsorId) return sponsorDetailPage(sponsorId);
   const [list, report, all] = await Promise.all([
     listView({
       endpoint: '/admin/sponsors',
@@ -416,7 +488,7 @@ async function sponsorsPage(_arg, params) {
       dates: 'Added between',
       sort: { sort: 'added', dir: 'desc' },
       columns: [
-        { title: 'Sponsor', sort: 'name', cell: (s) => s.name },
+        { title: 'Sponsor', sort: 'name', cell: (s) => h('a', { href: `#sponsors/${s.id}` }, s.name) },
         { title: 'Contact', cell: (s) => s.contact || '—' },
         { title: 'Campaigns', num: true, cell: (s) => num(s.campaigns) },
         { title: 'Prize pools', sort: 'pools', num: true, cell: (s) => num(s.prize_pools) },
@@ -453,6 +525,31 @@ async function sponsorsPage(_arg, params) {
     table(['Sponsor', 'Placement', 'Status', '#Views used', '#Budget views', '#Billable', '#RP spent'], report.campaigns.map((c) => h('tr', {},
       h('td', {}, c.sponsor), h('td', {}, c.placement), h('td', {}, pill(c.status)), h('td', { class: 'num' }, num(c.views_used)),
       h('td', { class: 'num' }, num(c.budget_views)), h('td', { class: 'num' }, naira(c.billable_kobo)), h('td', { class: 'num' }, num(c.spent_rp)))),
+      'No video campaigns.'),
+  );
+}
+
+/** One sponsor: campaigns, payments received and prize pools. */
+async function sponsorDetailPage(id) {
+  const d = await api('GET', `/admin/sponsors/${id}`);
+  page(
+    d.sponsor.name,
+    h('p', { class: 'muted' }, `${d.sponsor.contact || 'No contact saved'} · added ${day(d.sponsor.created_at)}`),
+    h('div', { class: 'stats' },
+      stat('Paid to us', naira(d.paid_kobo), `${num(d.payments.length)} payment${d.payments.length === 1 ? '' : 's'}`),
+      stat('Prize pools', num(d.pools.length), `${num(d.pools.filter((p) => p.status === 'live').length)} live`),
+      stat('Video campaigns', num(d.campaigns.length), 'Off until the lawyer approves')),
+    h('h2', {}, 'Payments received'),
+    table(['Received', '#Amount', 'Reference', 'Entered by'], d.payments.map((p) => h('tr', {},
+      h('td', {}, day(p.received_on)), h('td', { class: 'num' }, naira(p.amount_kobo)), h('td', {}, p.reference), h('td', {}, p.entered_by || '—'))),
+      'No payments recorded. Add them on Money in and out.'),
+    h('h2', {}, 'Prize pools'),
+    table(['Pool', 'Mode', 'Ends', '#Total RP', 'Status'], d.pools.map((p) => h('tr', {},
+      h('td', {}, h('a', { href: `#pools/${p.id}` }, p.title)), h('td', {}, p.mode === 'daily' ? 'Daily Puzzle' : 'Quick Rounds'), h('td', {}, when(p.period_end)), h('td', { class: 'num' }, num(p.total_rp)), h('td', {}, pill(p.status)))),
+      'No prize pools for this sponsor yet.'),
+    h('h2', {}, 'Video campaigns'),
+    table(['Placement', 'Status', '#Views used', '#Budget views', '#Price per view'], d.campaigns.map((c) => h('tr', {},
+      h('td', {}, c.placement), h('td', {}, pill(c.status)), h('td', { class: 'num' }, num(c.views_used)), h('td', { class: 'num' }, num(c.budget_views)), h('td', { class: 'num' }, naira(c.price_per_view_kobo)))),
       'No video campaigns.'),
   );
 }
@@ -702,6 +799,7 @@ async function staffPage(_arg, params) {
   );
   page(
     'Staff',
+    h('p', { class: 'muted' }, 'Everyone signs in with a password and an authenticator code, and is signed out after 15 minutes without activity.'),
     localList(rows, {
       params,
       search: 'Email',
@@ -714,7 +812,7 @@ async function staffPage(_arg, params) {
       sort: { sort: 'email', dir: 'asc' },
       columns: [
         { title: 'Email', sort: 'email', sortValue: (s) => s.email, cell: (s) => s.email },
-        { title: 'Role', sort: 'role', sortValue: (s) => s.role, cell: (s) => s.role },
+        { title: 'Role', sort: 'role', sortValue: (s) => s.role, cell: (s) => roleCell(s) },
         { title: 'Status', cell: (s) => pill(s.status) },
         { title: 'Last sign-in', sort: 'last', sortValue: (s) => s.last_login_at || '', cell: (s) => when(s.last_login_at) },
         { title: '', cell: (s) => staffActions(s) },
@@ -724,6 +822,23 @@ async function staffPage(_arg, params) {
     h('div', { class: 'card spaced' }, h('h2', { class: 'flush' }, 'Add a staff login'), form),
     created,
   );
+}
+
+/** A role menu for other logins; changing it signs them out so it applies at once. */
+function roleCell(s) {
+  if (s.email === state.me.email) return s.role;
+  const select = h('select', { 'aria-label': `Role for ${s.email}`, class: 'compact' },
+    ['viewer', 'reviewer', 'admin'].map((r) => h('option', { value: r, selected: r === s.role }, r)));
+  select.addEventListener('change', async () => {
+    const role = select.value;
+    const ok = await confirmBox({ title: `Make ${s.email} ${role === 'admin' ? 'an' : 'a'} ${role}?`, body: 'They are signed out now and sign in again with the new role.', confirm: 'Change role', danger: role === 'admin' });
+    if (!ok) {
+      select.value = s.role;
+      return;
+    }
+    act(select, () => api('POST', `/admin/staff/${s.id}/role`, { role }), `${s.email} is now ${role === 'admin' ? 'an' : 'a'} ${role}.`);
+  });
+  return select;
 }
 
 /** Disable or enable another staff login. */
@@ -737,12 +852,71 @@ function staffActions(s) {
   }, s.status === 'active' ? 'Disable' : 'Enable');
 }
 
+// ---------------------------------------------------------------- idle sign-out
+
+/**
+ * The server signs staff out after 15 minutes without a request. Clicks and
+ * typing count as activity (a quiet request keeps the session), and a box
+ * warns one minute before the end.
+ */
+const idle = { timer: null, warning: null, minutes: 15, lastTouch: 0 };
+
+function watchIdle(minutes) {
+  idle.minutes = minutes;
+  clearInterval(idle.timer);
+  idle.timer = setInterval(checkIdle, 5000);
+  if (!idle.listening) {
+    idle.listening = true;
+    for (const name of ['pointerdown', 'keydown']) {
+      document.addEventListener(name, () => {
+        if (!state.me) return;
+        if (Date.now() - activity.last > 60_000 && Date.now() - idle.lastTouch > 60_000) {
+          idle.lastTouch = Date.now();
+          api('GET', '/admin/auth/me').catch(() => {});
+        }
+      }, { passive: true });
+    }
+  }
+}
+
+function checkIdle() {
+  if (!state.me) return;
+  const quiet = Date.now() - activity.last;
+  const limit = idle.minutes * 60_000;
+  if (quiet >= limit) {
+    closeIdleWarning();
+    clearInterval(idle.timer);
+    showLogin('idle');
+  } else if (quiet >= limit - 60_000) {
+    if (!idle.warning) openIdleWarning(limit - quiet);
+  } else {
+    closeIdleWarning();
+  }
+}
+
+function openIdleWarning(msLeft) {
+  const seconds = Math.max(1, Math.round(msLeft / 1000));
+  const stay = h('button', { type: 'button', onclick: () => act(stay, () => api('GET', '/admin/auth/me'), 'You are still signed in.', { reload: false }).then(closeIdleWarning) }, 'Stay signed in');
+  idle.warning = h('div', { class: 'backdrop', id: 'idle-warning' }, h('div', { class: 'dialog', role: 'alertdialog', 'aria-label': 'Signing out soon' },
+    h('h2', { class: 'flush' }, 'Still there?'),
+    h('p', { class: 'muted' }, `For safety you will be signed out in about ${seconds} seconds because nothing has happened for a while.`),
+    h('div', { class: 'actions' }, stay)));
+  document.body.append(idle.warning);
+  stay.focus();
+}
+
+function closeIdleWarning() {
+  if (idle.warning) idle.warning.remove();
+  idle.warning = null;
+}
+
 // ---------------------------------------------------------------- start
 
 async function start() {
   try {
     state.me = await api('GET', '/admin/auth/me');
     state.csrf = state.me.csrf;
+    watchIdle(state.me.idle_minutes || 15);
     document.getElementById('who').textContent = `${state.me.email} · ${state.me.role}`;
     window.onhashchange = route;
     await route();

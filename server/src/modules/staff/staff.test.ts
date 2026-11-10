@@ -193,4 +193,44 @@ describe('roles and CSRF', () => {
     const row = await pool.query('SELECT totp_secret FROM staff_users WHERE id = $1', [staff.id]);
     expect(row.rows[0].totp_secret).not.toContain(staff.totp_secret);
   });
+
+  it('signs staff out after 15 minutes without activity; any request keeps them in', async () => {
+    nowMs += 60_000;
+    const staff = await newStaff('viewer');
+    const { cookie } = await signIn(staff);
+    const me = () => app.inject({ method: 'GET', url: '/admin/auth/me', headers: { cookie } });
+    nowMs += 14 * 60_000;
+    expect((await me()).json()).toMatchObject({ idle_minutes: 15 });
+    nowMs += 14 * 60_000; // 28 minutes in, but only 14 since the last request
+    expect((await me()).statusCode).toBe(200);
+    nowMs += 16 * 60_000;
+    const idle = await me();
+    expect(idle.statusCode).toBe(401);
+    expect(idle.json()).toEqual({ error: 'session_idle' });
+    nowMs += 60_000;
+    expect((await me()).json()).toEqual({ error: 'unauthorized' }); // ended for good
+    const audit = await pool.query(`SELECT action FROM audit_log WHERE entity = 'staff_user' AND entity_id = $1`, [staff.id]);
+    expect(audit.rows.map((row) => row.action)).toContain('signed_out_idle');
+  });
+
+  it('an admin changes another login\'s role; it applies at once and is audited', async () => {
+    nowMs += 60_000;
+    const target = await newStaff('viewer');
+    const targetSession = await signIn(target);
+    const adminStaff = await newStaff('admin');
+    const admin = await signIn(adminStaff);
+    const change = (id: string, role: string, who = admin) =>
+      app.inject({ method: 'POST', url: `/admin/staff/${id}/role`, headers: { cookie: who.cookie, 'x-csrf-token': who.csrf }, payload: { role } });
+    expect((await change(target.id, 'reviewer')).json()).toEqual({ id: target.id, role: 'reviewer' });
+    expect((await app.inject({ method: 'GET', url: '/admin/auth/me', headers: { cookie: targetSession.cookie } })).statusCode).toBe(401);
+    expect((await change(adminStaff.id, 'viewer')).json().error).toBe('cannot_change_own_role');
+    expect((await change(target.id, 'owner')).statusCode).toBe(400);
+    const viewer = await signIn(await newStaff('viewer'));
+    expect((await change(target.id, 'admin', viewer)).statusCode).toBe(403);
+    const audit = await pool.query(
+      `SELECT before, after FROM audit_log WHERE entity = 'staff_user' AND entity_id = $1 AND action = 'set_role'`,
+      [target.id],
+    );
+    expect(audit.rows).toEqual([{ before: { role: 'viewer' }, after: { role: 'reviewer' } }]);
+  });
 });

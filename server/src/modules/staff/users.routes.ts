@@ -10,6 +10,10 @@ import {
   requestAdjustment,
   resolveRiskFlag,
   auditPaged,
+  addStaffNote,
+  playerLedger,
+  LEDGER_SORTABLE,
+  type LedgerListQuery,
   AUDIT_SORTABLE,
   type AuditListQuery,
   listUsers,
@@ -57,6 +61,33 @@ export function registerStaffToolRoutes(app: FastifyInstance, deps: StaffToolDep
       },
     },
     (request) => listUsers(pool, deps.phoneHashKey, request.query),
+  );
+
+  app.get<{ Params: { id: string }; Querystring: LedgerListQuery }>(
+    '/admin/users/:id/ledger',
+    {
+      preHandler: guard('viewer'),
+      schema: {
+        params: uuidParams,
+        querystring: listSchema(LEDGER_SORTABLE, {
+          currency: { type: 'string', enum: ['RP', 'XP'] },
+          reason: { type: 'string', enum: ['round', 'streak', 'challenge', 'prize_award', 'sponsor_view', 'offer', 'referral', 'withdrawal', 'reversal', 'adjustment'] },
+        }),
+      },
+    },
+    (request) => playerLedger(pool, request.params.id, request.query),
+  );
+
+  app.post<{ Params: { id: string }; Body: { body: string } }>(
+    '/admin/users/:id/notes',
+    {
+      preHandler: guard('reviewer'),
+      schema: {
+        params: uuidParams,
+        body: { type: 'object', additionalProperties: false, required: ['body'], properties: { body: { type: 'string', minLength: 3, maxLength: 2000 } } },
+      },
+    },
+    async (request, reply) => reply.code(201).send(await addStaffNote(pool, { userId: request.params.id, body: request.body.body, staff: request.staff! })),
   );
 
   app.get<{ Params: { id: string } }>('/admin/users/:id', { preHandler: guard('viewer'), schema: { params: uuidParams } }, (request) =>
