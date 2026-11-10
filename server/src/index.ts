@@ -10,6 +10,7 @@ import { MockPayoutProvider } from './providers/payout/mock.provider.js';
 import type { PayoutProvider } from './providers/payout/payout.provider.js';
 import { startJobs } from './jobs/jobs.js';
 import { reconcilePayouts, sendNextPayout } from './modules/payouts/withdrawals.service.js';
+import { settleDuePools } from './modules/prizes/prizes.service.js';
 
 const config = loadConfig();
 const pool = createPostgres(config.databaseUrl);
@@ -58,6 +59,7 @@ const app = buildApp({
   },
   sponsors: { pool, jwtSecret: config.jwtSecret },
   payouts: { pool, jwtSecret: config.jwtSecret, payouts: payoutDeps },
+  prizes: { pool, jwtSecret: config.jwtSecret },
   auth: {
     pool,
     redis,
@@ -93,6 +95,7 @@ const jobs = await startJobs(config.databaseUrl, [
     },
   },
   { name: 'reconcile-payouts', cron: '*/2 * * * *', run: async () => void (await reconcilePayouts(pool, payoutDeps)) },
+  { name: 'settle-prize-pools', cron: '*/5 * * * *', run: async () => void (await settleDuePools(pool, Date.now())) },
 ]);
 process.once('SIGTERM', () => void jobs.stop());
 

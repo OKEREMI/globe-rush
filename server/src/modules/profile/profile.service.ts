@@ -9,6 +9,7 @@ import { PUZZLE_TYPES } from '../puzzles/rules.types.js';
 import { levelForRating } from '../puzzles/scoring.js';
 import { configForUser } from '../puzzles/rounds.service.js';
 import { openWithdrawals, toKobo } from '../payouts/withdrawals.service.js';
+import { livePools } from '../prizes/prizes.service.js';
 import { cleanName, isAcceptableName } from './display-name.js';
 import { levelFor } from './level.js';
 
@@ -142,6 +143,14 @@ export async function walletFor(pool: pg.Pool, input: { userId: string; nowMs: n
       airtime: { min_kobo: config.min_payout.airtime, fee_kobo: config.payout_fees_kobo.airtime },
     },
     rate: config.rp_to_minor_unit_rate,
+    /** Sponsor prize pools with their amounts (M5 wallet note). */
+    prize_pools: (await livePools(pool, input)).pools.map((p) => ({
+      id: p.id,
+      sponsor: p.sponsor,
+      title: p.title,
+      total_rp: p.total_rp,
+      period_end: p.period_end,
+    })),
   };
 }
 
