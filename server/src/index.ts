@@ -24,7 +24,8 @@ const app = buildApp({
     postgres: () => pingPostgres(pool),
     redis: () => pingRedis(redis),
   },
-  config: { pool, adminToken: config.adminApiToken },
+  config: { pool },
+  admin: { pool, staffKey: config.staffSecretKey, secureCookies: config.appEnv !== 'development' },
   rounds: { pool, redis, jwtSecret: config.jwtSecret, phoneEncryptionKey: config.phoneEncryptionKey },
   ads: {
     pool,
@@ -35,7 +36,7 @@ const app = buildApp({
     },
     devSigner,
   },
-  sponsors: { pool, jwtSecret: config.jwtSecret, adminToken: config.adminApiToken },
+  sponsors: { pool, jwtSecret: config.jwtSecret },
   auth: {
     pool,
     redis,

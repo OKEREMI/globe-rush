@@ -1,6 +1,8 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAdsRoutes, type AdsRouteDeps } from './modules/ads/ads.routes.js';
 import { AuthError } from './modules/auth/auth.errors.js';
+import { registerStaffRoutes, staffGuard, type AdminDeps } from './modules/staff/staff.routes.js';
+import { StaffAuthError } from './modules/staff/staff.service.js';
 import { registerSponsorRoutes, type SponsorRouteDeps } from './modules/sponsors/sponsors.routes.js';
 import { registerAuthRoutes, type AuthRouteDeps } from './modules/auth/auth.routes.js';
 import { registerConfigRoutes, type ConfigRouteDeps } from './modules/config/config.routes.js';
@@ -18,6 +20,8 @@ export interface AppOptions {
   rounds?: RoundRouteDeps;
   ads?: AdsRouteDeps;
   sponsors?: SponsorRouteDeps;
+  /** Staff logins and every admin endpoint (decision T13). */
+  admin?: AdminDeps;
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
@@ -27,6 +31,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false, allowUnionTypes: true } },
   });
   app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof StaffAuthError) {
+      return reply.code(error.statusCode).send({ error: error.code });
+    }
     if (error instanceof AuthError) {
       return reply
         .code(error.statusCode)
@@ -35,12 +42,14 @@ export function buildApp(options: AppOptions): FastifyInstance {
     return reply.send(error);
   });
   registerHealthRoutes(app, options.checks, options.healthTimeoutMs);
+  const guard = options.admin ? staffGuard(options.admin) : undefined;
+  if (options.admin && guard) {
+    registerStaffRoutes(app, options.admin, guard);
+    registerPuzzleRulesRoutes(app, options.admin.pool, guard);
+    registerDailyAdminRoutes(app, options.admin.pool, guard);
+  }
   if (options.config) {
-    registerConfigRoutes(app, options.config);
-    if (options.config.adminToken) {
-      registerPuzzleRulesRoutes(app, options.config.pool, options.config.adminToken);
-      registerDailyAdminRoutes(app, options.config.pool, options.config.adminToken);
-    }
+    registerConfigRoutes(app, { ...options.config, guard });
   }
   if (options.rounds) {
     registerRoundRoutes(app, options.rounds);
@@ -52,7 +61,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     registerAdsRoutes(app, options.ads);
   }
   if (options.sponsors) {
-    registerSponsorRoutes(app, options.sponsors);
+    registerSponsorRoutes(app, { ...options.sponsors, guard });
   }
   return app;
 }

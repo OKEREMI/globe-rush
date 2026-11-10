@@ -7,6 +7,7 @@ import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { buildApp } from '../../app.js';
 import { ADULT, appPool, insertUser, ownerPool } from '../../test/db.js';
+import { TEST_STAFF_KEY } from '../../test/staff.js';
 import { getLiveConfig, publishConfig } from '../config/config.service.js';
 import { getBalance } from '../ledger/ledger.service.js';
 import { generate, type Item, type Move } from './generators/v1/index.js';
@@ -30,7 +31,6 @@ const fileRules = JSON.parse(
   readFileSync('../shared/puzzle-rules/v1.json', 'utf8'),
 ) as PuzzleRules;
 const secret = randomBytes(32);
-const TOKEN = 'rounds-admin-token';
 const up = async () => {};
 
 let pool: pg.Pool;
@@ -44,7 +44,8 @@ beforeAll(async () => {
   redis = new Redis(process.env.REDIS_URL!);
   app = buildApp({
     checks: { postgres: up, redis: up },
-    config: { pool, adminToken: TOKEN },
+    config: { pool },
+    admin: { pool, staffKey: TEST_STAFF_KEY, secureCookies: false },
     rounds: { pool, redis, jwtSecret: secret, phoneEncryptionKey: randomBytes(32) },
   });
   const nigeria = (await getLiveConfig(pool, 'NG'))!.config;
@@ -216,7 +217,7 @@ describe('rules', () => {
     expect(response.headers.etag).toContain(`r${body.puzzle_rules.rules_version}`);
   });
 
-  it('publishing needs the admin token', async () => {
+  it('publishing needs a staff login', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/admin/puzzle-rules',

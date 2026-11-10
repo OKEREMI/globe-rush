@@ -6,11 +6,11 @@ import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { buildApp } from '../../app.js';
 import { ADULT, NOT_YET_ADULT, appPool, insertUser } from '../../test/db.js';
+import { staffHeaders, TEST_STAFF_KEY } from '../../test/staff.js';
 import { getLiveConfig, publishConfig } from '../config/config.service.js';
 import { AdmobKeyStore } from '../ads/ssv.js';
 
 const secret = randomBytes(32);
-const ADMIN = 'sponsor-admin-token';
 const up = async () => {};
 const ON = 'QS';
 const OFF = 'QO';
@@ -28,7 +28,8 @@ beforeAll(async () => {
     checks: { postgres: up, redis: up },
     rounds: { pool, redis, jwtSecret: secret, phoneEncryptionKey: randomBytes(32) },
     ads: { pool, jwtSecret: secret, ssv: { keyStore: new AdmobKeyStore(async () => []), adUnits: null }, now },
-    sponsors: { pool, jwtSecret: secret, adminToken: ADMIN, now },
+    sponsors: { pool, jwtSecret: secret, now },
+    admin: { pool, staffKey: TEST_STAFF_KEY, secureCookies: false, now },
   });
   const nigeria = (await getLiveConfig(pool, 'NG'))!.config;
   await publishConfig(pool, {
@@ -62,8 +63,9 @@ const auth = async (userId: string) => ({
 const as = async (userId: string, method: 'GET' | 'POST', url: string, payload?: object) =>
   app.inject({ method, url, headers: await auth(userId), payload });
 
-const admin = (method: 'GET' | 'POST', url: string, payload?: object) =>
-  app.inject({ method, url, headers: { authorization: `Bearer ${ADMIN}` }, payload });
+let adminHeaders: Record<string, string>;
+const admin = async (method: 'GET' | 'POST', url: string, payload?: object) =>
+  app.inject({ method, url, headers: (adminHeaders ??= await staffHeaders(pool, 'admin')), payload });
 
 async function campaign(country: string, overrides: Record<string, unknown> = {}) {
   const sponsor = await admin('POST', '/admin/sponsors', { name: `Brand ${randomUUID().slice(0, 6)}` });

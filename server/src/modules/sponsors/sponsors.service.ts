@@ -136,26 +136,37 @@ export interface NewCampaign {
   budget_rp: number;
 }
 
-async function audit(client: pg.PoolClient, action: string, entity: string, id: string, after: unknown) {
+async function audit(
+  client: pg.PoolClient,
+  actor: string,
+  action: string,
+  entity: string,
+  id: string,
+  after: unknown,
+) {
   await client.query(
-    `INSERT INTO audit_log (actor, action, entity, entity_id, after) VALUES ('bootstrap-admin', $1, $2, $3, $4)`,
-    [action, entity, id, JSON.stringify(after)],
+    `INSERT INTO audit_log (actor, action, entity, entity_id, after) VALUES ($1, $2, $3, $4, $5)`,
+    [actor, action, entity, id, JSON.stringify(after)],
   );
 }
 
-export function createSponsor(pool: pg.Pool, input: { name: string; logo_url?: string; contact?: string }) {
+export function createSponsor(
+  pool: pg.Pool,
+  input: { name: string; logo_url?: string; contact?: string },
+  actor: string,
+) {
   return withTransaction(pool, async (client) => {
     const result = await client.query<{ id: string }>(
       `INSERT INTO sponsors (name, logo_url, contact) VALUES ($1, $2, $3) RETURNING id`,
       [input.name, input.logo_url ?? null, input.contact ?? null],
     );
     const id = result.rows[0]!.id;
-    await audit(client, 'create', 'sponsor', id, input);
+    await audit(client, actor, 'create', 'sponsor', id, input);
     return { id };
   });
 }
 
-export function createCampaign(pool: pg.Pool, input: NewCampaign) {
+export function createCampaign(pool: pg.Pool, input: NewCampaign, actor: string) {
   if (input.placement === 'continue' && input.rp_per_view !== 0) {
     throw new AuthError('continue_videos_pay_no_rp', 400);
   }
@@ -172,16 +183,21 @@ export function createCampaign(pool: pg.Pool, input: NewCampaign) {
       ],
     );
     const id = result.rows[0]!.id;
-    await audit(client, 'create', 'sponsor_campaign', id, input);
+    await audit(client, actor, 'create', 'sponsor_campaign', id, input);
     return { id, status: 'draft' };
   });
 }
 
-export function setCampaignStatus(pool: pg.Pool, id: string, status: 'live' | 'paused' | 'ended') {
+export function setCampaignStatus(
+  pool: pg.Pool,
+  id: string,
+  status: 'live' | 'paused' | 'ended',
+  actor: string,
+) {
   return withTransaction(pool, async (client) => {
     const result = await client.query('UPDATE sponsor_campaigns SET status = $2 WHERE id = $1', [id, status]);
     if (!result.rowCount) throw new AuthError('unknown_campaign', 404);
-    await audit(client, 'set_status', 'sponsor_campaign', id, { status });
+    await audit(client, actor, 'set_status', 'sponsor_campaign', id, { status });
     return { id, status };
   });
 }

@@ -26,6 +26,14 @@ export interface CountryConfig {
   continue_max_pause_ms: number;
   interstitial_every_n_rounds: number;
   interstitial_first_rounds_free: number;
+  referral_reward_kobo: number;
+  referral_welcome_kobo: number;
+  referral_monthly_cap: number;
+  referral_play_days: number;
+  payout_fees_kobo: { bank: number; airtime: number };
+  adjustment_second_approver_rp: number;
+  invite_min_account_days: number;
+  invite_every_days: number;
   review_window_hours: number;
   first_withdrawal_hold_hours: number;
   offerwall_share: NullableNumber;
@@ -131,6 +139,14 @@ export const countryConfigSchema = strictObject({
   continue_max_pause_ms: { type: 'integer', minimum: 1000 },
   interstitial_every_n_rounds: { type: 'integer', minimum: 1 },
   interstitial_first_rounds_free: count,
+  referral_reward_kobo: count,
+  referral_welcome_kobo: count,
+  referral_monthly_cap: count,
+  referral_play_days: { type: 'integer', minimum: 1 },
+  payout_fees_kobo: strictObject({ bank: count, airtime: count }),
+  adjustment_second_approver_rp: { type: 'integer', minimum: 1 },
+  invite_min_account_days: count,
+  invite_every_days: { type: 'integer', minimum: 1 },
   review_window_hours: count,
   first_withdrawal_hold_hours: count,
   offerwall_share: nullablePercent,

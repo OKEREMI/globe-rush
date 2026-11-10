@@ -19,11 +19,20 @@ export function keyedHash(key: Buffer, purpose: string, value: string): string {
   return createHmac('sha256', key).update(`${purpose}:${value}`).digest('base64url');
 }
 
-export function encryptPhone(key: Buffer, phone: string): string {
+/** AES-256-GCM for any short secret text (phones, account numbers, names). */
+export function encryptText(key: Buffer, text: string): string {
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const body = Buffer.concat([cipher.update(phone, 'utf8'), cipher.final()]);
+  const body = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64');
+}
+
+export function decryptText(key: Buffer, stored: string): string {
+  return decryptPhone(key, stored);
+}
+
+export function encryptPhone(key: Buffer, phone: string): string {
+  return encryptText(key, phone);
 }
 
 export function decryptPhone(key: Buffer, stored: string): string {
