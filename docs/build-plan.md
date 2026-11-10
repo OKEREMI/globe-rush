@@ -82,6 +82,17 @@ Work in small loops: one milestone, one session or a few, reviewed before moving
 
 Tip: start a fresh session for each milestone so earlier conversation doesn't crowd out the specs.
 
+## Install size (C23)
+
+Release APKs, split per chip type (`flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64`). The limit is 30 MB. Measure again whenever a large dependency is added.
+
+| When | Commit | arm64-v8a | armeabi-v7a |
+| --- | --- | --- | --- |
+| M4, before the ads SDK | `5ee4f06` | 20.0 MB (20,014,829 bytes) | 17.6 MB (17,581,637 bytes) |
+| M4, with `google_mobile_ads` 9.2.0 and `connectivity_plus` 7.3.2 | `08d8ed6` | 22.6 MB (22,646,904 bytes) | 20.2 MB (20,213,716 bytes) |
+
+The ads SDK adds about 2.6 MB per chip type. Play delivers only the phone's own chip type, so a phone downloads one of these.
+
 ## Device test record
 
 | Milestone | Date | Device | Build | Result |
