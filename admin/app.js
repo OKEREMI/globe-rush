@@ -51,6 +51,7 @@ function showCode() {
 // ---------------------------------------------------------------- pages
 
 const pages = {
+  overview: { title: 'Overview', role: 'viewer', render: overviewPage },
   withdrawals: { title: 'Withdrawals', role: 'viewer', render: withdrawalsPage },
   users: { title: 'Players', role: 'viewer', render: usersPage },
   pools: { title: 'Prize pools', role: 'viewer', render: poolsPage },
@@ -79,7 +80,7 @@ function drawNav(current) {
 function currentRoute() {
   const [path, query = ''] = location.hash.slice(1).split('?');
   const [key, arg] = path.split('/');
-  return { key: pages[key] ? key : 'withdrawals', arg: arg ? decodeURIComponent(arg) : undefined, params: new URLSearchParams(query) };
+  return { key: pages[key] ? key : 'overview', arg: arg ? decodeURIComponent(arg) : undefined, params: new URLSearchParams(query) };
 }
 
 async function route() {
@@ -119,6 +120,67 @@ function pager(result) {
       h('button', { class: 'secondary small', disabled: result.page <= 1, onclick: () => setParams({ page: result.page - 1 }) }, 'Previous'),
       h('span', { class: 'muted page-no' }, `Page ${result.page} of ${pages}`),
       h('button', { class: 'secondary small', disabled: result.page >= pages, onclick: () => setParams({ page: result.page + 1 }) }, 'Next')));
+}
+
+// ---------------------------------------------------------------- overview
+
+/** "3 h", "2 days": how long something has waited. */
+function ago(value) {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 60000));
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;
+  return `${Math.round(minutes / 1440)} days`;
+}
+
+function stat(label, value, note, extra = '') {
+  return h('div', { class: `stat ${extra}` }, h('div', { class: 'k' }, label), h('div', { class: 'v' }, value), note ? h('div', { class: 'note' }, note) : '');
+}
+
+async function overviewPage() {
+  const o = await api('GET', '/admin/overview?country=NG');
+  const m = o.month;
+  const used = o.limit_used_pct;
+  const level = used === null ? 'none' : used >= 100 ? 'over' : used >= 80 ? 'near' : 'ok';
+  const attention = [
+    o.withdrawals_waiting
+      ? h('li', {}, h('a', { href: '#withdrawals?status=in_review' }, `${num(o.withdrawals_waiting)} withdrawal${o.withdrawals_waiting === 1 ? '' : 's'} waiting for review`),
+          h('span', { class: 'muted' }, ` · oldest ${ago(o.oldest_waiting_at)}`))
+      : null,
+    o.pending_adjustments
+      ? h('li', {}, h('a', { href: '#adjustments' }, `${num(o.pending_adjustments)} large adjustment${o.pending_adjustments === 1 ? ' needs' : 's need'} a second admin`))
+      : null,
+    o.open_risk_flags
+      ? h('li', {}, h('a', { href: '#users' }, `${num(o.open_risk_flags)} open risk flag${o.open_risk_flags === 1 ? '' : 's'}`), h('span', { class: 'muted' }, ' · open the player to resolve'))
+      : null,
+    level === 'over' ? h('li', {}, h('a', { href: '#finance' }, 'Payouts are over the 40% limit: new approvals are held')) : null,
+    level === 'none' && o.withdrawals_waiting ? h('li', {}, h('a', { href: '#finance' }, 'No ad income entered this month: every approval will be held')) : null,
+  ].filter(Boolean);
+  page(
+    'Overview',
+    h('p', { class: 'muted' }, `Nigeria · today in Lagos time · ${when(new Date().toISOString())}`),
+    h('div', { class: 'stats' },
+      stat('Players today', num(o.players_today), `${num(o.new_players_today)} new · ${num(o.rounds_today)} rounds · ${num(o.daily_today)} Daily Puzzles`),
+      stat('RP given out today', num(o.rp_given_today), 'Play, streaks, challenges, prizes and corrections'),
+      stat('Withdrawals waiting', num(o.withdrawals_waiting), o.withdrawals_waiting ? `Oldest waiting ${ago(o.oldest_waiting_at)}` : 'Nothing to review', o.withdrawals_waiting ? 'warn' : ''),
+      stat('Paid today', num(o.paid_today), naira(o.paid_today_kobo)),
+      stat('AdMob income this month', naira(m.adIncomeKobo), m.sponsorKobo ? `Plus ${naira(m.sponsorKobo)} from sponsors` : 'Entered on Money in and out'),
+      stat('Live prize pools', num(o.live_pools), o.pools_ending.length ? `Next ends ${when(o.pools_ending[0].period_end)}` : 'None running'),
+    ),
+    h('div', { class: 'card' },
+      h('h2', { class: 'flush' }, `40% payout limit this month`),
+      h('div', { class: `meter ${level}`, role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': used ?? 0, 'aria-label': 'Share of the payout limit used' },
+        h('span', { class: `fill w${Math.min(100, Math.round((used ?? 0) / 5) * 5)}` })),
+      h('p', { class: 'muted' }, used === null
+        ? 'No ad income entered this month, so the limit is ₦0. Add each day of AdMob income on Money in and out.'
+        : `${used}% used: ${naira(m.payoutsKobo)} paid or approved of ${naira(m.limitKobo)} allowed (${m.pct}% of ${naira(m.adIncomeKobo)} ad income).`)),
+    h('div', { class: 'card' },
+      h('h2', { class: 'flush' }, 'Needs attention'),
+      attention.length ? h('ul', { class: 'attention' }, attention) : h('p', { class: 'muted' }, 'Nothing needs a person right now.')),
+    h('h2', {}, 'Prize pools ending soon'),
+    table(['Pool', 'Sponsor', '#Total RP', 'Ends'], o.pools_ending.map((p) => h('tr', {},
+      h('td', {}, h('a', { href: `#pools/${p.id}` }, p.title)), h('td', {}, p.sponsor), h('td', { class: 'num' }, num(p.total_rp)), h('td', {}, when(p.period_end)))),
+      'No live prize pools. Create one on the Prize pools page.'),
+  );
 }
 
 // ---------------------------------------------------------------- withdrawals

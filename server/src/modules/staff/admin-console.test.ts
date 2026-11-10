@@ -228,3 +228,53 @@ describe('bug 4: the prize pool form', () => {
     expect(ui.toasts()[0]).toMatch(/Pool created as a draft/);
   });
 });
+
+describe('step 2: overview', () => {
+  const base = {
+    country: 'NG', players_today: 42, new_players_today: 5, rounds_today: 310, daily_today: 37, rp_given_today: 1250,
+    withdrawals_waiting: 0, oldest_waiting_at: null, paid_today: 3, paid_today_kobo: 450000, open_risk_flags: 0, pending_adjustments: 0,
+    month: { adIncomeKobo: 15000000, sponsorKobo: 0, payoutsKobo: 3000000, limitKobo: 6000000, pct: 40 },
+    limit_used_pct: 50, live_pools: 1,
+    pools_ending: [{ id: '22222222-2222-4222-8222-222222222222', title: 'Weekly prize', sponsor: 'Indomie', total_rp: 50000, period_end: '2026-11-15T22:59:00Z' }],
+  };
+
+  it('is the first page, with today\'s figures and the 40% limit', async () => {
+    const ui = await openConsole(server({ 'GET /admin/overview': [200, base] }));
+    expect(ui.document.querySelector('h1')!.textContent).toBe('Overview');
+    expect(ui.document.querySelector('nav a')!.textContent).toBe('Overview');
+    const text = ui.text();
+    expect(text).toContain('Players today42');
+    expect(text).toContain('5 new · 310 rounds · 37 Daily Puzzles');
+    expect(text).toContain('RP given out today1,250');
+    expect(text).toContain('₦4,500.00');
+    expect(text).toContain('50% used');
+    expect(ui.document.querySelector('.meter')!.className).toBe('meter ok');
+    expect(ui.document.querySelector('.meter .fill')!.className).toBe('fill w50');
+    expect(text).toContain('Nothing needs a person right now.');
+    expect(text).toContain('Weekly prize');
+  });
+
+  it('lists what needs attention, with links, and warns about the limit', async () => {
+    const ui = await openConsole(server({
+      'GET /admin/overview': [200, {
+        ...base, withdrawals_waiting: 2, oldest_waiting_at: new Date(Date.now() - 3 * 3600_000).toISOString(),
+        pending_adjustments: 1, open_risk_flags: 4, limit_used_pct: 120,
+      }],
+    }));
+    const items = [...ui.document.querySelectorAll('.attention li')].map((li) => li.textContent);
+    expect(items).toEqual([
+      '2 withdrawals waiting for review · oldest 3 h',
+      '1 large adjustment needs a second admin',
+      '4 open risk flags · open the player to resolve',
+      'Payouts are over the 40% limit: new approvals are held',
+    ]);
+    expect(ui.document.querySelector('.attention a')!.getAttribute('href')).toBe('#withdrawals?status=in_review');
+    expect(ui.document.querySelector('.meter')!.className).toBe('meter over');
+  });
+
+  it('explains a ₦0 limit when no ad income is entered', async () => {
+    const ui = await openConsole(server({ 'GET /admin/overview': [200, { ...base, limit_used_pct: null, withdrawals_waiting: 1, oldest_waiting_at: new Date().toISOString() }] }));
+    expect(ui.text()).toContain('No ad income entered this month, so the limit is ₦0.');
+    expect(ui.text()).toContain('every approval will be held');
+  });
+});

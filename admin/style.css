@@ -92,3 +92,34 @@ pre { white-space: pre-wrap; font-size: 12px; margin: 0; }
 .flush { margin-top: 0; }
 .spaced { margin-top: 16px; }
 .filter { max-width: 280px; margin-bottom: 14px; }
+
+/* Overview */
+.stat .note { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.stat.warn { border-color: var(--orange); background: #FFF8F0; }
+.meter { height: 14px; background: var(--ground); border-radius: 999px; overflow: hidden; margin: 6px 0 10px; border: 1px solid var(--line); }
+.meter .fill { display: block; height: 100%; background: var(--success); border-radius: 999px; }
+.meter.near .fill { background: var(--orange); }
+.meter.over .fill { background: var(--danger); }
+.attention { margin: 0; padding-left: 18px; }
+.attention li { margin: 6px 0; }
+.meter .fill.w0 { width: 0%; }
+.meter .fill.w5 { width: 5%; }
+.meter .fill.w10 { width: 10%; }
+.meter .fill.w15 { width: 15%; }
+.meter .fill.w20 { width: 20%; }
+.meter .fill.w25 { width: 25%; }
+.meter .fill.w30 { width: 30%; }
+.meter .fill.w35 { width: 35%; }
+.meter .fill.w40 { width: 40%; }
+.meter .fill.w45 { width: 45%; }
+.meter .fill.w50 { width: 50%; }
+.meter .fill.w55 { width: 55%; }
+.meter .fill.w60 { width: 60%; }
+.meter .fill.w65 { width: 65%; }
+.meter .fill.w70 { width: 70%; }
+.meter .fill.w75 { width: 75%; }
+.meter .fill.w80 { width: 80%; }
+.meter .fill.w85 { width: 85%; }
+.meter .fill.w90 { width: 90%; }
+.meter .fill.w95 { width: 95%; }
+.meter .fill.w100 { width: 100%; }

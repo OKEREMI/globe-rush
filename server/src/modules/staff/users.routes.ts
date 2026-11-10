@@ -1,3 +1,4 @@
+import { overview } from './overview.service.js';
 import { listSchema } from './listing.js';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
@@ -31,6 +32,15 @@ const reasonBody = {
 
 export function registerStaffToolRoutes(app: FastifyInstance, deps: StaffToolDeps): void {
   const { pool, guard } = deps;
+
+  app.get<{ Querystring: { country?: string } }>(
+    '/admin/overview',
+    {
+      preHandler: guard('viewer'),
+      schema: { querystring: { type: 'object', additionalProperties: false, properties: { country: { type: 'string', pattern: '^[A-Z]{2}$' } } } },
+    },
+    (request) => overview(pool, request.query.country ?? 'NG', Date.now()),
+  );
 
   app.get<{ Querystring: UserListQuery }>(
     '/admin/users',

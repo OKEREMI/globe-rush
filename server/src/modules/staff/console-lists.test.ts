@@ -154,3 +154,33 @@ describe('form errors (bug 4: unclear messages)', () => {
     expect(response.json()).toMatchObject({ error: 'invalid_input', field: 'name', rule: 'required' });
   });
 });
+
+describe('overview (step 2)', () => {
+  it('counts today in Lagos: players, RP, withdrawals, the 40% limit and pools', async () => {
+    const country = 'QV';
+    const id = await insertUser(pool, ADULT);
+    await pool.query(`UPDATE users SET country = $2 WHERE id = $1`, [id, country]);
+    await pool.query(
+      `INSERT INTO ledger_entries (user_id, currency, amount, reason, ref_type, ref_id, available_at)
+       VALUES ($1, 'RP', 120, 'adjustment', 'adjustment', $2, now() + interval '1 day')`,
+      [id, randomUUID()],
+    );
+    await pool.query(`INSERT INTO risk_flags (user_id, signal) VALUES ($1, 'test')`, [id]);
+    const body = (await get(`/admin/overview?country=${country}`, viewer)).json();
+    expect(body).toMatchObject({
+      country,
+      new_players_today: 1,
+      rp_given_today: 120,
+      withdrawals_waiting: 0,
+      paid_today: 0,
+      open_risk_flags: 1,
+      live_pools: 0,
+      limit_used_pct: null,
+    });
+    expect(body.month).toMatchObject({ adIncomeKobo: 0, payoutsKobo: 0 });
+  });
+
+  it('is for signed-in staff only', async () => {
+    expect((await app.inject({ method: 'GET', url: '/admin/overview' })).statusCode).toBe(401);
+  });
+});
