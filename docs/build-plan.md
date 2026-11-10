@@ -44,6 +44,7 @@ Offerwall (prompt 3c), direct sponsored videos and referrals stay off for the pi
 
 - The wallet must clearly show today's RP against the 300 limit, the naira value, the next payout date, sponsor prize pools with their amounts, and payout history.
 - Referrals (prompt 15) move into M5: invite pop-up from `Referral.png`, Play Install Referrer link plus a sign-up code field, qualification and caps from decision E10, behind the `referrals` flag.
+- [ ] **Later: real Flutterwave sandbox check.** The M5 phone test ran on the mock payout provider because `FLW_SECRET_KEY` held the public key (`FLWPUBK…`). Once the owner puts the test secret key (`FLWSECK_TEST-…`) in `server/.env`: restart without the mock, set the webhook URL (`<tunnel>/v1/callbacks/payouts/flutterwave`) and secret hash in the Flutterwave dashboard, then check that the bank list loads, a real test account resolves its name, one airtime and one bank withdrawal go requested → paid, a failed transfer returns the points, the webhook is logged (accepted and rejected) and every step is in the audit log.
 
 ### M7 part 2
 
