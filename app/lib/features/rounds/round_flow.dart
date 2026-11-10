@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/app_services.dart';
@@ -11,6 +13,7 @@ String _message(AppLocalizations l10n, String reason) {
     'no_puzzle_types' => l10n.noPuzzleTypes,
     'update_required' => l10n.updateRequired,
     'no_rounds_cached' => l10n.noRoundsCached,
+    'no_boost' => l10n.boostGone,
     _ => l10n.genericError,
   };
 }
@@ -31,12 +34,20 @@ Future<void> startQuickRound(
   AppServices services, {
   bool replace = false,
   String? type,
+  List<String>? boosts,
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
   try {
-    final plan = await services.rounds.startRound(type: type);
+    final chosen = boosts ?? services.boosts.takeSelected();
+    final plan = await services.rounds.startRound(type: type, boosts: chosen);
+    if (chosen.isNotEmpty) {
+      for (final boost in chosen) {
+        services.analytics.track('boost_used', type: boost);
+      }
+      unawaited(services.boosts.load());
+    }
     final route = MaterialPageRoute<void>(
       builder: (_) => RoundScreen(services: services, plan: plan),
     );

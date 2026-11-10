@@ -325,6 +325,7 @@ describe('caps', () => {
       boosts: { plus_seconds: 0, hint: 1, streak_save: 0 },
       videos_left: 9,
       streak_save_offer: false,
+      streak_to_save: 0,
     });
   });
 });

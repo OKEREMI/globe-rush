@@ -1191,6 +1191,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That name can\'t be used. Try another, without long numbers.'**
   String get nameNotAllowed;
+
+  /// No description provided for @noThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'No thanks'**
+  String get noThanks;
+
+  /// No description provided for @gameOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of lives'**
+  String get gameOverTitle;
+
+  /// No description provided for @gameOverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch a short video for +{lives} lives. Your points so far still count; the rest of this round earns XP only.'**
+  String gameOverBody(int lives);
+
+  /// No description provided for @watchForLives.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch video · +{lives} lives'**
+  String watchForLives(int lives);
+
+  /// No description provided for @gameOverOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline, so this round ends here.'**
+  String get gameOverOffline;
+
+  /// No description provided for @gameOverUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used this round\'s extra lives.'**
+  String get gameOverUsed;
+
+  /// No description provided for @seeResult.
+  ///
+  /// In en, this message translates to:
+  /// **'See result'**
+  String get seeResult;
+
+  /// No description provided for @videoNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No video right now. Try again later.'**
+  String get videoNone;
+
+  /// No description provided for @videoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used today\'s videos. More tomorrow.'**
+  String get videoLimit;
+
+  /// No description provided for @videoNotGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'The video didn\'t finish, so nothing was added.'**
+  String get videoNotGranted;
+
+  /// No description provided for @videoOnItsWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reward is on its way. This can take a few seconds.'**
+  String get videoOnItsWay;
+
+  /// No description provided for @checkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get checkAgain;
+
+  /// No description provided for @watchVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch video'**
+  String get watchVideo;
+
+  /// No description provided for @loadingVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading video…'**
+  String get loadingVideo;
+
+  /// No description provided for @livesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} lives left'**
+  String livesLeft(int count);
+
+  /// No description provided for @useHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a hint'**
+  String get useHint;
+
+  /// No description provided for @boostCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch a video for +10 seconds'**
+  String get boostCardTitle;
+
+  /// No description provided for @boostCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional · a boosted round earns XP only, no prize rank'**
+  String get boostCardBody;
+
+  /// No description provided for @boostReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'+10 seconds ready'**
+  String get boostReadyTitle;
+
+  /// No description provided for @boostReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Used on your next round · XP only, no prize rank'**
+  String get boostReadyBody;
+
+  /// No description provided for @boostPlusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'+10 seconds'**
+  String get boostPlusTitle;
+
+  /// No description provided for @boostPlusBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next round lasts 70 seconds instead of 60.'**
+  String get boostPlusBody;
+
+  /// No description provided for @boostHintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A hint'**
+  String get boostHintTitle;
+
+  /// No description provided for @boostHintBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Light up the right answer once in your next round.'**
+  String get boostHintBody;
+
+  /// No description provided for @boostStreakTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your {days}-day streak'**
+  String boostStreakTitle(int days);
+
+  /// No description provided for @boostStreakBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You missed yesterday. Watch a short video to keep your streak. The saved day adds nothing and earns no points.'**
+  String get boostStreakBody;
+
+  /// No description provided for @boostRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Boosted rounds earn XP only: no Reward Points and no prize rank.'**
+  String get boostRule;
+
+  /// No description provided for @videosLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} videos left today'**
+  String videosLeft(int count);
+
+  /// No description provided for @boostsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Boosts'**
+  String get boostsTitle;
+
+  /// No description provided for @getBoost.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a boost'**
+  String get getBoost;
+
+  /// No description provided for @chipPlusSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'+10 s ×{count}'**
+  String chipPlusSeconds(int count);
+
+  /// No description provided for @chipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint ×{count}'**
+  String chipHint(int count);
+
+  /// No description provided for @streakSaveCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You missed yesterday. Watch a video to keep it.'**
+  String get streakSaveCardBody;
+
+  /// No description provided for @streakKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak kept!'**
+  String get streakKept;
+
+  /// No description provided for @boostGone.
+  ///
+  /// In en, this message translates to:
+  /// **'That boost isn\'t available any more.'**
+  String get boostGone;
 }
 
 class _AppLocalizationsDelegate

@@ -179,10 +179,16 @@ export async function listBoosts(pool: pg.Pool, userId: string, nowMs: number) {
   >;
   for (const row of counts.rows) unused[row.type] = row.unused;
   const used = await videosUsedToday(pool, userId, day, nowMs);
+  const offer = (await streakSaveProblem(pool, userId, config, nowMs)) === null;
+  const streak = offer
+    ? (await pool.query<{ current: number }>('SELECT current FROM streaks WHERE user_id = $1', [userId])).rows[0]
+    : undefined;
   return {
     boosts: unused,
     videos_left: Math.max(0, config.daily_rewarded_views - used),
-    streak_save_offer: (await streakSaveProblem(pool, userId, config, nowMs)) === null,
+    streak_save_offer: offer,
+    /** The streak a save would keep (Home shows 0 once a day is missed). */
+    streak_to_save: streak?.current ?? 0,
   };
 }
 

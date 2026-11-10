@@ -12,6 +12,8 @@ import 'core/settings/app_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/splash_screen.dart';
+import 'features/boosts/boost_store.dart';
+import 'core/ads/ads_controller.dart';
 import 'features/daily/daily_repository.dart';
 import 'features/home/home_store.dart';
 import 'features/rounds/round_repository.dart';
@@ -27,6 +29,8 @@ Future<void> main() async {
   final auth = AuthController(api, createTokenStore());
   final settings = AppSettings(auth, prefs);
   final home = HomeStore(auth, prefs);
+  final sounds = GameSounds(createGameAudio(), settings, home);
+  final analytics = Analytics(auth, prefs);
   final rounds = RoundRepository(
     auth: auth,
     config: config,
@@ -44,8 +48,18 @@ Future<void> main() async {
         share: createShareService(),
         settings: settings,
         home: home,
-        analytics: Analytics(auth, prefs),
-        sounds: GameSounds(createGameAudio(), settings, home),
+        analytics: analytics,
+        sounds: sounds,
+        ads: AdsController(
+          auth: auth,
+          provider: createAdProvider(),
+          network: createNetworkType(),
+          sounds: sounds,
+          config: config,
+          prefs: prefs,
+          analytics: analytics,
+        ),
+        boosts: BoostStore(auth),
       ),
     ),
   );

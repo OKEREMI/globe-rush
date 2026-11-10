@@ -9,7 +9,11 @@ import 'package:app/core/platform/game_audio.dart';
 import 'package:app/core/platform/share_service.dart';
 import 'package:app/core/platform/token_store.dart';
 import 'package:app/core/settings/app_settings.dart';
+import 'package:app/core/ads/ads_controller.dart';
+import 'package:app/core/platform/ad_provider.dart';
+import 'package:app/core/platform/network_type.dart';
 import 'package:app/features/auth/auth_controller.dart';
+import 'package:app/features/boosts/boost_store.dart';
 import 'package:app/features/daily/daily_repository.dart';
 import 'package:app/features/home/home_store.dart';
 import 'package:app/features/rounds/round_repository.dart';
@@ -72,7 +76,11 @@ class FakeServer {
   });
 }
 
-Future<(AppServices, InMemoryTokenStore)> buildServices(FakeServer server) async {
+Future<(AppServices, InMemoryTokenStore)> buildServices(
+  FakeServer server, {
+  AdProvider? ads,
+  NetworkType? network,
+}) async {
   final prefs = await SharedPreferences.getInstance();
   final api = ApiClient(server.client, baseUrl: 'http://test');
   final store = InMemoryTokenStore();
@@ -80,6 +88,8 @@ Future<(AppServices, InMemoryTokenStore)> buildServices(FakeServer server) async
   final auth = AuthController(api, store);
   final settings = AppSettings(auth, prefs);
   final home = HomeStore(auth, prefs);
+  final sounds = GameSounds(SilentAudio(), settings, home);
+  final analytics = Analytics(auth, prefs);
   final rounds = RoundRepository(
     auth: auth,
     config: config,
@@ -96,8 +106,19 @@ Future<(AppServices, InMemoryTokenStore)> buildServices(FakeServer server) async
       share: NoShareService(),
       settings: settings,
       home: home,
-      analytics: Analytics(auth, prefs),
-      sounds: GameSounds(SilentAudio(), settings, home),
+      analytics: analytics,
+      sounds: sounds,
+      ads: AdsController(
+        auth: auth,
+        provider: ads ?? NoAds(),
+        network: network ?? NoWifi(),
+        sounds: sounds,
+        config: config,
+        prefs: prefs,
+        analytics: analytics,
+        pollEvery: Duration.zero,
+      ),
+      boosts: BoostStore(auth),
     ),
     store,
   );

@@ -30,9 +30,29 @@ class RoundPlan {
     required this.rules,
     required this.offline,
     this.practice = false,
+    this.lives,
+    this.continueLives = 0,
+    this.maxContinues = 0,
+    this.roundMs,
+    this.hints = 0,
+    this.boosts = const [],
   });
 
   final bool practice;
+
+  /// Lives at the start (decision G23); null for Practice and older seeds.
+  final int? lives;
+  final int continueLives;
+  final int maxContinues;
+
+  /// 70 s with a +10 seconds boost; null means the rules' 60 s.
+  final int? roundMs;
+
+  /// Hints the server spent on this round.
+  final int hints;
+
+  /// Boosts the server spent on this round: XP only, no rank.
+  final List<String> boosts;
   final String seed;
   final String type;
   final int startLevel;
@@ -116,14 +136,16 @@ class RoundRepository {
   }
 
   /// Asks the server for a round, or falls back to a cached seed when offline.
-  Future<RoundPlan> startRound({String? type}) async {
+  Future<RoundPlan> startRound({String? type, List<String> boosts = const []}) async {
     try {
       final body = await _auth.authorizedPost('/v1/rounds/start', {
         'generator': generatorVersion,
         'puzzle_type': ?type,
+        if (boosts.isNotEmpty) 'use_boosts': boosts,
       });
       return await _planFrom(body!, offline: false);
     } on ApiException catch (error) {
+      // Boosts need the server, so an offline round never has any.
       if (error.status == 0) return _offlinePlan(type);
       throw NoRoundAvailable(error.code);
     }
@@ -136,7 +158,24 @@ class RoundRepository {
       startLevel: seed['start_level'] as int,
       rules: await _rules(seed['rules_version'] as int),
       offline: offline,
+      lives: seed['lives'] as int?,
+      continueLives: (seed['continue_lives'] as int?) ?? 0,
+      maxContinues: offline ? 0 : (seed['max_continues'] as int?) ?? 0,
+      roundMs: seed['round_ms'] as int?,
+      hints: (seed['hints'] as int?) ?? 0,
+      boosts: ((seed['boosts'] as List?) ?? const []).cast<String>(),
     );
+  }
+
+  /// Game Over began: the server records the time and picks the video.
+  Future<Json> continueOffer(String seed) async {
+    return (await _auth.authorizedPost('/v1/rounds/$seed/continue-offer', {}))!;
+  }
+
+  /// After the server verified the video: lives are added on the server's record.
+  Future<int> confirmContinue(String seed) async {
+    final body = await _auth.authorizedPost('/v1/rounds/$seed/continue', {});
+    return body!['lives_added'] as int;
   }
 
   List<Json> _cachedSeeds() {

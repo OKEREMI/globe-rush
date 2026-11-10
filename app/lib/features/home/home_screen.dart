@@ -37,9 +37,16 @@ class _HomeScreenState extends State<HomeScreen> with PlaysMusic {
     super.initState();
     final services = widget.services;
     services.sync.start();
-    services.home.load();
+    services.home.load().then((_) => _setUpAds());
     services.settings.loadFromServer();
     services.analytics.track('app_open').then((_) => services.analytics.flush());
+  }
+
+  /// Under-18s, and anyone whose age isn't known yet, get non-personalised ads.
+  Future<void> _setUpAds() async {
+    final ads = widget.services.ads;
+    await ads.setAudience(adult: widget.services.home.data?.isAdult ?? false);
+    await ads.preloadIfWifi();
   }
 
   void _select(AppTab tab) {
@@ -48,7 +55,10 @@ class _HomeScreenState extends State<HomeScreen> with PlaysMusic {
       _visited.add(tab);
       if (tab == AppTab.wallet) _walletVisit += 1;
     });
-    if (tab == AppTab.home || tab == AppTab.play) widget.services.home.load();
+    if (tab == AppTab.home || tab == AppTab.play) {
+      widget.services.home.load();
+      widget.services.boosts.load();
+    }
   }
 
   Widget _tabBody(AppTab tab) {

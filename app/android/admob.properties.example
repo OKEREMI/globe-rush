@@ -1,0 +1,4 @@
+# Copy to android/admob.properties (git-ignored) and fill in.
+# Real app id: AdMob console > Apps > App settings. During development use
+# Google's published test app id for Android (see the AdMob "test ads" page).
+admob.appId=REPLACE_WITH_ADMOB_APP_ID

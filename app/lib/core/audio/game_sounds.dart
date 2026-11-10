@@ -28,6 +28,7 @@ class GameSounds {
   /// Screens that want music, innermost last; the last one wins.
   final _wanted = <MusicTrack>[];
   bool _foreground = true;
+  bool _adPlaying = false;
   MusicTrack? _loaded;
   bool _playing = false;
   double? _volume;
@@ -37,7 +38,7 @@ class GameSounds {
   double get currentMusicVolume => musicVolume * _calm;
 
   void effect(SoundEffect effect) {
-    if (!_settings.sound || !_foreground) return;
+    if (!_settings.sound || !_foreground || _adPlaying) return;
     _audio.playEffect(effect, currentEffectVolume);
   }
 
@@ -64,8 +65,20 @@ class GameSounds {
     _applyMusic();
   }
 
+  /// A video ad has its own sound: all game sound stops until it closes.
+  void pauseForAd() {
+    _adPlaying = true;
+    _applyMusic();
+  }
+
+  void resumeAfterAd() {
+    _adPlaying = false;
+    _applyMusic();
+  }
+
   void _applyMusic() {
-    final track = _foreground && _settings.music && _wanted.isNotEmpty ? _wanted.last : null;
+    final audible = _foreground && !_adPlaying && _settings.music;
+    final track = audible && _wanted.isNotEmpty ? _wanted.last : null;
     final volume = currentMusicVolume;
     if (track == null) {
       if (_playing) _audio.pauseMusic();

@@ -653,4 +653,131 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get nameNotAllowed =>
       'That name can\'t be used. Try another, without long numbers.';
+
+  @override
+  String get noThanks => 'No thanks';
+
+  @override
+  String get gameOverTitle => 'Out of lives';
+
+  @override
+  String gameOverBody(int lives) {
+    return 'Watch a short video for +$lives lives. Your points so far still count; the rest of this round earns XP only.';
+  }
+
+  @override
+  String watchForLives(int lives) {
+    return 'Watch video · +$lives lives';
+  }
+
+  @override
+  String get gameOverOffline => 'You\'re offline, so this round ends here.';
+
+  @override
+  String get gameOverUsed => 'You\'ve used this round\'s extra lives.';
+
+  @override
+  String get seeResult => 'See result';
+
+  @override
+  String get videoNone => 'No video right now. Try again later.';
+
+  @override
+  String get videoLimit => 'You\'ve used today\'s videos. More tomorrow.';
+
+  @override
+  String get videoNotGranted =>
+      'The video didn\'t finish, so nothing was added.';
+
+  @override
+  String get videoOnItsWay =>
+      'Your reward is on its way. This can take a few seconds.';
+
+  @override
+  String get checkAgain => 'Check again';
+
+  @override
+  String get watchVideo => 'Watch video';
+
+  @override
+  String get loadingVideo => 'Loading video…';
+
+  @override
+  String livesLeft(int count) {
+    return '$count lives left';
+  }
+
+  @override
+  String get useHint => 'Use a hint';
+
+  @override
+  String get boostCardTitle => 'Watch a video for +10 seconds';
+
+  @override
+  String get boostCardBody =>
+      'Optional · a boosted round earns XP only, no prize rank';
+
+  @override
+  String get boostReadyTitle => '+10 seconds ready';
+
+  @override
+  String get boostReadyBody =>
+      'Used on your next round · XP only, no prize rank';
+
+  @override
+  String get boostPlusTitle => '+10 seconds';
+
+  @override
+  String get boostPlusBody => 'Your next round lasts 70 seconds instead of 60.';
+
+  @override
+  String get boostHintTitle => 'A hint';
+
+  @override
+  String get boostHintBody =>
+      'Light up the right answer once in your next round.';
+
+  @override
+  String boostStreakTitle(int days) {
+    return 'Keep your $days-day streak';
+  }
+
+  @override
+  String get boostStreakBody =>
+      'You missed yesterday. Watch a short video to keep your streak. The saved day adds nothing and earns no points.';
+
+  @override
+  String get boostRule =>
+      'Optional. Boosted rounds earn XP only: no Reward Points and no prize rank.';
+
+  @override
+  String videosLeft(int count) {
+    return '$count videos left today';
+  }
+
+  @override
+  String get boostsTitle => 'Boosts';
+
+  @override
+  String get getBoost => 'Get a boost';
+
+  @override
+  String chipPlusSeconds(int count) {
+    return '+10 s ×$count';
+  }
+
+  @override
+  String chipHint(int count) {
+    return 'Hint ×$count';
+  }
+
+  @override
+  String get streakSaveCardBody =>
+      'You missed yesterday. Watch a video to keep it.';
+
+  @override
+  String get streakKept => 'Streak kept!';
+
+  @override
+  String get boostGone => 'That boost isn\'t available any more.';
 }

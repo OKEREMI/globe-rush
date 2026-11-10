@@ -3,6 +3,8 @@ import '../../core/audio/game_sounds.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_services.dart';
+import '../boosts/boost_offer_sheet.dart';
+import 'views/puzzle_views.dart' show DashedBorderPainter;
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -21,7 +23,22 @@ class ResultScreen extends StatelessWidget {
   final AppServices services;
   final RoundOutcome outcome;
 
-  void _goHome(BuildContext context) {
+  /// Between rounds is the only place an interstitial may show (decision G26).
+  Future<void> _betweenRounds() {
+    return services.ads.maybeShowInterstitial(
+      roundsPlayed: services.home.data?.roundsPlayed ?? 0,
+      calm: services.settings.calmMode,
+    );
+  }
+
+  Future<void> _playAgain(BuildContext context) async {
+    await _betweenRounds();
+    if (context.mounted) await startQuickRound(context, services, replace: true);
+  }
+
+  Future<void> _goHome(BuildContext context) async {
+    await _betweenRounds();
+    if (!context.mounted) return;
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.popUntil((route) => route.isFirst);
@@ -86,10 +103,14 @@ class ResultScreen extends StatelessWidget {
               ],
             ],
           ),
+          if (outcome.kind != RoundOutcomeKind.pending) ...[
+            const SizedBox(height: AppSpace.s4),
+            BoostCard(services: services),
+          ],
           const Spacer(),
           const SizedBox(height: AppSpace.s5),
           FilledButton(
-            onPressed: withTap(() => startQuickRound(context, services, replace: true)),
+            onPressed: withTap(() => _playAgain(context)),
             child: Text(l10n.playAgain),
           ),
           const SizedBox(height: 10),
@@ -250,6 +271,95 @@ class _XpCard extends StatelessWidget {
           Text(l10n.xpValue(xp), style: AppText.xpValue),
         ],
       ),
+    );
+  }
+}
+
+
+/// The Result mockup's dashed card: an optional video for +10 seconds on the
+/// next round. Hidden offline and when today's videos are used up.
+class BoostCard extends StatefulWidget {
+  const BoostCard({required this.services, super.key});
+
+  final AppServices services;
+
+  @override
+  State<BoostCard> createState() => _BoostCardState();
+}
+
+class _BoostCardState extends State<BoostCard> {
+  @override
+  void initState() {
+    super.initState();
+    widget.services.boosts.load();
+  }
+
+  Future<void> _offer() async {
+    final ready = await showBoostOffer(context, widget.services, reward: 'plus_seconds');
+    if (ready) widget.services.boosts.selected.add('plus_seconds');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final boosts = widget.services.boosts;
+    return ListenableBuilder(
+      listenable: boosts,
+      builder: (context, _) {
+        if (!boosts.loaded) return const SizedBox.shrink();
+        final ready = boosts.plusSeconds > 0;
+        if (ready) boosts.selected.add('plus_seconds');
+        if (!ready && boosts.videosLeft == 0) return const SizedBox.shrink();
+        return Material(
+          color: ready ? AppColors.tintBlue : AppColors.surfaceCard,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: InkWell(
+            key: const Key('boost-card'),
+            onTap: ready ? null : withTap(_offer),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            child: CustomPaint(
+              painter: const DashedBorderPainter(
+                radius: AppRadius.lg,
+                color: AppColors.brandBlue,
+                strokeWidth: 2,
+                dash: 6,
+                gap: 4,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.s4),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: ready ? AppColors.surfaceCard : AppColors.tintBlue,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: const StrokeIcon(AppIcons.timer, size: 26, color: AppColors.brandBlue),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            ready ? l10n.boostReadyTitle : l10n.boostCardTitle,
+                            style: AppText.rowNameStrong.copyWith(fontSize: 17, height: 22 / 17),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(ready ? l10n.boostReadyBody : l10n.boostCardBody, style: AppText.bodyNote),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

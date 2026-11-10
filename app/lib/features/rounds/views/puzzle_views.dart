@@ -125,9 +125,11 @@ class DashedBorderPainter extends CustomPainter {
     this.strokeWidth = 3,
     this.dash = 9,
     this.gap = 6,
+    this.color = const Color(0x80FFFFFF),
   });
 
   final double radius;
+  final Color color;
   final double strokeWidth;
   final double dash;
   final double gap;
@@ -142,7 +144,7 @@ class DashedBorderPainter extends CustomPainter {
         ),
       );
     final paint = Paint()
-      ..color = const Color(0x80FFFFFF)
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
     for (final metric in path.computeMetrics()) {

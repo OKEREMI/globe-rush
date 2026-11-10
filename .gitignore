@@ -12,3 +12,6 @@ key.properties
 *.apk
 *.aab
 *:Zone.Identifier
+# AdMob ids stay out of git (copy the .example files)
+app/android/admob.properties
+app/config/ads.json
