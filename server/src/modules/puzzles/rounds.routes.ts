@@ -8,6 +8,7 @@ import { registerProfileRoutes } from '../profile/profile.routes.js';
 import { registerDailyRoutes } from './daily.routes.js';
 import { offlineSeeds, startRound, submitRounds } from './rounds.service.js';
 import type { Submission } from './verify.js';
+import { ROUND_BOOSTS, type RoundBoost } from '../ads/boosts.js';
 
 export interface RoundRouteDeps {
   pool: pg.Pool;
@@ -43,13 +44,19 @@ export const moveSchema = {
   },
 } as const;
 
+/** Quick Round moves may carry `hinted`; the Daily Puzzle's may not (decision G25). */
+const quickMoveSchema = {
+  ...moveSchema,
+  properties: { ...moveSchema.properties, hinted: { type: 'boolean' } },
+} as const;
+
 const submissionSchema = {
   type: 'object',
   additionalProperties: false,
   required: ['seed', 'moves'],
   properties: {
     seed: { type: 'string', pattern: '^[0-9a-f]{16}$' },
-    moves: { type: 'array', maxItems: MAX_MOVES, items: moveSchema },
+    moves: { type: 'array', maxItems: MAX_MOVES, items: quickMoveSchema },
     boosts_used: { type: 'array', maxItems: 5, items: { type: 'string' } },
     device_started_ms: { type: 'integer', minimum: 0 },
     device_ended_ms: { type: 'integer', minimum: 0 },
@@ -70,7 +77,7 @@ export function registerRoundRoutes(app: FastifyInstance, deps: RoundRouteDeps):
   registerDailyRoutes(app, deps);
   registerProfileRoutes(app, deps, deps.phoneEncryptionKey);
 
-  app.post<{ Body: { generator: number; puzzle_type?: PuzzleType } }>(
+  app.post<{ Body: { generator: number; puzzle_type?: PuzzleType; use_boosts?: RoundBoost[] } }>(
     '/v1/rounds/start',
     {
       schema: {
@@ -81,6 +88,12 @@ export function registerRoundRoutes(app: FastifyInstance, deps: RoundRouteDeps):
           properties: {
             generator: { type: 'integer', minimum: 1 },
             puzzle_type: { type: 'string', enum: PUZZLE_TYPES },
+            use_boosts: {
+              type: 'array',
+              maxItems: ROUND_BOOSTS.length,
+              uniqueItems: true,
+              items: { type: 'string', enum: ROUND_BOOSTS },
+            },
           },
         },
       },
@@ -90,6 +103,7 @@ export function registerRoundRoutes(app: FastifyInstance, deps: RoundRouteDeps):
         userId: await authenticatedUserId(request, jwtSecret),
         generator: request.body.generator,
         type: request.body.puzzle_type,
+        boosts: request.body.use_boosts,
       }),
   );
 

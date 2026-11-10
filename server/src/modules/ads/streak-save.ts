@@ -1,4 +1,6 @@
 import type pg from 'pg';
+import { withTransaction } from '../../db/postgres.js';
+import { AuthError } from '../auth/auth.errors.js';
 import type { CountryConfig } from '../config/config.schema.js';
 
 type Db = pg.Pool | pg.PoolClient;
@@ -39,4 +41,40 @@ export async function streakSaveProblem(
 /** The UTC day a streak save would keep: yesterday. */
 export function dayToSave(nowMs: number): string {
   return utcDate(nowMs - DAY_MS);
+}
+
+/**
+ * POST /v1/streak/save: spends a streak_save boost on yesterday. The saved day
+ * keeps the streak alive but adds nothing to it and pays nothing (G29).
+ */
+export async function useStreakSave(
+  pool: pg.Pool,
+  input: { userId: string; config: CountryConfig; nowMs: number },
+): Promise<{ current: number; longest: number; saved_day: string }> {
+  return withTransaction(pool, async (client) => {
+    await client.query('SELECT 1 FROM streaks WHERE user_id = $1 FOR UPDATE', [input.userId]);
+    const problem = await streakSaveProblem(client, input.userId, input.config, input.nowMs);
+    if (problem) throw new AuthError(problem, 409);
+    const day = dayToSave(input.nowMs);
+    const boost = await client.query<{ id: string }>(
+      `UPDATE boosts SET consumed_at = to_timestamp($3 / 1000.0), consumed_day = $2
+       WHERE id = (SELECT id FROM boosts
+                   WHERE user_id = $1 AND type = 'streak_save' AND consumed_at IS NULL
+                   ORDER BY granted_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+       RETURNING id`,
+      [input.userId, day, input.nowMs],
+    );
+    const boostId = boost.rows[0]?.id;
+    if (!boostId) throw new AuthError('no_boost', 409);
+    await client.query(`INSERT INTO streak_saves (user_id, day, boost_id) VALUES ($1, $2, $3)`, [
+      input.userId,
+      day,
+      boostId,
+    ]);
+    const streak = await client.query<{ current: number; longest: number }>(
+      `UPDATE streaks SET last_played_date = $2 WHERE user_id = $1 RETURNING current, longest`,
+      [input.userId, day],
+    );
+    return { ...streak.rows[0]!, saved_day: day };
+  });
 }

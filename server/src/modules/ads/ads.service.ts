@@ -101,12 +101,12 @@ export async function createAdView(client: pg.PoolClient, input: NewAdView) {
     throw new AuthError('too_many_open_offers', 409);
   }
   const token = randomBytes(18).toString('base64url');
-  const result = await client.query<{ token: string; expires_at: Date }>(
+  const result = await client.query<{ id: string; token: string; expires_at: Date }>(
     `INSERT INTO ad_views (user_id, device_id, token, network, reward_type, reward_id, seed,
                            local_day, created_at, expires_at)
      VALUES ($1, $2, $3, 'admob', 'boost', $4, $5, $6, to_timestamp($7 / 1000.0),
              to_timestamp($7 / 1000.0) + make_interval(mins => $8))
-     RETURNING token, expires_at`,
+     RETURNING id, token, expires_at`,
     [
       userId,
       await deviceFor(client, input.sessionId),
@@ -119,7 +119,7 @@ export async function createAdView(client: pg.PoolClient, input: NewAdView) {
     ],
   );
   const row = result.rows[0]!;
-  return { token: row.token, expires_at: row.expires_at.toISOString(), user_id: userId };
+  return { id: row.id, token: row.token, expires_at: row.expires_at.toISOString(), user_id: userId };
 }
 
 /** POST /v1/ads/reward-token: a video for a boost from the boost sheet. */
@@ -140,7 +140,8 @@ export async function issueRewardToken(
       const problem = await streakSaveProblem(client, input.userId, config, input.nowMs);
       if (problem) throw new AuthError(problem, 409);
     }
-    return createAdView(client, { ...input, config });
+    const { token, expires_at, user_id } = await createAdView(client, { ...input, config });
+    return { token, expires_at, user_id };
   });
 }
 

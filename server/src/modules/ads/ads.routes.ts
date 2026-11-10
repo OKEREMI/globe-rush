@@ -12,7 +12,10 @@ import {
   type InventoryReward,
   type SsvDeps,
 } from './ads.service.js';
+import { continueOffer, continueRound } from './continue.service.js';
 import type { DevSsvSigner } from './ssv.js';
+import { useStreakSave } from './streak-save.js';
+import { configForUser } from '../config/config.service.js';
 
 export interface AdsRouteDeps {
   pool: pg.Pool;
@@ -54,6 +57,37 @@ export function registerAdsRoutes(app: FastifyInstance, deps: AdsRouteDeps): voi
   app.get('/v1/boosts', async (request) =>
     listBoosts(pool, await authenticatedUserId(request, jwtSecret), now()),
   );
+
+  const seedParams = {
+    type: 'object',
+    required: ['seed'],
+    properties: { seed: { type: 'string', pattern: '^[0-9a-f]{16}$' } },
+  } as const;
+
+  app.post<{ Params: { seed: string } }>(
+    '/v1/rounds/:seed/continue-offer',
+    { schema: { params: seedParams } },
+    async (request) => {
+      const { userId, sessionId } = await authenticatedSession(request, jwtSecret);
+      return continueOffer(pool, { userId, sessionId, seed: request.params.seed, nowMs: now() });
+    },
+  );
+
+  app.post<{ Params: { seed: string } }>(
+    '/v1/rounds/:seed/continue',
+    { schema: { params: seedParams } },
+    async (request) =>
+      continueRound(pool, {
+        userId: await authenticatedUserId(request, jwtSecret),
+        seed: request.params.seed,
+        nowMs: now(),
+      }),
+  );
+
+  app.post('/v1/streak/save', async (request) => {
+    const userId = await authenticatedUserId(request, jwtSecret);
+    return useStreakSave(pool, { userId, config: await configForUser(pool, userId), nowMs: now() });
+  });
 
   // AdMob server-side verification. The raw query string is what Google signed.
   app.get('/v1/callbacks/ads/admob', async (request, reply) => {
