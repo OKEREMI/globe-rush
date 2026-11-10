@@ -9,7 +9,7 @@ import { TEST_STAFF_KEY } from '../../test/staff.js';
 import { MockPayoutProvider } from '../../providers/payout/mock.provider.js';
 
 const UI_DIR = '../admin';
-const SCRIPTS = ['core.js', 'app.js'];
+const SCRIPTS = ['core.js', 'table.js', 'app.js'];
 const source = () => SCRIPTS.map((name) => readFileSync(`${UI_DIR}/${name}`, 'utf8')).join('\n');
 const up = async () => {};
 let pool: pg.Pool;
@@ -43,6 +43,7 @@ describe('admin console files', () => {
     for (const [url, type] of [
       ['/admin-ui', 'text/html'],
       ['/admin-ui/core.js', 'text/javascript'],
+      ['/admin-ui/table.js', 'text/javascript'],
       ['/admin-ui/app.js', 'text/javascript'],
       ['/admin-ui/style.css', 'text/css'],
     ] as const) {
@@ -62,7 +63,8 @@ describe('admin console files', () => {
   });
 
   it('only calls admin endpoints that exist', () => {
-    const calls = [...source().matchAll(/api\('(GET|POST)', ([`'])(.*?)\2/g)].map(([, method, , raw]) => ({
+    // The table helper's own request (`${o.endpoint}…`) is checked through each page's endpoint instead.
+    const calls = [...source().matchAll(/api\('(GET|POST)', ([`'])(.*?)\2/g)].filter(([, , , raw]) => !raw!.startsWith('${')).map(([, method, , raw]) => ({
       method: method as 'GET' | 'POST',
       url: raw!
         .replace(/\$\{[^}]*$/, '') // cut where a nested template starts
@@ -71,6 +73,10 @@ describe('admin console files', () => {
         .replace(/\?.*$/, ''),
     }));
     expect(calls.length).toBeGreaterThan(20);
+    // Every endpoint given to a table exists too.
+    const endpoints = [...source().matchAll(/endpoint: '([^']+)'/g)].map(([, url]) => ({ method: 'GET' as const, url: url!.split('?')[0]! }));
+    expect(endpoints.length).toBeGreaterThanOrEqual(5);
+    calls.push(...endpoints);
     for (const call of calls) {
       expect(app.hasRoute({ method: call.method, url: call.url.replace(/0{8}-0{4}-0{4}-0{4}-0{12}/g, ':id') }) || routeMatches(call), `${call.method} ${call.url}`).toBe(true);
     }

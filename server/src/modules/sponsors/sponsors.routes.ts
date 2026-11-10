@@ -1,3 +1,4 @@
+import { listSchema, type ListQuery } from '../staff/listing.js';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { authenticatedUserId } from '../auth/auth.routes.js';
@@ -9,6 +10,7 @@ import {
   createCampaign,
   createSponsor,
   listSponsors,
+  SPONSOR_SORTABLE,
   nextSponsoredVideo,
   setCampaignStatus,
   type NewCampaign,
@@ -60,7 +62,11 @@ export function registerSponsorRoutes(app: FastifyInstance, deps: SponsorRouteDe
     async (request, reply) => reply.code(201).send(await createSponsor(pool, request.body, actorOf(request.staff!))),
   );
 
-  app.get('/admin/sponsors', { preHandler: guard('viewer') }, () => listSponsors(pool));
+  app.get<{ Querystring: ListQuery }>(
+    '/admin/sponsors',
+    { preHandler: guard('viewer'), schema: { querystring: listSchema(SPONSOR_SORTABLE) } },
+    (request) => listSponsors(pool, request.query),
+  );
 
   app.get('/admin/sponsor-campaigns', { preHandler: guard('viewer') }, () => campaignReport(pool));
 

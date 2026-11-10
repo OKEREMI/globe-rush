@@ -10,6 +10,7 @@ import type { BankDirectory } from './banks.js';
 import type { PayoutProvider, PayoutStatus, SendOutcome } from '../../providers/payout/payout.provider.js';
 import { destinationDetails, type DestinationKeys } from './destinations.service.js';
 import { guardrail } from './finance.service.js';
+import { orderBy, paging, Where, type ListQuery } from '../staff/listing.js';
 
 // Withdrawals (prompt 4, decision T15). The debit is written when the player
 // asks, under a per-user lock; the ledger never changes a row. One payout
@@ -427,4 +428,54 @@ export async function listWithdrawals(db: Db, status?: WithdrawalStatus) {
     [status ?? null],
   );
   return result.rows;
+}
+
+export const WITHDRAWAL_SORTABLE = ['asked', 'amount', 'status', 'updated'] as const;
+
+export interface WithdrawalListQuery extends ListQuery {
+  status?: WithdrawalStatus;
+  method?: 'bank' | 'airtime';
+}
+
+/** Escapes LIKE wildcards in search text, so it is matched as plain text. */
+export function likeText(text: string): string {
+  return `%${text.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+}
+
+/**
+ * The review queue for staff, 25 a page. Search matches the player id (or its
+ * first 8 characters), the withdrawal id's first 8 characters, the account's
+ * last 4 digits or the name the bank gave. Account numbers are never shown.
+ */
+export async function listWithdrawalsPaged(db: Db, query: WithdrawalListQuery) {
+  const where = new Where();
+  const q = query.q?.trim() ?? '';
+  if (q) {
+    const any: string[] = [];
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q)) {
+      const id = where.param(q);
+      any.push(`w.user_id = ${id}::uuid`, `w.id = ${id}::uuid`);
+    } else if (/^[0-9a-f]{8}$/i.test(q)) {
+      const prefix = where.param(`${q.toLowerCase()}%`);
+      any.push(`w.user_id::text LIKE ${prefix}`, `w.id::text LIKE ${prefix}`);
+    }
+    if (/^[0-9]{4}$/.test(q)) any.push(`d.account_last4 = ${where.param(q)}`);
+    if (q.length >= 3 && !/^[0-9]+$/.test(q)) any.push(`d.resolved_name ILIKE ${where.param(likeText(q))}`);
+    where.add(any.length ? `(${any.join(' OR ')})` : 'false');
+  }
+  if (query.status) where.add(`w.status = ${where.param(query.status)}`);
+  if (query.method) where.add(`w.method = ${where.param(query.method)}`);
+  where.dateRange('w.created_at', query);
+  const { page, pageSize, offset } = paging(query);
+  const from = `FROM withdrawals w JOIN payout_destinations d ON d.id = w.destination_id ${where.sql()}`;
+  const total = await db.query<{ n: number }>(`SELECT count(*)::int AS n ${from}`, where.params);
+  const rows = await db.query(
+    `SELECT w.id, w.user_id, w.method, w.amount_rp, w.amount_kobo::int AS amount_kobo, w.status, w.reason,
+            w.hold_until, w.attempts, w.created_at, w.updated_at, d.bank_name, d.account_last4, d.resolved_name
+     ${from}
+     ${orderBy(query, { asked: 'w.created_at', amount: 'w.amount_rp', status: 'w.status', updated: 'w.updated_at' }, { sort: 'asked', dir: 'desc' }, 'w.id')}
+     LIMIT ${pageSize} OFFSET ${offset}`,
+    where.params,
+  );
+  return { rows: rows.rows, total: total.rows[0]!.n, page, page_size: pageSize };
 }

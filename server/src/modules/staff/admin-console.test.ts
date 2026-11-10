@@ -26,7 +26,7 @@ describe('every action shows a clear message that stays visible', () => {
     const ui = await openConsole(server({
       'GET /admin/daily-puzzles': [200, [{ date: '2099-01-02', number: 9, generator: 1, rules_version: 2 }]],
       'POST /admin/daily-puzzles/2099-01-02/replace': [409, { error: 'daily_locked' }],
-      'GET /admin/withdrawals': [200, []],
+      'GET /admin/withdrawals': [200, { rows: [], total: 0, page: 1, page_size: 25 }],
     }), { hash: '#daily' });
     await ui.click(ui.button('Replace'));
     await ui.click(ui.button('Replace', ui.document.querySelector('.dialog')!));
@@ -36,7 +36,7 @@ describe('every action shows a clear message that stays visible', () => {
 
   it('says which field is wrong when the server refuses a form', async () => {
     const ui = await openConsole(server({
-      'GET /admin/sponsors': [200, []],
+      'GET /admin/sponsors': [200, { rows: [], total: 0, page: 1, page_size: 25 }],
       'GET /admin/sponsor-campaigns': [200, { campaigns: [] }],
       'POST /admin/sponsors': [400, { error: 'invalid_input', field: 'contact', rule: 'maxLength', limit: 200 }],
     }), { hash: '#sponsors' });
@@ -50,7 +50,7 @@ describe('bug 1: sponsors', () => {
   it('lists the saved sponsors, and a new one appears after adding it', async () => {
     const sponsors = [SPONSOR];
     const ui = await openConsole(server({
-      'GET /admin/sponsors': () => [200, sponsors],
+      'GET /admin/sponsors': () => [200, { rows: sponsors, total: sponsors.length, page: 1, page_size: 25 }],
       'GET /admin/sponsor-campaigns': [200, { campaigns: [] }],
       'POST /admin/sponsors': (body) => {
         sponsors.unshift({ ...SPONSOR, id: '22222222-2222-4222-8222-222222222222', name: (body as { name: string }).name, contact: '' });
@@ -67,7 +67,7 @@ describe('bug 1: sponsors', () => {
 
   it('stops a duplicate name before sending it', async () => {
     const ui = await openConsole(server({
-      'GET /admin/sponsors': [200, [SPONSOR]],
+      'GET /admin/sponsors': [200, { rows: [SPONSOR], total: 1, page: 1, page_size: 25 }],
       'GET /admin/sponsor-campaigns': [200, { campaigns: [] }],
     }), { hash: '#sponsors' });
     ui.fill('input[name="name"]', 'indomie');
@@ -80,7 +80,7 @@ describe('bug 1: sponsors', () => {
     let posts = 0;
     let release: () => void = () => {};
     const ui = await openConsole(server({
-      'GET /admin/sponsors': [200, []],
+      'GET /admin/sponsors': [200, { rows: [], total: 0, page: 1, page_size: 25 }],
       'GET /admin/sponsor-campaigns': [200, { campaigns: [] }],
       'POST /admin/sponsors': async () => {
         posts += 1;
@@ -143,7 +143,7 @@ describe('bug 3: buttons', () => {
   it('approving a withdrawal twice quickly sends one request', async () => {
     let posts = 0;
     const ui = await openConsole(server({
-      'GET /admin/withdrawals': [200, [{ id: 'w1', user_id: '43850643-d587-40aa-8ce5-8e022e57796e', method: 'airtime', amount_rp: 400, amount_kobo: 40000, status: 'in_review', reason: null, hold_until: null, created_at: '2026-11-10T21:31:59Z', account_last4: '2347' }]],
+      'GET /admin/withdrawals': [200, { rows: [{ id: 'w1', user_id: '43850643-d587-40aa-8ce5-8e022e57796e', method: 'airtime', amount_rp: 400, amount_kobo: 40000, status: 'in_review', reason: null, hold_until: null, created_at: '2026-11-10T21:31:59Z', account_last4: '2347' }], total: 1, page: 1, page_size: 25 }],
       'POST /admin/withdrawals/w1/review': async () => {
         posts += 1;
         await new Promise((resolve) => setTimeout(resolve, 5));
@@ -162,7 +162,7 @@ describe('bug 3: buttons', () => {
 
   it('a reject asks for a reason in a box, not a browser pop-up', async () => {
     const ui = await openConsole(server({
-      'GET /admin/withdrawals': [200, [{ id: 'w1', user_id: '43850643-d587-40aa-8ce5-8e022e57796e', method: 'airtime', amount_rp: 400, amount_kobo: 40000, status: 'in_review', reason: null, hold_until: null, created_at: '2026-11-10T21:31:59Z', account_last4: '2347' }]],
+      'GET /admin/withdrawals': [200, { rows: [{ id: 'w1', user_id: '43850643-d587-40aa-8ce5-8e022e57796e', method: 'airtime', amount_rp: 400, amount_kobo: 40000, status: 'in_review', reason: null, hold_until: null, created_at: '2026-11-10T21:31:59Z', account_last4: '2347' }], total: 1, page: 1, page_size: 25 }],
       'POST /admin/withdrawals/w1/review': [200, { id: 'w1', status: 'rejected' }],
     }), { hash: '#withdrawals' });
     await ui.click(ui.button('Reject'));
@@ -180,8 +180,8 @@ describe('bug 4: the prize pool form', () => {
 
   async function poolForm() {
     return openConsole(server({
-      'GET /admin/prize-pools': [200, []],
-      'GET /admin/sponsors': [200, [SPONSOR]],
+      'GET /admin/prize-pools': [200, { rows: [], total: 0, page: 1, page_size: 25 }],
+      'GET /admin/sponsors': [200, { rows: [SPONSOR], total: 1, page: 1, page_size: 25 }],
       'POST /admin/prize-pools': [201, { id: 'p1' }],
     }), { hash: '#pools', now: NOW });
   }
@@ -203,11 +203,11 @@ describe('bug 4: the prize pool form', () => {
     ui.fill('[name="rules"]', 'Too short');
     ui.fill('[name="total_rp"]', '1000');
     ui.fill('[name="split"]', '50, 30, 20');
-    await ui.submit(ui.document.querySelector('main form'));
+    await ui.submit(ui.document.querySelector('[name="title"]')!.closest('form'));
     expect(ui.toasts()).toEqual(['The rules need at least 10 characters, so players know how to win.']);
     ui.fill('[name="rules"]', 'Best single round this week counts.');
     ui.fill('[name="period_end"]', '2026-11-10T22:00');
-    await ui.submit(ui.document.querySelector('main form'));
+    await ui.submit(ui.document.querySelector('[name="title"]')!.closest('form'));
     expect(ui.toasts()).toContain('The end must be after the start.');
     expect(ui.calls.some((c) => c.method === 'POST')).toBe(false);
   });
@@ -219,7 +219,7 @@ describe('bug 4: the prize pool form', () => {
     ui.fill('[name="rules"]', 'Best single round this week counts.');
     ui.fill('[name="total_rp"]', '1000');
     ui.fill('[name="split"]', '50, 30, 20');
-    await ui.submit(ui.document.querySelector('main form'));
+    await ui.submit(ui.document.querySelector('[name="title"]')!.closest('form'));
     const sent = ui.calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>;
     expect(sent).toMatchObject({
       sponsor_id: SPONSOR.id, period_start: '2026-11-10T23:20:00.000Z', period_end: '2026-11-17T23:20:00.000Z',
@@ -278,3 +278,70 @@ describe('step 2: overview', () => {
     expect(ui.text()).toContain('every approval will be held');
   });
 });
+
+describe('step 3: tables', () => {
+  const W = (n: number, extra: object = {}) => ({
+    id: `${n}${n}${n}${n}${n}${n}${n}${n}-1111-4111-8111-111111111111`, user_id: '43850643-d587-40aa-8ce5-8e022e57796e', method: 'airtime',
+    amount_rp: 100 * n, amount_kobo: 10000 * n, status: 'paid', reason: null, hold_until: null, created_at: '2026-11-10T21:31:59Z', account_last4: '2347', ...extra,
+  });
+  const withdrawals = server({
+    'GET /admin/withdrawals': (_b, path) => [200, path.includes('status=failed')
+      ? { rows: [], total: 0, page: 1, page_size: 25 }
+      : { rows: [W(1), W(2)], total: 60, page: path.includes('page=2') ? 2 : 1, page_size: 25 }],
+  });
+
+  it('filters, dates, sorting and pages go into the address bar and the request', async () => {
+    const ui = await openConsole(withdrawals, { hash: '#withdrawals' });
+    const status = ui.document.querySelector('select[name="status"]') as HTMLSelectElement;
+    status.value = 'paid';
+    status.dispatchEvent(new ui.window.Event('change'));
+    await ui.settle();
+    expect(ui.window.location.hash).toBe('#withdrawals?status=paid');
+    expect(ui.calls.at(-1)!.path).toBe('/admin/withdrawals?status=paid');
+
+    const from = ui.document.querySelector('input[name="from"]') as HTMLInputElement;
+    from.value = '2026-11-01';
+    from.dispatchEvent(new ui.window.Event('change'));
+    await ui.settle();
+    expect(ui.calls.at(-1)!.path).toBe('/admin/withdrawals?from=2026-11-01&status=paid');
+
+    const amount = [...ui.document.querySelectorAll('th button.sort')].find((b) => b.textContent!.startsWith('RP'))!;
+    await ui.click(amount);
+    expect(ui.window.location.hash).toContain('sort=amount&dir=desc');
+    await ui.click([...ui.document.querySelectorAll('th button.sort')].find((b) => b.textContent!.startsWith('RP'))!);
+    expect(ui.window.location.hash).toContain('sort=amount&dir=asc');
+    expect(ui.document.querySelector('th[aria-sort="ascending"]')!.textContent).toContain('RP');
+
+    expect(ui.text()).toContain('Showing 1–25 of 60');
+    await ui.click(ui.button('Next'));
+    expect(ui.window.location.hash).toContain('page=2');
+    expect(ui.text()).toContain('Page 2 of 3');
+  });
+
+  it('says what to do when filters find nothing, and Clear filters resets them', async () => {
+    const ui = await openConsole(withdrawals, { hash: '#withdrawals?status=failed' });
+    expect(ui.text()).toContain('No withdrawals match these filters.');
+    await ui.click(ui.button('Clear filters'));
+    expect(ui.window.location.hash).toBe('#withdrawals');
+    expect(ui.document.querySelectorAll('main tbody tr').length).toBe(2);
+  });
+
+  it('short lists (staff) search, filter and sort in the browser', async () => {
+    const staff = [
+      { id: 'a', email: 'zara@globerush.test', role: 'viewer', status: 'active', last_login_at: null },
+      { id: 'b', email: 'ade@globerush.test', role: 'admin', status: 'disabled', last_login_at: '2026-11-09T10:00:00Z' },
+      { id: 'c', email: ADMIN_EMAIL, role: 'admin', status: 'active', last_login_at: '2026-11-10T10:00:00Z' },
+    ];
+    const ui = await openConsole(server({ 'GET /admin/staff': [200, staff] }), { hash: '#staff' });
+    const emails = () => [...ui.document.querySelectorAll('main tbody tr td:first-child')].map((td) => td.textContent);
+    expect(emails()).toEqual(['ade@globerush.test', ADMIN_EMAIL, 'zara@globerush.test']);
+    await ui.go('#staff?role=admin&status=active');
+    expect(emails()).toEqual([ADMIN_EMAIL]);
+    await ui.go('#staff?q=zara');
+    expect(emails()).toEqual(['zara@globerush.test']);
+    await ui.go('#staff?q=nobody');
+    expect(ui.text()).toContain('Nothing matches these filters.');
+  });
+});
+
+const ADMIN_EMAIL = 'admin@test.globerush';

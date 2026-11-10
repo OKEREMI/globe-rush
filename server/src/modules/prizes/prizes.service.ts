@@ -3,6 +3,7 @@ import { withTransaction } from '../../db/postgres.js';
 import { AuthError } from '../auth/auth.errors.js';
 import { getLiveConfig, toCreditPolicy } from '../config/config.service.js';
 import { creditInTransaction } from '../ledger/ledger.service.js';
+import { orderBy, paging, Where, type ListQuery } from '../staff/listing.js';
 import { actorOf, writeAudit, type Staff } from '../staff/staff.service.js';
 
 // Sponsor prize pools (prompt 3b, decision G30). Results come only from stored,
@@ -274,4 +275,34 @@ export async function previewPool(db: pg.Pool, id: string) {
   const amounts = prizeAmounts(row);
   const top = await standings(db, row, Math.max(amounts.length, 20));
   return { ...publicView(row), standings: top.map((s, i) => ({ ...s, prize_rp: amounts[i] ?? 0 })) };
+}
+
+export const POOL_SORTABLE = ['ends', 'starts', 'total', 'title', 'created'] as const;
+
+export interface PoolListQuery extends ListQuery {
+  status?: PoolRow['status'];
+  mode?: PoolRow['mode'];
+}
+
+/** Prize pools for staff, 25 a page; search by title or sponsor; dates filter the end. */
+export async function adminPoolsPaged(db: pg.Pool, query: PoolListQuery) {
+  const where = new Where();
+  const q = query.q?.trim() ?? '';
+  if (q) {
+    const text = where.param(`%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+    where.add(`(p.title ILIKE ${text} OR s.name ILIKE ${text})`);
+  }
+  if (query.status) where.add(`p.status = ${where.param(query.status)}`);
+  if (query.mode) where.add(`p.mode = ${where.param(query.mode)}`);
+  where.dateRange('p.period_end', query);
+  const { page, pageSize, offset } = paging(query);
+  const from = `FROM prize_pools p JOIN sponsors s ON s.id = p.sponsor_id ${where.sql()}`;
+  const total = await db.query<{ n: number }>(`SELECT count(*)::int AS n ${from}`, where.params);
+  const rows = await db.query<PoolRow>(
+    `SELECT p.*, s.name AS sponsor_name ${from}
+     ${orderBy(query, { ends: 'p.period_end', starts: 'p.period_start', total: 'p.total_rp', title: 'lower(p.title)', created: 'p.created_at' }, { sort: 'ends', dir: 'desc' }, 'p.id')}
+     LIMIT ${pageSize} OFFSET ${offset}`,
+    where.params,
+  );
+  return { rows: rows.rows.map(publicView), total: total.rows[0]!.n, page, page_size: pageSize };
 }

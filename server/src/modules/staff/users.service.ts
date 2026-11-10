@@ -285,3 +285,35 @@ export async function auditLog(pool: pg.Pool, filter: { entity?: string; entityI
   );
   return result.rows;
 }
+
+export const AUDIT_SORTABLE = ['at'] as const;
+
+export interface AuditListQuery extends ListQuery {
+  entity?: string;
+  entity_id?: string;
+  /** Who did it: staff, the system's jobs, players, webhooks, or command-line tools. */
+  actor?: 'staff' | 'system' | 'user' | 'webhook' | 'cli' | 'dev';
+}
+
+/** The audit log for staff, newest first, 25 a page. */
+export async function auditPaged(pool: pg.Pool, query: AuditListQuery) {
+  const where = new Where();
+  const q = query.q?.trim() ?? '';
+  if (q) {
+    const text = where.param(`%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+    where.add(`(actor ILIKE ${text} OR action ILIKE ${text} OR entity ILIKE ${text} OR entity_id ILIKE ${text})`);
+  }
+  if (query.entity) where.add(`entity = ${where.param(query.entity)}`);
+  if (query.entity_id) where.add(`entity_id = ${where.param(query.entity_id)}`);
+  if (query.actor) where.add(`actor LIKE ${where.param(`${query.actor}:%`)}`);
+  where.dateRange('at', query);
+  const { page, pageSize, offset } = paging(query);
+  const total = await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM audit_log ${where.sql()}`, where.params);
+  const rows = await pool.query(
+    `SELECT id, actor, action, entity, entity_id, before, after, at FROM audit_log ${where.sql()}
+     ${orderBy(query, { at: 'at' }, { sort: 'at', dir: 'desc' }, 'id DESC')}
+     LIMIT ${pageSize} OFFSET ${offset}`,
+    where.params,
+  );
+  return { rows: rows.rows, total: total.rows[0]!.n, page, page_size: pageSize };
+}

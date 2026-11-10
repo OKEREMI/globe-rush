@@ -1,3 +1,5 @@
+import { listSchema } from '../staff/listing.js';
+import { listWithdrawalsPaged, WITHDRAWAL_SORTABLE, type WithdrawalListQuery } from './withdrawals.service.js';
 import { BankDirectory, playerBanks } from './banks.js';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
@@ -134,23 +136,18 @@ export function registerPayoutRoutes(app: FastifyInstance, deps: PayoutRouteDeps
   const guard = deps.guard;
   if (!guard) return;
 
-  app.get<{ Querystring: { status?: WithdrawalStatus } }>(
+  app.get<{ Querystring: WithdrawalListQuery }>(
     '/admin/withdrawals',
     {
       preHandler: guard('viewer'),
       schema: {
-        querystring: {
-          type: 'object',
-          properties: {
-            status: {
-              type: 'string',
-              enum: ['in_review', 'held', 'approved', 'sending', 'sent', 'paid', 'failed', 'rejected', 'cancelled'],
-            },
-          },
-        },
+        querystring: listSchema(WITHDRAWAL_SORTABLE, {
+          status: { type: 'string', enum: ['in_review', 'held', 'approved', 'sending', 'sent', 'paid', 'failed', 'rejected', 'cancelled'] },
+          method: { type: 'string', enum: ['bank', 'airtime'] },
+        }),
       },
     },
-    (request) => listWithdrawals(pool, request.query.status),
+    (request) => listWithdrawalsPaged(pool, request.query),
   );
 
   app.post<{ Params: { id: string }; Body: { action: 'approve' | 'reject' | 'hold'; reason?: string } }>(
@@ -193,8 +190,23 @@ export function registerPayoutRoutes(app: FastifyInstance, deps: PayoutRouteDeps
     };
   });
 
-  app.get<{ Querystring: { country?: string } }>('/admin/finance', { preHandler: guard('viewer') }, (request) =>
-    financeSummary(pool, request.query.country ?? 'NG', now()),
+  app.get<{ Querystring: { country?: string; from?: string; to?: string } }>(
+    '/admin/finance',
+    {
+      preHandler: guard('viewer'),
+      schema: {
+        querystring: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            country: { type: 'string', pattern: '^[A-Z]{2}$' },
+            from: { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' },
+            to: { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' },
+          },
+        },
+      },
+    },
+    (request) => financeSummary(pool, request.query.country ?? 'NG', now(), { from: request.query.from, to: request.query.to }),
   );
 
   app.post<{ Body: { day: string; network: string; country: string; amount_usd_micros: number; usd_to_kobo: number } }>(

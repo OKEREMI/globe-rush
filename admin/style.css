@@ -123,3 +123,22 @@ pre { white-space: pre-wrap; font-size: 12px; margin: 0; }
 .meter .fill.w90 { width: 90%; }
 .meter .fill.w95 { width: 95%; }
 .meter .fill.w100 { width: 100%; }
+
+/* Tables: search, filters, dates, sorting */
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+.toolbar .field { min-width: 150px; }
+.toolbar label { margin-top: 0; }
+.toolbar .search { display: flex; gap: 8px; align-items: flex-end; flex: 2 1 280px; }
+.toolbar .search .field { flex: 1; }
+.toolbar .clear { align-self: flex-end; }
+.dates { border: 0; padding: 0; margin: 0; }
+.dates legend { font-weight: 600; font-size: 13px; padding: 0; margin-bottom: 4px; }
+.row.tight { gap: 8px; }
+.row.tight > * { min-width: 130px; }
+.dates label { font-weight: 500; color: var(--muted); }
+th.sortable { padding: 0; }
+th .sort { background: transparent; color: var(--muted); font: inherit; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 9px 12px; width: 100%; text-align: inherit; border-radius: 0; }
+th .sort:hover { color: var(--blue-deep); background: var(--tint-blue); }
+th[aria-sort="ascending"] .sort, th[aria-sort="descending"] .sort { color: var(--blue-deep); }
+th.num .sort { text-align: right; }
+.arrow { font-size: 11px; }

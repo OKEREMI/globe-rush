@@ -183,7 +183,7 @@ describe('staff tools', () => {
     const flag = (await pool.query<{ id: string }>(`INSERT INTO risk_flags (user_id, signal) VALUES ($1, 'test') RETURNING id`, [userId])).rows[0]!.id;
     expect((await app.inject({ method: 'POST', url: `/admin/risk-flags/${flag}/resolve`, headers: reviewer, payload: { reason: 'False alarm' } })).statusCode).toBe(200);
     const audit = await app.inject({ method: 'GET', url: `/admin/audit?entity=user&entity_id=${userId}`, headers: admin });
-    expect(audit.json().map((r: { action: string }) => r.action).sort()).toEqual(['freeze_wallet', 'unfreeze_wallet']);
+    expect(audit.json().rows.map((r: { action: string }) => r.action).sort()).toEqual(['freeze_wallet', 'unfreeze_wallet']);
   });
 
   it('small adjustments apply at once; large ones need a different admin', async () => {

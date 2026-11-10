@@ -98,30 +98,6 @@ async function route() {
   return undefined;
 }
 
-/** Changes the address bar's filters for this page, which redraws it. */
-function setParams(changes) {
-  const { key, arg, params } = currentRoute();
-  for (const [name, value] of Object.entries(changes)) {
-    if (value === '' || value === null || value === undefined) params.delete(name);
-    else params.set(name, String(value));
-  }
-  const query = params.toString();
-  location.hash = `${key}${arg ? `/${encodeURIComponent(arg)}` : ''}${query ? `?${query}` : ''}`;
-}
-
-/** "Showing 26–50 of 112" with Previous and Next. */
-function pager(result) {
-  const first = result.total === 0 ? 0 : (result.page - 1) * result.page_size + 1;
-  const last = Math.min(result.page * result.page_size, result.total);
-  const pages = Math.max(1, Math.ceil(result.total / result.page_size));
-  return h('div', { class: 'pager' },
-    h('span', { class: 'muted' }, result.total ? `Showing ${num(first)}–${num(last)} of ${num(result.total)}` : ''),
-    h('span', {},
-      h('button', { class: 'secondary small', disabled: result.page <= 1, onclick: () => setParams({ page: result.page - 1 }) }, 'Previous'),
-      h('span', { class: 'muted page-no' }, `Page ${result.page} of ${pages}`),
-      h('button', { class: 'secondary small', disabled: result.page >= pages, onclick: () => setParams({ page: result.page + 1 }) }, 'Next')));
-}
-
 // ---------------------------------------------------------------- overview
 
 /** "3 h", "2 days": how long something has waited. */
@@ -186,11 +162,6 @@ async function overviewPage() {
 // ---------------------------------------------------------------- withdrawals
 
 async function withdrawalsPage(_arg, params) {
-  const status = params.get('status') || '';
-  const filter = h('select', { onchange: (event) => setParams({ status: event.target.value }) },
-    ['', 'in_review', 'held', 'approved', 'sending', 'sent', 'paid', 'failed', 'rejected', 'cancelled'].map((s) =>
-      h('option', { value: s, selected: s === status }, s ? s.replace(/_/g, ' ') : 'All')));
-  const rows = await api('GET', `/admin/withdrawals${status ? `?status=${status}` : ''}`);
   const review = async (button, row, action) => {
     let reason;
     if (action !== 'approve') {
@@ -208,31 +179,40 @@ async function withdrawalsPage(_arg, params) {
         ? 'Not approved: payouts are over the 40% limit this month. It is held; add the ad income first.'
         : `Withdrawal ${action === 'approve' ? 'approved' : action === 'reject' ? 'rejected, points returned' : 'held'}.`));
   };
-  page(
-    'Withdrawals',
-    h('div', { class: 'row filter' }, field('Show', filter)),
-    table(
-      ['Asked', 'Player', 'Method', 'To', '#RP', '#Naira', 'Status', 'Note', ''],
-      rows.map((row) => h('tr', {},
-        h('td', {}, when(row.created_at)),
-        h('td', {}, h('a', { href: `#users/${row.user_id}` }, row.user_id.slice(0, 8))),
-        h('td', {}, row.method),
-        h('td', {}, row.method === 'bank' ? `${row.bank_name} ••${row.account_last4} · ${row.resolved_name}` : `Sign-up phone ••${row.account_last4}`),
-        h('td', { class: 'num' }, num(row.amount_rp)),
-        h('td', { class: 'num' }, naira(row.amount_kobo)),
-        h('td', {}, pill(row.status)),
-        h('td', {}, label(row.reason) || (row.hold_until && new Date(row.hold_until) > new Date() ? `First withdrawal: held until ${when(row.hold_until)}` : '')),
-        h('td', { class: 'actions-cell' },
-          can('reviewer') && ['in_review', 'held'].includes(row.status)
-            ? [
-                h('button', { class: 'small', onclick: (e) => review(e.currentTarget, row, 'approve') }, 'Approve'),
-                h('button', { class: 'small secondary', onclick: (e) => review(e.currentTarget, row, 'hold') }, 'Hold'),
-                h('button', { class: 'small danger', onclick: (e) => review(e.currentTarget, row, 'reject') }, 'Reject'),
-              ]
-            : ''))),
-      status ? `No withdrawals are ${status.replace(/_/g, ' ')}.` : 'No withdrawals yet. They appear here as soon as a player asks for one.',
-    ),
-  );
+  const { element } = await listView({
+    endpoint: '/admin/withdrawals',
+    params,
+    search: 'Player id, account last 4 digits, or name at the bank',
+    filters: [
+      { name: 'status', label: 'Status', options: [['in_review', 'In review'], ['held', 'Held'], ['approved', 'Approved'], ['sending', 'Sending'], ['sent', 'Sent'], ['paid', 'Paid'], ['failed', 'Failed'], ['rejected', 'Rejected'], ['cancelled', 'Cancelled']] },
+      { name: 'method', label: 'Method', options: [['airtime', 'Airtime'], ['bank', 'Bank transfer']] },
+    ],
+    dates: 'Asked between',
+    sort: { sort: 'asked', dir: 'desc' },
+    columns: [
+      { title: 'Asked', sort: 'asked', cell: (row) => when(row.created_at) },
+      { title: 'Player', cell: (row) => h('a', { href: `#users/${row.user_id}` }, row.user_id.slice(0, 8)) },
+      { title: 'Method', cell: (row) => (row.method === 'bank' ? 'Bank' : 'Airtime') },
+      { title: 'To', cell: (row) => (row.method === 'bank' ? `${row.bank_name} ••${row.account_last4} · ${row.resolved_name}` : `Sign-up phone ••${row.account_last4}`) },
+      { title: 'RP', sort: 'amount', num: true, cell: (row) => num(row.amount_rp) },
+      { title: 'Naira', num: true, cell: (row) => naira(row.amount_kobo) },
+      { title: 'Status', sort: 'status', cell: (row) => pill(row.status) },
+      { title: 'Note', cell: (row) => label(row.reason) || (row.hold_until && new Date(row.hold_until) > new Date() ? `First withdrawal: held until ${when(row.hold_until)}` : '') },
+      {
+        title: '', cls: 'actions-cell',
+        cell: (row) => (can('reviewer') && ['in_review', 'held'].includes(row.status)
+          ? [
+              h('button', { class: 'small', onclick: (e) => review(e.currentTarget, row, 'approve') }, 'Approve'),
+              h('button', { class: 'small secondary', onclick: (e) => review(e.currentTarget, row, 'hold') }, 'Hold'),
+              h('button', { class: 'small danger', onclick: (e) => review(e.currentTarget, row, 'reject') }, 'Reject'),
+            ]
+          : ''),
+      },
+    ],
+    empty: 'No withdrawals yet. They appear here as soon as a player asks for one.',
+    emptyFiltered: 'No withdrawals match these filters. Try another status or Clear filters.',
+  });
+  page('Withdrawals', element);
 }
 
 // ---------------------------------------------------------------- players
@@ -240,32 +220,30 @@ async function withdrawalsPage(_arg, params) {
 async function usersPage(userId, params) {
   if (userId) return userRecordPage(userId);
   const q = params.get('q') || '';
-  const query = new URLSearchParams();
-  for (const name of ['q', 'page', 'status', 'age', 'sort', 'dir']) if (params.get(name)) query.set(name, params.get(name));
-  const result = await api('GET', `/admin/users${query.toString() ? `?${query}` : ''}`);
-  const search = h('input', { name: 'q', type: 'search', value: q, placeholder: '0803 123 4567, last 4 digits, player id or name', 'aria-label': 'Search players' });
-  const form = h('form', { class: 'row', role: 'search', onsubmit: (event) => { event.preventDefault(); setParams({ q: search.value.trim(), page: '' }); } },
-    field('Find a player', search, 'Full phone in any form, the last 4 digits, the player id (or its first 8 characters), or a name.'),
-    h('button', { type: 'submit' }, 'Search'),
-    q ? h('button', { type: 'button', class: 'secondary', onclick: () => setParams({ q: '', page: '' }) }, 'Clear') : '');
-  page(
-    'Players',
-    h('div', { class: 'card' }, form),
-    table(
-      ['Player', 'Name', 'Phone', 'Status', 'Age', '#RP available', 'Joined', 'Last active'],
-      result.rows.map((u) => h('tr', {},
-        h('td', {}, h('a', { href: `#users/${u.id}` }, u.id.slice(0, 8))),
-        h('td', {}, u.name, u.name_generated ? h('span', { class: 'muted' }, ' (not chosen)') : ''),
-        h('td', {}, u.phone_last4 ? `•••• ${u.phone_last4}` : '—'),
-        h('td', {}, pill(u.frozen ? 'frozen' : u.status)),
-        h('td', {}, u.is_adult ? 'Adult' : 'Under 18'),
-        h('td', { class: 'num' }, num(u.rp_available)),
-        h('td', {}, when(u.created_at)),
-        h('td', {}, when(u.last_active)))),
-      q ? `No player matches "${q}". Try the full phone number, the last 4 digits or the player id.` : 'No players yet.',
-    ),
-    pager(result),
-  );
+  const { element } = await listView({
+    endpoint: '/admin/users',
+    params,
+    search: '0803 123 4567, last 4 digits, player id or name',
+    filters: [
+      { name: 'status', label: 'Status', options: [['active', 'Active'], ['frozen', 'Wallet frozen'], ['deleted', 'Deleted']] },
+      { name: 'age', label: 'Age', options: [['adult', 'Adults'], ['under18', 'Under 18']] },
+    ],
+    dates: 'Joined between',
+    sort: { sort: 'joined', dir: 'desc' },
+    columns: [
+      { title: 'Player', cell: (u) => h('a', { href: `#users/${u.id}` }, u.id.slice(0, 8)) },
+      { title: 'Name', sort: 'name', cell: (u) => [u.name, u.name_generated ? h('span', { class: 'muted' }, ' (not chosen)') : ''] },
+      { title: 'Phone', cell: (u) => (u.phone_last4 ? `•••• ${u.phone_last4}` : '—') },
+      { title: 'Status', cell: (u) => pill(u.frozen ? 'frozen' : u.status) },
+      { title: 'Age', cell: (u) => (u.is_adult ? 'Adult' : 'Under 18') },
+      { title: 'RP available', sort: 'rp', num: true, cell: (u) => num(u.rp_available) },
+      { title: 'Joined', sort: 'joined', cell: (u) => when(u.created_at) },
+      { title: 'Last active', sort: 'last_active', cell: (u) => when(u.last_active) },
+    ],
+    empty: 'No players yet.',
+    emptyFiltered: q ? `No player matches "${q}". Try the full phone number, the last 4 digits or the player id.` : 'No players match these filters.',
+  });
+  page('Players', h('p', { class: 'muted' }, 'Search by the full phone number in any form, the last 4 digits, the player id (or its first 8 characters), or a name.'), element);
   return undefined;
 }
 
@@ -326,7 +304,7 @@ async function userRecordPage(userId) {
 
 // ---------------------------------------------------------------- prize pools
 
-async function poolsPage(poolId) {
+async function poolsPage(poolId, params) {
   if (poolId) {
     const p = await api('GET', `/admin/prize-pools/${poolId}/preview`);
     return page(
@@ -340,7 +318,33 @@ async function poolsPage(poolId) {
         'Nobody has a score in this pool yet.'),
     );
   }
-  const [pools, sponsors] = await Promise.all([api('GET', '/admin/prize-pools'), api('GET', '/admin/sponsors')]);
+  const [list, sponsorList] = await Promise.all([
+    listView({
+      endpoint: '/admin/prize-pools',
+      params,
+      search: 'Title or sponsor',
+      filters: [
+        { name: 'status', label: 'Status', options: [['draft', 'Draft'], ['live', 'Live'], ['settling', 'Settling'], ['settled', 'Settled'], ['cancelled', 'Cancelled']] },
+        { name: 'mode', label: 'Mode', options: [['quick', 'Quick Rounds'], ['daily', 'Daily Puzzle']] },
+      ],
+      dates: 'Ending between',
+      sort: { sort: 'ends', dir: 'desc' },
+      columns: [
+        { title: 'Title', sort: 'title', cell: (p) => h('a', { href: `#pools/${p.id}` }, p.title) },
+        { title: 'Sponsor', cell: (p) => p.sponsor },
+        { title: 'Mode', cell: (p) => (p.mode === 'daily' ? 'Daily Puzzle' : 'Quick Rounds') },
+        { title: 'Starts', sort: 'starts', cell: (p) => when(p.period_start) },
+        { title: 'Ends', sort: 'ends', cell: (p) => when(p.period_end) },
+        { title: 'Total RP', sort: 'total', num: true, cell: (p) => num(p.total_rp) },
+        { title: 'Winners', num: true, cell: (p) => num(p.winners_count) },
+        { title: 'Status', cell: (p) => pill(p.status) },
+        { title: '', cls: 'actions-cell', cell: (p) => poolActions(p) },
+      ],
+      empty: 'No prize pools yet. Create one below.',
+    }),
+    api('GET', '/admin/sponsors?page_size=100&sort=name&dir=asc'),
+  ]);
+  const sponsors = sponsorList.rows;
   const start = Math.ceil(Date.now() / 300_000) * 300_000;
   const form = onSubmit(
     h('form', {},
@@ -368,17 +372,19 @@ async function poolsPage(poolId) {
   );
   page(
     'Prize pools',
-    table(['Title', 'Sponsor', 'Mode', 'Ends', '#Total RP', '#Winners', 'Status', ''], pools.map((p) => h('tr', {},
-      h('td', {}, h('a', { href: `#pools/${p.id}` }, p.title)), h('td', {}, p.sponsor), h('td', {}, p.mode), h('td', {}, when(p.period_end)),
-      h('td', { class: 'num' }, num(p.total_rp)), h('td', { class: 'num' }, p.winners_count), h('td', {}, pill(p.status)),
-      h('td', { class: 'actions-cell' }, can('admin') && p.status === 'draft'
-        ? [h('button', { class: 'small', onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/prize-pools/${p.id}/status`, { status: 'live' }), 'Pool is live. Players can see it now.', { confirm: { title: `Publish "${p.title}"?`, body: 'Players will see it at once.', confirm: 'Publish' } }) }, 'Publish'),
-           h('button', { class: 'small danger', onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/prize-pools/${p.id}/status`, { status: 'cancelled' }), 'Pool cancelled.', { confirm: { title: `Cancel "${p.title}"?`, confirm: 'Cancel pool', danger: true } }) }, 'Cancel')]
-        : ''))),
-      'No prize pools yet. Create one below.'),
+    list.element,
     can('admin') ? h('div', { class: 'card spaced' }, h('h2', { class: 'flush' }, 'New pool'), form) : '',
   );
   return undefined;
+}
+
+/** Publish and Cancel for a draft pool. */
+function poolActions(p) {
+  if (!can('admin') || p.status !== 'draft') return '';
+  return [
+    h('button', { class: 'small', onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/prize-pools/${p.id}/status`, { status: 'live' }), 'Pool is live. Players can see it now.', { confirm: { title: `Publish "${p.title}"?`, body: 'Players will see it at once.', confirm: 'Publish' } }) }, 'Publish'),
+    h('button', { class: 'small danger', onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/prize-pools/${p.id}/status`, { status: 'cancelled' }), 'Pool cancelled.', { confirm: { title: `Cancel "${p.title}"?`, confirm: 'Cancel pool', danger: true } }) }, 'Cancel'),
+  ];
 }
 
 function splitOf(text) {
@@ -401,9 +407,29 @@ function checkPool(v) {
 
 // ---------------------------------------------------------------- sponsors
 
-async function sponsorsPage() {
-  const [sponsors, report] = await Promise.all([api('GET', '/admin/sponsors'), api('GET', '/admin/sponsor-campaigns')]);
-  const known = new Set(sponsors.map((s) => s.name.trim().toLowerCase()));
+async function sponsorsPage(_arg, params) {
+  const [list, report, all] = await Promise.all([
+    listView({
+      endpoint: '/admin/sponsors',
+      params,
+      search: 'Sponsor name or contact',
+      dates: 'Added between',
+      sort: { sort: 'added', dir: 'desc' },
+      columns: [
+        { title: 'Sponsor', sort: 'name', cell: (s) => s.name },
+        { title: 'Contact', cell: (s) => s.contact || '—' },
+        { title: 'Campaigns', num: true, cell: (s) => num(s.campaigns) },
+        { title: 'Prize pools', sort: 'pools', num: true, cell: (s) => num(s.prize_pools) },
+        { title: 'Paid to us', sort: 'paid', num: true, cell: (s) => naira(s.paid_kobo) },
+        { title: 'Added', sort: 'added', cell: (s) => when(s.created_at) },
+      ],
+      empty: 'No sponsors yet. Add the first one above.',
+      emptyFiltered: 'No sponsor matches. Check the spelling or Clear filters.',
+    }),
+    api('GET', '/admin/sponsor-campaigns'),
+    api('GET', '/admin/sponsors?page_size=100'),
+  ]);
+  const known = new Set(all.rows.map((s) => s.name.trim().toLowerCase()));
   const form = onSubmit(
     h('form', {}, h('div', { class: 'row' },
       field('Sponsor name', h('input', { name: 'name', required: true, maxlength: 120 })),
@@ -421,10 +447,7 @@ async function sponsorsPage() {
   page(
     'Sponsors',
     can('admin') ? h('div', { class: 'card' }, h('h2', { class: 'flush' }, 'Add a sponsor'), form) : '',
-    table(['Sponsor', 'Contact', '#Campaigns', '#Prize pools', '#Paid to us', 'Added'], sponsors.map((s) => h('tr', {},
-      h('td', {}, s.name), h('td', {}, s.contact || '—'), h('td', { class: 'num' }, num(s.campaigns)), h('td', { class: 'num' }, num(s.prize_pools)),
-      h('td', { class: 'num' }, naira(s.paid_kobo)), h('td', {}, when(s.created_at)))),
-      'No sponsors yet. Add the first one above.'),
+    list.element,
     h('h2', {}, 'Sponsor video campaigns'),
     h('p', { class: 'muted' }, 'Direct sponsor videos stay off until the lawyer approves (flag sponsored_videos).'),
     table(['Sponsor', 'Placement', 'Status', '#Views used', '#Budget views', '#Billable', '#RP spent'], report.campaigns.map((c) => h('tr', {},
@@ -436,8 +459,11 @@ async function sponsorsPage() {
 
 // ---------------------------------------------------------------- money
 
-async function financePage() {
-  const [f, sponsors] = await Promise.all([api('GET', '/admin/finance?country=NG'), api('GET', '/admin/sponsors')]);
+async function financePage(_arg, params) {
+  const range = new URLSearchParams({ country: 'NG' });
+  for (const name of ['from', 'to']) if (params.get(name)) range.set(name, params.get(name));
+  const [f, sponsorList] = await Promise.all([api('GET', `/admin/finance?${range}`), api('GET', '/admin/sponsors?page_size=100&sort=name&dir=asc')]);
+  const sponsors = sponsorList.rows;
   const m = f.month;
   const over = m.payoutsKobo > m.limitKobo;
   const editor = h('div', {});
@@ -491,7 +517,8 @@ async function financePage() {
     over ? h('div', { class: 'msg err' }, 'Payouts are over the limit: new approvals are held automatically.') : '',
     can('admin') ? h('div', { class: 'card' }, h('h2', { class: 'flush' }, 'Add a day of AdMob income'), income) : '',
     can('admin') ? h('div', { class: 'card' }, h('h2', { class: 'flush' }, 'Add a sponsor payment'), sponsor) : '',
-    h('h2', {}, 'Last 31 days'),
+    h('h2', {}, params.get('from') || params.get('to') ? `${day(f.from)} to ${day(f.to)}` : 'Last 31 days'),
+    toolbar({ params, dates: 'Show days' }),
     editor,
     table(['Day', '#AdMob income', '#Sponsor money', '#Payouts paid', ''], f.days.map((d) => h('tr', {},
       h('td', {}, d.day), h('td', { class: 'num' }, naira(d.ad_income_kobo)), h('td', { class: 'num' }, naira(d.sponsor_kobo)), h('td', { class: 'num' }, naira(d.payouts_kobo)),
@@ -532,18 +559,33 @@ function editIncome(editor, d) {
 
 // ---------------------------------------------------------------- adjustments
 
-async function adjustmentsPage() {
+async function adjustmentsPage(_arg, params) {
   const rows = await api('GET', '/admin/adjustments');
   page(
     'Adjustments waiting for a second admin',
     h('p', { class: 'muted' }, 'Large manual adjustments need a different admin to approve them.'),
-    table(['Asked', 'Player', '#RP', 'Reason', 'Asked by', ''], rows.map((a) => h('tr', {},
-      h('td', {}, when(a.created_at)), h('td', {}, h('a', { href: `#users/${a.user_id}` }, a.user_id.slice(0, 8))),
-      h('td', { class: 'num' }, num(a.amount_rp)), h('td', {}, a.reason), h('td', {}, a.requested_by),
-      h('td', { class: 'actions-cell' }, can('admin') ? [
-        h('button', { class: 'small', onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/adjustments/${a.id}/decide`, { approve: true }), 'Adjustment applied.', { confirm: { title: `Apply ${num(a.amount_rp)} RP to this player?`, confirm: 'Approve' } }) }, 'Approve'),
-        h('button', { class: 'small danger', onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/adjustments/${a.id}/decide`, { approve: false }), 'Adjustment declined.', { confirm: { title: 'Decline this adjustment?', confirm: 'Decline', danger: true } }) }, 'Decline')] : ''))),
-      'Nothing is waiting. Adjustments over the limit appear here for a second admin.'),
+    localList(rows, {
+      params,
+      search: 'Player id, reason or who asked',
+      text: (a) => `${a.user_id} ${a.reason} ${a.requested_by}`,
+      dates: 'Asked between',
+      date: (a) => a.created_at,
+      sort: { sort: 'asked', dir: 'desc' },
+      columns: [
+        { title: 'Asked', sort: 'asked', sortValue: (a) => a.created_at, cell: (a) => when(a.created_at) },
+        { title: 'Player', cell: (a) => h('a', { href: `#users/${a.user_id}` }, a.user_id.slice(0, 8)) },
+        { title: 'RP', sort: 'rp', sortValue: (a) => a.amount_rp, num: true, cell: (a) => num(a.amount_rp) },
+        { title: 'Reason', cell: (a) => a.reason },
+        { title: 'Asked by', cell: (a) => a.requested_by },
+        {
+          title: '', cls: 'actions-cell',
+          cell: (a) => (can('admin') ? [
+            h('button', { class: 'small', onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/adjustments/${a.id}/decide`, { approve: true }), 'Adjustment applied.', { confirm: { title: `Apply ${num(a.amount_rp)} RP to this player?`, confirm: 'Approve' } }) }, 'Approve'),
+            h('button', { class: 'small danger', onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/adjustments/${a.id}/decide`, { approve: false }), 'Adjustment declined.', { confirm: { title: 'Decline this adjustment?', confirm: 'Decline', danger: true } }) }, 'Decline')] : ''),
+        },
+      ],
+      empty: 'Nothing is waiting. Adjustments over the limit appear here for a second admin.',
+    }),
   );
 }
 
@@ -574,18 +616,28 @@ async function configPage() {
 
 // ---------------------------------------------------------------- daily puzzle
 
-async function dailyPage() {
+async function dailyPage(_arg, params) {
   const rows = await api('GET', '/admin/daily-puzzles');
   const today = new Date().toISOString().slice(0, 10); // the Daily Puzzle runs on UTC days
   page(
     'Daily Puzzle',
     h('p', { class: 'muted' }, "Only future days can be replaced: today's and past puzzles may already have been played."),
-    table(['Date', '#Number', 'Generator', ''], rows.map((d) => h('tr', {},
-      h('td', {}, d.date, d.date === today ? h('span', { class: 'pill live' }, 'today') : ''), h('td', { class: 'num' }, d.number), h('td', {}, `v${d.generator}, rules v${d.rules_version}`),
-      h('td', {}, can('admin') && d.date > today
-        ? h('button', { class: 'small secondary', onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/daily-puzzles/${d.date}/replace`), `Puzzle for ${d.date} replaced with a new one.`, { confirm: { title: `Replace the puzzle for ${d.date}?`, body: 'A new puzzle is made for that day. Players have not seen it yet.', confirm: 'Replace' } }) }, 'Replace')
-        : ''))),
-      'No puzzles made yet. They are made 7 days ahead.'),
+    localList(rows, {
+      params,
+      sort: { sort: 'date', dir: 'asc' },
+      columns: [
+        { title: 'Date', sort: 'date', sortValue: (d) => d.date, cell: (d) => [d.date, d.date === today ? h('span', { class: 'pill live' }, 'today') : ''] },
+        { title: 'Number', sort: 'number', sortValue: (d) => d.number, num: true, cell: (d) => d.number },
+        { title: 'Generator', cell: (d) => `v${d.generator}, rules v${d.rules_version}` },
+        {
+          title: '',
+          cell: (d) => (can('admin') && d.date > today
+            ? h('button', { class: 'small secondary', onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/daily-puzzles/${d.date}/replace`), `Puzzle for ${d.date} replaced with a new one.`, { confirm: { title: `Replace the puzzle for ${d.date}?`, body: 'A new puzzle is made for that day. Players have not seen it yet.', confirm: 'Replace' } }) }, 'Replace')
+            : ''),
+        },
+      ],
+      empty: 'No puzzles made yet. They are made 7 days ahead.',
+    }),
   );
 }
 
@@ -603,18 +655,30 @@ async function providerPage() {
   );
 }
 
-async function auditPage() {
-  const rows = await api('GET', '/admin/audit');
-  page(
-    'Audit log',
-    table(['When', 'Who', 'Did', 'To', 'Details'], rows.map((a) => h('tr', {},
-      h('td', {}, when(a.at)), h('td', {}, a.actor), h('td', {}, a.action), h('td', {}, `${a.entity} ${String(a.entity_id).slice(0, 12)}`),
-      h('td', {}, h('pre', {}, a.after ? JSON.stringify(a.after).slice(0, 160) : '')))),
-      'Nothing recorded yet.'),
-  );
+async function auditPage(_arg, params) {
+  const { element } = await listView({
+    endpoint: '/admin/audit',
+    params,
+    search: 'Who, what, or the id of the thing changed',
+    filters: [
+      { name: 'actor', label: 'Done by', options: [['staff', 'Staff'], ['system', 'System jobs'], ['user', 'Players'], ['webhook', 'Webhooks'], ['cli', 'Command line'], ['dev', 'Dev scripts']] },
+      { name: 'entity', label: 'Changed', options: [['withdrawal', 'Withdrawals'], ['user', 'Players'], ['prize_pool', 'Prize pools'], ['sponsor', 'Sponsors'], ['ad_revenue_daily', 'Ad income'], ['adjustment', 'Adjustments'], ['staff_user', 'Staff'], ['country_config', 'Config'], ['daily_puzzle', 'Daily Puzzle'], ['export', 'Exports']] },
+    ],
+    dates: 'Between',
+    sort: { sort: 'at', dir: 'desc' },
+    columns: [
+      { title: 'When', sort: 'at', cell: (a) => when(a.at) },
+      { title: 'Who', cell: (a) => a.actor },
+      { title: 'Did', cell: (a) => a.action },
+      { title: 'To', cell: (a) => `${a.entity} ${String(a.entity_id).slice(0, 12)}` },
+      { title: 'Details', cell: (a) => h('pre', {}, a.after ? JSON.stringify(a.after).slice(0, 160) : '') },
+    ],
+    empty: 'Nothing recorded yet.',
+  });
+  page('Audit log', element);
 }
 
-async function staffPage() {
+async function staffPage(_arg, params) {
   const rows = await api('GET', '/admin/staff');
   const created = h('div', {});
   const form = onSubmit(
@@ -638,20 +702,39 @@ async function staffPage() {
   );
   page(
     'Staff',
-    table(['Email', 'Role', 'Status', 'Last sign-in', ''], rows.map((s) => h('tr', {},
-      h('td', {}, s.email), h('td', {}, s.role), h('td', {}, pill(s.status)), h('td', {}, when(s.last_login_at)),
-      h('td', {}, s.email !== state.me.email
-        ? h('button', {
-            class: `small ${s.status === 'active' ? 'danger' : 'secondary'}`,
-            onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/staff/${s.id}/status`, { status: s.status === 'active' ? 'disabled' : 'active' }),
-              s.status === 'active' ? `${s.email} can no longer sign in.` : `${s.email} can sign in again.`,
-              { confirm: s.status === 'active' ? { title: `Disable ${s.email}?`, body: 'They are signed out at once.', confirm: 'Disable', danger: true } : undefined }),
-          }, s.status === 'active' ? 'Disable' : 'Enable')
-        : h('span', { class: 'muted' }, 'You')))),
-      'No staff yet.'),
+    localList(rows, {
+      params,
+      search: 'Email',
+      text: (s) => s.email,
+      filters: [
+        { name: 'role', label: 'Role', options: [['admin', 'Admin'], ['reviewer', 'Reviewer'], ['viewer', 'Viewer']] },
+        { name: 'status', label: 'Status', options: [['active', 'Active'], ['disabled', 'Disabled']] },
+      ],
+      value: (s, name) => s[name],
+      sort: { sort: 'email', dir: 'asc' },
+      columns: [
+        { title: 'Email', sort: 'email', sortValue: (s) => s.email, cell: (s) => s.email },
+        { title: 'Role', sort: 'role', sortValue: (s) => s.role, cell: (s) => s.role },
+        { title: 'Status', cell: (s) => pill(s.status) },
+        { title: 'Last sign-in', sort: 'last', sortValue: (s) => s.last_login_at || '', cell: (s) => when(s.last_login_at) },
+        { title: '', cell: (s) => staffActions(s) },
+      ],
+      empty: 'No staff yet.',
+    }),
     h('div', { class: 'card spaced' }, h('h2', { class: 'flush' }, 'Add a staff login'), form),
     created,
   );
+}
+
+/** Disable or enable another staff login. */
+function staffActions(s) {
+  if (s.email === state.me.email) return h('span', { class: 'muted' }, 'You');
+  return h('button', {
+    class: `small ${s.status === 'active' ? 'danger' : 'secondary'}`,
+    onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/staff/${s.id}/status`, { status: s.status === 'active' ? 'disabled' : 'active' }),
+      s.status === 'active' ? `${s.email} can no longer sign in.` : `${s.email} can sign in again.`,
+      { confirm: s.status === 'active' ? { title: `Disable ${s.email}?`, body: 'They are signed out at once.', confirm: 'Disable', danger: true } : undefined }),
+  }, s.status === 'active' ? 'Disable' : 'Enable');
 }
 
 // ---------------------------------------------------------------- start

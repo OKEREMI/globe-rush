@@ -9,6 +9,9 @@ import {
   pendingAdjustments,
   requestAdjustment,
   resolveRiskFlag,
+  auditPaged,
+  AUDIT_SORTABLE,
+  type AuditListQuery,
   listUsers,
   USER_SORTABLE,
   type UserListQuery,
@@ -119,17 +122,18 @@ export function registerStaffToolRoutes(app: FastifyInstance, deps: StaffToolDep
     (request) => decideAdjustment(pool, { id: request.params.id, approve: request.body.approve, staff: request.staff! }),
   );
 
-  app.get<{ Querystring: { entity?: string; entity_id?: string } }>(
+  app.get<{ Querystring: AuditListQuery }>(
     '/admin/audit',
     {
       preHandler: guard('viewer'),
       schema: {
-        querystring: {
-          type: 'object',
-          properties: { entity: { type: 'string', maxLength: 40 }, entity_id: { type: 'string', maxLength: 80 } },
-        },
+        querystring: listSchema(AUDIT_SORTABLE, {
+          entity: { type: 'string', maxLength: 40 },
+          entity_id: { type: 'string', maxLength: 80 },
+          actor: { type: 'string', enum: ['staff', 'system', 'user', 'webhook', 'cli', 'dev'] },
+        }),
       },
     },
-    (request) => auditLog(pool, { entity: request.query.entity, entityId: request.query.entity_id }),
+    (request) => auditPaged(pool, request.query),
   );
 }

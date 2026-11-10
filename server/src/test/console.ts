@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 // with a fake server, so tests can click buttons and read what staff see.
 
 const UI_DIR = '../admin';
-const SCRIPTS = ['core.js', 'app.js'];
+const SCRIPTS = ['core.js', 'table.js', 'app.js'];
 
 export type Reply = [status: number, body: unknown];
 export type FakeServer = (method: string, path: string, body: unknown) => Reply | Promise<Reply>;

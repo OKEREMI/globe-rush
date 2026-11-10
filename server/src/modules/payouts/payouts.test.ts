@@ -557,3 +557,35 @@ describe('correcting ad income', () => {
     expect((await income()).month.adIncomeKobo).toBe(0);
   });
 });
+
+describe('withdrawals table and money days (console step 3)', () => {
+  it('lists withdrawals 25 a page, finds by account last 4 and player id, filters and sorts', async () => {
+    const { userId } = await newPlayer({ rp: 9000 });
+    const ending = String(1000 + Math.floor(Math.random() * 8000));
+    const destination = (await addBank(userId, account(ending))).json().id as string;
+    await withdraw(userId, destination, 2000);
+    await withdraw(userId, destination, 3000);
+    const list = async (query: string) => (await app.inject({ method: 'GET', url: `/admin/withdrawals?${query}`, headers: admin })).json();
+    const byLast4 = await list(`q=${ending}&sort=amount&dir=asc`);
+    expect(byLast4.rows.filter((r: { user_id: string }) => r.user_id === userId).map((r: { amount_rp: number }) => r.amount_rp)).toEqual([2000, 3000]);
+    const byPlayer = await list(`q=${userId.slice(0, 8)}`);
+    expect(byPlayer.rows.every((r: { user_id: string; id: string }) => r.user_id.startsWith(userId.slice(0, 8)) || r.id.startsWith(userId.slice(0, 8)))).toBe(true);
+    expect(byPlayer.total).toBeGreaterThanOrEqual(2);
+    const reviewing = await list(`q=${userId}&status=in_review`);
+    expect(reviewing.rows.every((r: { status: string }) => r.status === 'in_review')).toBe(true);
+    expect(JSON.stringify(byLast4)).not.toMatch(/\d{10}/); // never a full account number
+    expect((await list('page_size=500')).page_size).toBe(100); // capped
+    expect((await app.inject({ method: 'GET', url: '/admin/withdrawals?page_size=5000', headers: admin })).statusCode).toBe(400);
+  });
+
+  it('shows the last 31 days by default, or a chosen range of up to a year', async () => {
+    const summary = async (query = '') => (await app.inject({ method: 'GET', url: `/admin/finance?country=${COUNTRY}${query}`, headers: admin })).json();
+    expect((await summary()).days).toHaveLength(31);
+    const range = await summary('&from=2026-10-01&to=2026-10-10');
+    expect(range).toMatchObject({ from: '2026-10-01', to: '2026-10-10' });
+    expect(range.days.map((d: { day: string }) => d.day)[0]).toBe('2026-10-10');
+    expect(range.days).toHaveLength(10);
+    expect((await summary('&from=2024-01-01&to=2026-10-10')).days).toHaveLength(366);
+    expect((await summary('&from=2026-10-10&to=2026-10-01')).error).toBe('bad_period');
+  });
+});

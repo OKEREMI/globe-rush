@@ -135,11 +135,22 @@ export async function recordSponsorPayment(
 }
 
 /** AdMob money, sponsor money and payouts side by side, per day, for the admin console. */
-export async function financeSummary(pool: pg.Pool, country: string, nowMs: number) {
+/** Days shown on the Money page: the last 31 by default, at most a year at once. */
+export function financeRange(nowMs: number, range: { from?: string; to?: string } = {}): { from: string; to: string } {
+  const lagosToday = new Date(nowMs + 3600_000).toISOString().slice(0, 10);
+  const to = range.to ?? lagosToday;
+  const toMs = Date.parse(`${to}T00:00:00Z`);
+  let from = range.from ?? new Date(toMs - 30 * 86400_000).toISOString().slice(0, 10);
+  if (Date.parse(`${from}T00:00:00Z`) > toMs) throw new AuthError('bad_period', 400);
+  if (toMs - Date.parse(`${from}T00:00:00Z`) > 365 * 86400_000) from = new Date(toMs - 365 * 86400_000).toISOString().slice(0, 10);
+  return { from, to };
+}
+
+export async function financeSummary(pool: pg.Pool, country: string, nowMs: number, range: { from?: string; to?: string } = {}) {
+  const { from, to } = financeRange(nowMs, range);
   const days = await pool.query(
     `WITH days AS (
-       SELECT generate_series((to_timestamp($2 / 1000.0) AT TIME ZONE 'Africa/Lagos')::date - 30,
-                              (to_timestamp($2 / 1000.0) AT TIME ZONE 'Africa/Lagos')::date, '1 day')::date AS day
+       SELECT generate_series($2::date, $3::date, '1 day')::date AS day
      )
      SELECT d.day::text,
        COALESCE((SELECT SUM(amount_usd_micros::numeric * usd_to_kobo / 1000000) FROM ad_revenue_daily a
@@ -153,11 +164,11 @@ export async function financeSummary(pool: pg.Pool, country: string, nowMs: numb
                  WHERE u.country = $1 AND w.status = 'paid'
                    AND (w.updated_at AT TIME ZONE 'Africa/Lagos')::date = d.day), 0)::bigint AS payouts_kobo
      FROM days d ORDER BY d.day DESC`,
-    [country, nowMs],
+    [country, from, to],
   );
   const rows = days.rows.map((d) => ({
     ...d,
     admob_usd_micros: d.admob_usd_micros === null ? null : Number(d.admob_usd_micros),
   }));
-  return { month: await guardrail(pool, country, nowMs), days: rows };
+  return { month: await guardrail(pool, country, nowMs), days: rows, from, to };
 }

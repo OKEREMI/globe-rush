@@ -1,3 +1,5 @@
+import { listSchema } from '../staff/listing.js';
+import { adminPoolsPaged, POOL_SORTABLE, type PoolListQuery } from './prizes.service.js';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { authenticatedUserId } from '../auth/auth.routes.js';
@@ -67,7 +69,19 @@ export function registerPrizeRoutes(app: FastifyInstance, deps: PrizeRouteDeps):
   const guard = deps.guard;
   if (!guard) return;
 
-  app.get('/admin/prize-pools', { preHandler: guard('viewer') }, () => adminPools(pool));
+  app.get<{ Querystring: PoolListQuery }>(
+    '/admin/prize-pools',
+    {
+      preHandler: guard('viewer'),
+      schema: {
+        querystring: listSchema(POOL_SORTABLE, {
+          status: { type: 'string', enum: ['draft', 'live', 'settling', 'settled', 'cancelled'] },
+          mode: { type: 'string', enum: ['daily', 'quick'] },
+        }),
+      },
+    },
+    (request) => adminPoolsPaged(pool, request.query),
+  );
 
   app.post<{ Body: NewPool }>(
     '/admin/prize-pools',

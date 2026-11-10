@@ -4,6 +4,7 @@ import { AuthError } from '../auth/auth.errors.js';
 import { configForUser, toCreditPolicy } from '../config/config.service.js';
 import { canEarnRp } from '../puzzles/challenges.service.js';
 import { creditInTransaction } from '../ledger/ledger.service.js';
+import { orderBy, paging, Where, type ListQuery } from '../staff/listing.js';
 import { pickCampaign, startView, type Placement } from './campaigns.js';
 
 // Direct sponsor videos (decision E8, flag off). Only an `rp_offer` view may
@@ -150,16 +151,31 @@ async function audit(
   );
 }
 
-/** Every sponsor, newest first, with how much is attached to each. */
-export async function listSponsors(pool: pg.Pool) {
-  const result = await pool.query(
-    `SELECT s.id, s.name, s.contact, s.created_at,
-       (SELECT count(*)::int FROM sponsor_campaigns c WHERE c.sponsor_id = s.id) AS campaigns,
-       (SELECT count(*)::int FROM prize_pools p WHERE p.sponsor_id = s.id) AS prize_pools,
-       (SELECT COALESCE(SUM(amount_kobo), 0)::bigint FROM sponsor_payments m WHERE m.sponsor_id = s.id) AS paid_kobo
-     FROM sponsors s ORDER BY s.created_at DESC`,
+export const SPONSOR_SORTABLE = ['added', 'name', 'paid', 'pools'] as const;
+
+/** Every sponsor, newest first, 25 a page, with how much is attached to each. */
+export async function listSponsors(pool: pg.Pool, query: ListQuery = {}) {
+  const where = new Where();
+  const q = query.q?.trim() ?? '';
+  if (q) {
+    const text = where.param(`%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+    where.add(`(s.name ILIKE ${text} OR s.contact ILIKE ${text})`);
+  }
+  where.dateRange('s.created_at', query);
+  const { page, pageSize, offset } = paging(query);
+  const total = await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM sponsors s ${where.sql()}`, where.params);
+  const rows = await pool.query(
+    `SELECT * FROM (
+       SELECT s.id, s.name, s.contact, s.created_at,
+         (SELECT count(*)::int FROM sponsor_campaigns c WHERE c.sponsor_id = s.id) AS campaigns,
+         (SELECT count(*)::int FROM prize_pools p WHERE p.sponsor_id = s.id) AS prize_pools,
+         (SELECT COALESCE(SUM(amount_kobo), 0)::bigint FROM sponsor_payments m WHERE m.sponsor_id = s.id) AS paid_kobo
+       FROM sponsors s ${where.sql()}
+     ) s ${orderBy(query, { added: 's.created_at', name: 'lower(s.name)', paid: 's.paid_kobo', pools: 's.prize_pools' }, { sort: 'added', dir: 'desc' }, 's.id')}
+     LIMIT ${pageSize} OFFSET ${offset}`,
+    where.params,
   );
-  return result.rows.map((row) => ({ ...row, paid_kobo: Number(row.paid_kobo) }));
+  return { rows: rows.rows.map((row) => ({ ...row, paid_kobo: Number(row.paid_kobo) })), total: total.rows[0]!.n, page, page_size: pageSize };
 }
 
 export function createSponsor(

@@ -44,7 +44,7 @@ describe('sponsors (bug 1: added sponsors never showed)', () => {
   it('lists every sponsor, newest first, to viewers too', async () => {
     const name = `Sponsor ${randomUUID().slice(0, 6)}`;
     expect((await post('/admin/sponsors', { name, contact: 'ads@example.com' })).statusCode).toBe(201);
-    const list = (await get('/admin/sponsors', viewer)).json();
+    const list = (await get('/admin/sponsors', viewer)).json().rows;
     expect(list[0]).toMatchObject({ name, contact: 'ads@example.com', campaigns: 0, prize_pools: 0, paid_kobo: 0 });
   });
 
@@ -182,5 +182,34 @@ describe('overview (step 2)', () => {
 
   it('is for signed-in staff only', async () => {
     expect((await app.inject({ method: 'GET', url: '/admin/overview' })).statusCode).toBe(401);
+  });
+});
+
+describe('tables: search, filters, sorting, pages, dates (step 3)', () => {
+  it('sponsors: search by name or contact, sort by name, page', async () => {
+    const tag = randomUUID().slice(0, 6);
+    for (const name of [`B ${tag}`, `A ${tag}`, `C ${tag}`]) await post('/admin/sponsors', { name, contact: `${tag}@example.com` });
+    const sorted = (await get(`/admin/sponsors?q=${tag}&sort=name&dir=asc&page_size=2`)).json();
+    expect(sorted.total).toBe(3);
+    expect(sorted.rows.map((r: { name: string }) => r.name)).toEqual([`A ${tag}`, `B ${tag}`]);
+    expect((await get(`/admin/sponsors?q=${tag}%40example`)).json().total).toBe(3);
+    expect((await get('/admin/sponsors?sort=secret')).statusCode).toBe(400);
+  });
+
+  it('audit log: filter by who did it, search, and a Lagos date range', async () => {
+    const name = `Audit ${randomUUID().slice(0, 6)}`;
+    await post('/admin/sponsors', { name });
+    const staff = (await get(`/admin/audit?actor=staff&q=sponsor&page_size=100`)).json();
+    expect(staff.rows.every((r: { actor: string }) => r.actor.startsWith('staff:'))).toBe(true);
+    expect(staff.rows.some((r: { after: { name?: string } }) => r.after?.name === name)).toBe(true);
+    const lagosToday = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+    expect((await get(`/admin/audit?from=${lagosToday}&to=${lagosToday}&q=sponsor`)).json().total).toBeGreaterThanOrEqual(1);
+    expect((await get(`/admin/audit?from=2000-01-01&to=2000-01-02`)).json()).toMatchObject({ total: 0, rows: [] });
+  });
+
+  it('prize pools: search, filter by status, newest end first', async () => {
+    const body = (await get('/admin/prize-pools?status=draft&q=zzz-no-such-pool')).json();
+    expect(body).toEqual({ rows: [], total: 0, page: 1, page_size: 25 });
+    expect((await get('/admin/prize-pools?status=paused')).statusCode).toBe(400);
   });
 });
