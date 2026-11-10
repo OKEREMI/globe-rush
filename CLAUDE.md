@@ -42,6 +42,7 @@ Reward rates differ by country (sometimes tenfold). The wallet must say so plain
 
 ## Approved decisions (from the Decisions Sheet)
 
+- Ad network: Google AdMob, behind an `AdProvider` interface, rewards verified only by AdMob server-side verification. AppLovin MAX can be added after launch through AdMob mediation.
 - Rewarded videos: max 10/day per player, boosts only.
 - Daily RP cap: 300 across play, streaks, challenges, offerwall tasks and sponsored videos. Prize pool and Arena wins do not count toward the cap.
 - Data saving: preload ads only on Wi-Fi; sync points in one batch when connected.
@@ -64,7 +65,6 @@ Reward rates differ by country (sometimes tenfold). The wallet must say so plain
 
 ## Open decisions (use placeholders, do not guess)
 
-- `TBD_AD_NETWORK` — AdMob or AppLovin MAX (awaiting written policy confirmation). Build behind an `AdProvider` interface.
 - `TBD_OFFERWALL` — Adscend Media or BitLabs (awaiting Nigeria fill and rates). Build behind an `OfferwallProvider` interface.
 - `TBD_RP_RATE_NG` — RP-to-naira rate.
 - `TBD_MIN_PAYOUT_NG` — minimum payout per method.

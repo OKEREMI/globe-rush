@@ -37,6 +37,12 @@ Offerwall (prompt 3c), direct sponsored videos and referrals stay off for the pi
 ### M4 notes
 
 - Music must pause while a video ad plays and resume after it ends.
+- Lives in Quick Rounds with a Game Over continue (decisions G23, G24).
+- In the M4 phone test, also check that the Music switch saves to the server (not confirmed in the M7a sound test).
+
+### M5 and M7 part 2 notes
+
+- The wallet must clearly show today's RP against the 300 limit, the naira value, the next payout date, sponsor prize pools with their amounts, and payout history.
 
 ### M7 part 2
 

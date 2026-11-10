@@ -41,9 +41,21 @@ The app submits `round_seed`, any boosts used, and for each item the monotonic t
 
 ### Boosts, offline rounds and rewards
 
-- A round that uses a +10 seconds or hint boost earns XP only: no RP and no prize rank. This also applies to the Daily Puzzle.
-- A streak save keeps the streak going but pays no streak RP bonus for the saved day.
+- A Quick Round that uses a +10 seconds or hint boost earns XP only: no RP and no prize rank. +10 seconds makes that round 70 s; a hint lights up the right answer once in that round.
+- Boosts are chosen when the round starts and spent then (an abandoned round doesn't refund them). Offline rounds and Practice can't use boosts.
+- The Daily Puzzle has no boosts in v1 (decision G25).
+- A streak save keeps the streak going but adds nothing to the count and pays no streak XP or RP for the saved day (decision G29).
 - Offline rounds never count toward prize rankings.
+
+### Lives and continues (Quick Rounds)
+
+- Every Quick Round starts with `lives_per_round` lives (3). Each wrong answer costs one life. The round ends when time runs out or lives reach 0.
+- The lives settings are copied onto the seed when it is issued. Seeds issued before lives existed have none and verify as before.
+- **Game Over** (0 lives, time left): the round clock stops and the puzzle is hidden. The player can watch a video for `continue_lives` more lives (2), at most `max_continues_per_round` (1) times, or end the round. When play resumes, a fresh item appears, never the one answered wrong.
+- The app tells the server when Game Over begins; the server allows at most `continue_max_pause_ms` (3 minutes) between that and the continue, by its own clock.
+- The server counts lives itself from the moves. The move that reaches 0 lives is the Game Over move. Moves after it are accepted only if the server holds a continue record for that seed; more moves after a second 0 reject the round.
+- **What counts:** the score up to and including the Game Over move (`ranked_score`) decides RP and prize rank. The full score, shown to the player, and the XP include the moves after a continue. The combo restarts after a continue.
+- Practice and the Daily Puzzle have no lives. Offline rounds have lives, but Game Over offers no continue there.
 
 ### Visual vocabulary
 
@@ -163,8 +175,9 @@ A shape has a gap cut out of it. The player picks, and at higher levels rotates,
 | Check | Rule | Result |
 | --- | --- | --- |
 | Reaction time | No answer faster than 150 ms after an item appears | Reject round |
-| Round length | Quick Round moves must fit in 60 s plus 2 s tolerance. The Daily Puzzle is exempt. Boost time arrives in M4 | Reject round |
+| Round length | Quick Round moves must fit in 60 s (70 s with +10 seconds) plus 2 s tolerance on the round clock. Real time may exceed that only by the server-observed Game Over pause. The Daily Puzzle is exempt | Reject round |
 | Seed reuse | Each round seed accepted once | Reject round |
+| Lives | Moves after Game Over without a server continue record, or after a second Game Over | Reject round |
 | Robotic timing | Answer intervals too regular (very low variance) over many rounds | Risk flag |
 | Impossible streaks | Accuracy and speed far above the player's history or the top 0.1% | Risk flag, hold prizes |
 | Offline clock | Device clock and monotonic clock disagree | Reject round |

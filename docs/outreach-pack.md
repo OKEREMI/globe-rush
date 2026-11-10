@@ -4,12 +4,12 @@ Six ready-to-send emails and a lawyer brief that close the open rows in the deci
 
 ## Tracker
 
-Send the lawyer brief and the AppLovin email first: they decide whether the earning model works.
+Send the lawyer brief first: it decides whether the earning model works. (AppLovin declined new publisher accounts; the ad network is now Google AdMob, decision T4.)
 
 | Contact | Answers | Where to reach them | Status |
 | --- | --- | --- | --- |
 | Nigerian lawyer | S2, E8; whether sponsor prizes, play points, offerwall cash and referrals are legal | A fintech/gaming lawyer in Lagos | Not sent |
-| AppLovin | T4: policy confirmation, Nigeria eCPM | Sales/partnerships form on applovin.com | Not sent |
+| AppLovin | T4: policy confirmation, Nigeria eCPM | Sales/partnerships form on applovin.com | Declined (not accepting new publishers); revisit through AdMob mediation after launch |
 | Adscend Media | E3: offerwall fill and rates in Nigeria | Publisher sign-up or support on adscendmedia.com | Not sent |
 | BitLabs | E3: survey fill and rates in Nigeria | Contact form on bitlabs.ai | Not sent |
 | Flutterwave | T5/E4: payout types, fees, minimums in Nigeria | Sales form on flutterwave.com | Not sent |
@@ -191,5 +191,6 @@ Globe Rush is a free-to-play mobile puzzle game launching in Nigeria (Android). 
 13. What minimum age should we set for creating an account, and is a guardian's consent needed at any age? Under-18s play for XP and cosmetic items only, and we never record Reward Points for them.
 14. Ad-earned boosts: a rewarded ad can give +10 seconds or a hint, but a round using one earns XP only, with no Reward Points and no prize rank. A "streak save" boost keeps a streak alive but pays no streak bonus for that day. Does this keep cash rewards legally separate from ad viewing and purely skill based, or is more needed?
 15. Airtime payouts go only to the player's own verified sign-up phone number, with no name match (bank payouts do have a name match). Is that a sufficient check for airtime, and above what amount would more be required?
+16. Points earned before a Game Over count; after watching a video to continue, the rest of the round earns XP only. Does this keep rewards separate from ad viewing?
 
 When the answers come back, update rows S1, S2, E2, E4 and E8 and `TBD_MIN_AGE` in `decisions.md` and `CLAUDE.md`, and the Regulation risk in `prd.md`.

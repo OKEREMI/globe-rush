@@ -16,7 +16,7 @@ Cash can no longer come from watching ads. AdMob and Unity Ads both ban cash, or
 
 | Earns | From | Converts to cash |
 | --- | --- | --- |
-| In-game boosts and cosmetic items | Rewarded video ads from ad networks (AdMob, AppLovin) | Never |
+| In-game boosts and cosmetic items | Rewarded video ads from Google AdMob (other networks later through AdMob mediation) | Never |
 | XP | Play, streaks, challenges | Never |
 | Reward Points | Play, streaks and challenges (small, capped), Live Arena placement, sponsor prize pools, sponsored videos paid for directly by a brand, offerwall tasks, verified referrals | Yes, above the minimum payout |
 
@@ -81,7 +81,7 @@ v1 ships in Nigeria only. Everything else waits until the pilot proves retention
 | Reward Points + withdrawals (bank, airtime) | Yes | — | — |
 | XP, streaks, challenges, basic profile | Yes | — | — |
 | Sponsor prize pools | Yes (1 sponsor) | — | — |
-| Interstitial and banner ads | Yes, capped | — | — |
+| Interstitial ads (no banners in v1) | Yes, capped | — | — |
 | Large text and calm mode | Yes | — | — |
 | Ads preloaded on Wi-Fi, points synced when connected | Yes | — | — |
 | Sponsored videos (direct brand deals) | Behind flag | Phase 2 | Lawyer sign-off + first brand deal |
@@ -221,7 +221,7 @@ Revenue comes from six streams. Ad-network videos never turn into player cash; s
 | Stream | How it works | Player share | Phase |
 | --- | --- | --- | --- |
 | Rewarded network video ads | Player opts in; verified completion grants a boost or cosmetic item | Boost only, no cash | v1 |
-| Interstitial and banner ads | Shown between rounds, frequency-capped (fewer in calm mode) | None | v1 |
+| Interstitial ads | Shown only between Quick Rounds, frequency-capped (fewer in calm mode); no banners in v1 (decision G26) | None | v1 |
 | Sponsor prize pools and Live Arena | Brands fund daily/weekly prizes and Arena pools for top skill scores | Prize pool, paid as RP | v1 pools; Arena phase 2 |
 | Direct sponsored videos | Brand pays Globe Rush per view through its own campaign system | Set RP per view, from the brand's budget | Behind flag until lawyer approves |
 | Offerwall | Surveys and app trials from a network that allows cash-redeemable points | Set % of offer revenue, paid as RP | v1 if a network serves Nigeria |

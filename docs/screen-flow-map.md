@@ -50,6 +50,8 @@ The bottom nav (Home, Play, Ranks, Wallet) jumps to the top of each path.
 | 20 | Profile & settings | Name, age status, large text, calm mode, sound, haptics, language, cosmetics, referrals (P1), sign out, delete account | Home avatar | Needed |
 | 21 | Help & FAQ | How points work, payout times, contact support | Profile, Wallet, error messages | Needed |
 
+**Added in M4.** A **Game Over** screen in Quick Rounds (0 lives, time left): the puzzle is hidden, the clock stops, and it offers "Watch a video for +2 lives" or "No thanks" (offline: No thanks only). No mockup; it follows the Round and Result style.
+
 **Added from the 9 Nov brief.** v1 also needs a **Sponsored video** player screen (behind the flag, reached from Wallet and Round result) that shows the RP reward and a No option before playing, and a one-time **Comfort** step in onboarding offering large text and calm mode. Later phases add: Live Arena lobby and live play, Family Room, Country leaderboard, Squads and season results, and Kids mode with guardian linking.
 
 ## States per screen
