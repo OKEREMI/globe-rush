@@ -91,7 +91,12 @@ class HomeStore extends ChangeNotifier {
   bool failed = false;
   bool offline = false;
 
-  Future<void> load() async {
+  Future<void>? _inFlight;
+
+  /// Tabs and screens often ask together; one request serves them all.
+  Future<void> load() => _inFlight ??= _load().whenComplete(() => _inFlight = null);
+
+  Future<void> _load() async {
     loading = true;
     notifyListeners();
     try {

@@ -60,7 +60,9 @@ function weeklyRanked(method: WeeklyRankMethod): string {
       : `SELECT user_id, SUM(server_score)::int AS value, MAX(server_received_at) AS reached
          FROM eligible GROUP BY user_id`;
   return `WITH eligible AS (
-            SELECT user_id, server_score, server_received_at FROM rounds
+            -- A continued round ranks with its score at Game Over (decision G24).
+            SELECT user_id, COALESCE(ranked_score, server_score) AS server_score, server_received_at
+            FROM rounds
             WHERE status = 'verified' AND NOT played_offline AND boosts_used = '[]'::jsonb
               AND mode = 'quick' AND server_received_at >= $1 AND server_received_at < $3
           ), totals AS (${aggregate})

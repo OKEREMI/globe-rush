@@ -2,7 +2,9 @@ import '../features/auth/auth_controller.dart';
 import '../features/daily/daily_repository.dart';
 import '../features/rounds/round_repository.dart';
 import '../features/rounds/round_sync.dart';
+import '../features/boosts/boost_store.dart';
 import '../features/home/home_store.dart';
+import 'ads/ads_controller.dart';
 import 'analytics/analytics.dart';
 import 'audio/game_sounds.dart';
 import 'config/config_repository.dart';
@@ -22,6 +24,8 @@ class AppServices {
     required this.home,
     required this.analytics,
     required this.sounds,
+    required this.ads,
+    required this.boosts,
   });
 
   final ConfigRepository config;
@@ -34,4 +38,6 @@ class AppServices {
   final HomeStore home;
   final Analytics analytics;
   final GameSounds sounds;
+  final AdsController ads;
+  final BoostStore boosts;
 }

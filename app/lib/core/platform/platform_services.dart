@@ -1,8 +1,12 @@
+import 'android/admob_ad_provider.dart';
 import 'android/audioplayers_game_audio.dart';
+import 'android/connectivity_network_type.dart';
 import 'android/secure_token_store.dart';
 import 'android/share_plus_service.dart';
+import 'ad_provider.dart';
 import 'app_platform.dart';
 import 'game_audio.dart';
+import 'network_type.dart';
 import 'share_service.dart';
 import 'token_store.dart';
 
@@ -16,4 +20,12 @@ TokenStore createTokenStore() {
 
 GameAudio createGameAudio() {
   return isPhone ? AudioplayersGameAudio() : SilentAudio();
+}
+
+AdProvider createAdProvider() {
+  return isPhone ? AdmobAdProvider() : NoAds();
+}
+
+NetworkType createNetworkType() {
+  return isPhone ? ConnectivityNetworkType() : NoWifi();
 }

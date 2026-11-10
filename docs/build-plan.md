@@ -37,6 +37,12 @@ Offerwall (prompt 3c), direct sponsored videos and referrals stay off for the pi
 ### M4 notes
 
 - Music must pause while a video ad plays and resume after it ends.
+- Lives in Quick Rounds with a Game Over continue (decisions G23, G24).
+- In the M4 phone test, also check that the Music switch saves to the server (not confirmed in the M7a sound test).
+
+### M5 and M7 part 2 notes
+
+- The wallet must clearly show today's RP against the 300 limit, the naira value, the next payout date, sponsor prize pools with their amounts, and payout history.
 
 ### M7 part 2
 
@@ -76,6 +82,17 @@ Work in small loops: one milestone, one session or a few, reviewed before moving
 
 Tip: start a fresh session for each milestone so earlier conversation doesn't crowd out the specs.
 
+## Install size (C23)
+
+Release APKs, split per chip type (`flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64`). The limit is 30 MB. Measure again whenever a large dependency is added.
+
+| When | Commit | arm64-v8a | armeabi-v7a |
+| --- | --- | --- | --- |
+| M4, before the ads SDK | `5ee4f06` | 20.0 MB (20,014,829 bytes) | 17.6 MB (17,581,637 bytes) |
+| M4, with `google_mobile_ads` 9.2.0 and `connectivity_plus` 7.3.2 | `08d8ed6` | 22.6 MB (22,646,904 bytes) | 20.2 MB (20,213,716 bytes) |
+
+The ads SDK adds about 2.6 MB per chip type. Play delivers only the phone's own chip type, so a phone downloads one of these.
+
 ## Device test record
 
 | Milestone | Date | Device | Build | Result |
@@ -85,6 +102,7 @@ Tip: start a fresh session for each milestone so earlier conversation doesn't cr
 | M3 | 2026-11-09 | Same phone | Profile APK through a temporary tunnel | Passed on the phone (reported by the owner): Home, Daily Puzzle, crash-resume, share, leaderboards and Quick Round weekly rank. Two-device check skipped by owner decision; automated tests cover two players getting the same puzzle |
 | M7a | 2026-11-09 | Same phone | Profile APK through a temporary tunnel | Passed on the phone (reported by the owner): four tabs and back-to-Home, avatar opens Profile, large text and calm mode, Practice, tutorial and Replay tutorial, Wallet shows real RP, offline states, sign out with a round waiting. Sound: no sound heard; likely Android's touch-sound setting or this phone (the built-in system click stayed silent even after checking settings), so our own game sounds were added. First database check failed (name not saved, session not revoked: the sign-out was done offline), so it was retested online: an 11-digit number as a name was refused twice, "Ada Test" saved, online sign-out revoked the session on the server. Practice sent nothing (no rounds stored) |
 | M7a sounds | 2026-11-09 | Same phone | Profile APK with game sounds, through a temporary tunnel | Passed (reported by the owner), with Android touch sounds off: tap, correct, wrong, round end, level up, home and round music, Sound effects and Music switches, calm mode, pause in background and during a call. Server received the sign-up and two Quick Rounds; no switch changes reached the server during this test, so check that the Music switch saves to the server in the next phone test. After the test, all volumes were lowered 20% (effects 64%, music 20%) and the wrong-answer sound was made easier to hear (E5 to C5); these changes get checked on the phone in the next milestone's test |
+| M4 | 2026-11-10 | Same phone | Profile APK with Google test ads, simulated signed AdMob callbacks, through a temporary tunnel | Passed after fixes (reported by the owner, checked in the database): hearts and Game Over with the puzzle hidden; +2 lives continue (two rounds continued, each video verified by a signed callback; ranked_score 169 of 476 and 0 of 1,427); No thanks; +10 s (timer 1:10) and hint; interstitial after the 3rd plain round and never right after a video; streak save (yesterday saved, streak kept at 5, no points); Music switch saves to the server (left over from M7a); 7 callbacks, all accepted; no RP on any ad-assisted round. Found and fixed during the test: (1) a combo built after a continue completed a daily challenge that paid 5 RP (Rule 1 leak, test data only; challenges now see only moves that can earn RP); (2) streak save failed because an unfinished video and an abandoned Game Over offer filled the 2-open-offer limit (offers are now reused, continue offers don't count and expire with their round); (3) sound effects played late because every tap built a new player (now preloaded low-latency players); (4) lag from duplicate reloads and the sound bug. Recheck: streak save, instant sounds and smoother feel all confirmed. Frame times on Home (2,394 frames): 3% over the 16.7 ms budget, 90th percentile 0.8 ms to build and 11.8 ms to draw, worst 155 ms |
 
 This phone does not prove the 2 GB target; the real 2 GB test is on the checklist below.
 

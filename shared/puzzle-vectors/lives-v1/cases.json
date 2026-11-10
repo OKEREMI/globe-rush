@@ -1,0 +1,197 @@
+{
+  "description": "Lives and continues (decisions G23, G24). The server (TypeScript) and the app (Dart) must give these exact results.",
+  "cases": [
+    {
+      "name": "no lives on old seeds",
+      "correct": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "lives": null,
+      "continue_lives": 2,
+      "continued": false,
+      "expect": {
+        "problem": null,
+        "game_over_move": null,
+        "resume_at": null
+      }
+    },
+    {
+      "name": "old seed cannot continue",
+      "correct": [
+        false
+      ],
+      "lives": null,
+      "continue_lives": 2,
+      "continued": true,
+      "expect": {
+        "problem": "continue_without_game_over"
+      }
+    },
+    {
+      "name": "two wrong, round goes on",
+      "correct": [
+        true,
+        false,
+        true,
+        false,
+        true
+      ],
+      "lives": 3,
+      "continue_lives": 2,
+      "continued": false,
+      "expect": {
+        "problem": null,
+        "game_over_move": null,
+        "resume_at": null
+      }
+    },
+    {
+      "name": "third wrong ends the round",
+      "correct": [
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      "lives": 3,
+      "continue_lives": 2,
+      "continued": false,
+      "expect": {
+        "problem": null,
+        "game_over_move": 4,
+        "resume_at": null
+      }
+    },
+    {
+      "name": "moves after game over without continue",
+      "correct": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "lives": 3,
+      "continue_lives": 2,
+      "continued": false,
+      "expect": {
+        "problem": "moves_after_game_over"
+      }
+    },
+    {
+      "name": "continue adds two lives",
+      "correct": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        true
+      ],
+      "lives": 3,
+      "continue_lives": 2,
+      "continued": true,
+      "expect": {
+        "problem": null,
+        "game_over_move": 2,
+        "resume_at": 3
+      }
+    },
+    {
+      "name": "second game over ends the round",
+      "correct": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "lives": 3,
+      "continue_lives": 2,
+      "continued": true,
+      "expect": {
+        "problem": null,
+        "game_over_move": 2,
+        "resume_at": 3
+      }
+    },
+    {
+      "name": "moves after second game over",
+      "correct": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "lives": 3,
+      "continue_lives": 2,
+      "continued": true,
+      "expect": {
+        "problem": "moves_after_game_over"
+      }
+    },
+    {
+      "name": "continue recorded but never used",
+      "correct": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "lives": 3,
+      "continue_lives": 2,
+      "continued": true,
+      "expect": {
+        "problem": null,
+        "game_over_move": 3,
+        "resume_at": null
+      }
+    },
+    {
+      "name": "continue without game over",
+      "correct": [
+        true,
+        true,
+        false
+      ],
+      "lives": 3,
+      "continue_lives": 2,
+      "continued": true,
+      "expect": {
+        "problem": "continue_without_game_over"
+      }
+    },
+    {
+      "name": "one life",
+      "correct": [
+        true,
+        false
+      ],
+      "lives": 1,
+      "continue_lives": 2,
+      "continued": false,
+      "expect": {
+        "problem": null,
+        "game_over_move": 1,
+        "resume_at": null
+      }
+    },
+    {
+      "name": "empty round",
+      "correct": [],
+      "lives": 3,
+      "continue_lives": 2,
+      "continued": false,
+      "expect": {
+        "problem": null,
+        "game_over_move": null,
+        "resume_at": null
+      }
+    }
+  ]
+}

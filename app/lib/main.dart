@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/analytics/analytics.dart';
 import 'core/app_services.dart';
+import 'core/perf/frame_stats.dart';
 import 'core/audio/game_sounds.dart';
 import 'core/config/config_repository.dart';
 import 'core/network/api_client.dart';
@@ -12,6 +15,8 @@ import 'core/settings/app_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/splash_screen.dart';
+import 'features/boosts/boost_store.dart';
+import 'core/ads/ads_controller.dart';
 import 'features/daily/daily_repository.dart';
 import 'features/home/home_store.dart';
 import 'features/rounds/round_repository.dart';
@@ -27,6 +32,11 @@ Future<void> main() async {
   final auth = AuthController(api, createTokenStore());
   final settings = AppSettings(auth, prefs);
   final home = HomeStore(auth, prefs);
+  final gameAudio = createGameAudio();
+  final sounds = GameSounds(gameAudio, settings, home);
+  unawaited(gameAudio.preload());
+  final analytics = Analytics(auth, prefs);
+  FrameStats.start(analytics);
   final rounds = RoundRepository(
     auth: auth,
     config: config,
@@ -44,8 +54,18 @@ Future<void> main() async {
         share: createShareService(),
         settings: settings,
         home: home,
-        analytics: Analytics(auth, prefs),
-        sounds: GameSounds(createGameAudio(), settings, home),
+        analytics: analytics,
+        sounds: sounds,
+        ads: AdsController(
+          auth: auth,
+          provider: createAdProvider(),
+          network: createNetworkType(),
+          sounds: sounds,
+          config: config,
+          prefs: prefs,
+          analytics: analytics,
+        ),
+        boosts: BoostStore(auth),
       ),
     ),
   );

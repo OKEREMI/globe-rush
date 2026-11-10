@@ -6,7 +6,7 @@ import { AuthError } from './auth.errors.js';
 import { recordConsents, setAge, signIn, type AuthSecrets } from './auth.service.js';
 import { requestOtp, verifyOtp, type OtpDeps } from './otp.service.js';
 import { normalizeNigerianPhone } from './phone.js';
-import { endSession, refreshSession, verifyAccessToken } from './session.service.js';
+import { endSession, refreshSession, verifyAccessToken, verifyAccessClaims } from './session.service.js';
 
 export interface AuthRouteDeps {
   pool: pg.Pool;
@@ -41,6 +41,18 @@ export async function authenticatedUserId(request: FastifyRequest, secret: Uint8
     throw new AuthError('unauthorized', 401);
   }
   return verifyAccessToken(secret, header.slice('Bearer '.length));
+}
+
+/** The signed-in user and the session's device, for records that note the device. */
+export async function authenticatedSession(
+  request: FastifyRequest,
+  secret: Uint8Array,
+): Promise<{ userId: string; sessionId: string | null }> {
+  const header = request.headers.authorization ?? '';
+  if (!header.startsWith('Bearer ')) {
+    throw new AuthError('unauthorized', 401);
+  }
+  return verifyAccessClaims(secret, header.slice('Bearer '.length));
 }
 
 function registerSignInRoutes(app: FastifyInstance, deps: AuthRouteDeps): void {

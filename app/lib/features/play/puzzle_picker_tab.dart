@@ -9,6 +9,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../home/home_screen.dart';
 import '../home/home_store.dart';
 import '../home/home_tab.dart';
+import '../boosts/boost_offer_sheet.dart';
 import '../rounds/puzzle_palette.dart';
 import '../rounds/round_flow.dart';
 import '../rounds/views/puzzle_shapes.dart';
@@ -33,7 +34,7 @@ class PuzzlePickerTab extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListenableBuilder(
-        listenable: Listenable.merge([services.home, services.settings]),
+        listenable: Listenable.merge([services.home, services.settings, services.boosts]),
         builder: (context, _) {
           final data = services.home.data;
           return ListView(
@@ -48,6 +49,10 @@ class PuzzlePickerTab extends StatelessWidget {
               const SizedBox(height: AppSpace.s2),
               Text(l10n.pickerIntro, style: AppText.mutedBody),
               const SizedBox(height: AppSpace.s4),
+              if (services.boosts.loaded) ...[
+                _boostChips(context, l10n),
+                const SizedBox(height: AppSpace.s4),
+              ],
               QuickRoundButton(
                 buttonKey: const Key('random-mix'),
                 label: l10n.randomMix,
@@ -74,6 +79,67 @@ class PuzzlePickerTab extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  /// Boosts for the next round: tap to use one you hold, or watch a video for one.
+  Widget _boostChips(BuildContext context, AppLocalizations l10n) {
+    final boosts = services.boosts;
+    Widget chip(String type, IconDraw icon, String label) {
+      final selected = boosts.selected.contains(type);
+      final held = boosts.countOf(type) > 0;
+      return Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? AppColors.brandBlue : AppColors.surfaceCard,
+          shape: StadiumBorder(
+            side: BorderSide(color: selected ? AppColors.brandBlue : AppColors.line, width: 1.5),
+          ),
+          child: InkWell(
+            key: Key('chip-$type'),
+            customBorder: const StadiumBorder(),
+            onTap: withTap(() {
+              if (held) {
+                boosts.toggle(type);
+              } else {
+                showBoostOffer(context, services, reward: type);
+              }
+            }),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  StrokeIcon(icon, size: 18, color: selected ? Colors.white : AppColors.brandBlue),
+                  const SizedBox(width: 6),
+                  Text(
+                    held ? label : l10n.getBoost,
+                    style: AppText.label.copyWith(color: selected ? Colors.white : AppColors.brandBlueDeep),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.boostsTitle, style: AppText.mutedLabel),
+        const SizedBox(height: AppSpace.s2),
+        Wrap(
+          spacing: AppSpace.s2,
+          runSpacing: AppSpace.s2,
+          children: [
+            chip('plus_seconds', AppIcons.timer, l10n.chipPlusSeconds(boosts.plusSeconds)),
+            chip('hint', AppIcons.bulb, l10n.chipHint(boosts.hints)),
+          ],
+        ),
+      ],
     );
   }
 

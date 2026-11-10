@@ -60,6 +60,7 @@ class ProfileScreen extends StatelessWidget {
     await services.rounds.clearLocal();
     await services.daily.clearLocal();
     await services.home.clear();
+    services.boosts.clear();
     await navigator.pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => WelcomeScreen(services: services)),
       (_) => false,

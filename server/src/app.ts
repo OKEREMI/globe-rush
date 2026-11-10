@@ -1,5 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import { registerAdsRoutes, type AdsRouteDeps } from './modules/ads/ads.routes.js';
 import { AuthError } from './modules/auth/auth.errors.js';
+import { registerSponsorRoutes, type SponsorRouteDeps } from './modules/sponsors/sponsors.routes.js';
 import { registerAuthRoutes, type AuthRouteDeps } from './modules/auth/auth.routes.js';
 import { registerConfigRoutes, type ConfigRouteDeps } from './modules/config/config.routes.js';
 import { registerHealthRoutes, type HealthChecks } from './modules/health/health.routes.js';
@@ -14,6 +16,8 @@ export interface AppOptions {
   config?: ConfigRouteDeps;
   auth?: AuthRouteDeps;
   rounds?: RoundRouteDeps;
+  ads?: AdsRouteDeps;
+  sponsors?: SponsorRouteDeps;
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
@@ -43,6 +47,12 @@ export function buildApp(options: AppOptions): FastifyInstance {
   }
   if (options.auth) {
     registerAuthRoutes(app, options.auth);
+  }
+  if (options.ads) {
+    registerAdsRoutes(app, options.ads);
+  }
+  if (options.sponsors) {
+    registerSponsorRoutes(app, options.sponsors);
   }
   return app;
 }

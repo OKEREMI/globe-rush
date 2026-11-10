@@ -1,7 +1,22 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// The AdMob app id never goes in git: copy android/admob.properties.example to
+// android/admob.properties and fill it in. CI builds without it (ads won't run).
+val admobProperties = Properties().apply {
+    val file = rootProject.file("admob.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val admobAppId: String = admobProperties.getProperty("admob.appId") ?: ""
+if (admobAppId.isEmpty() && System.getenv("CI") == null) {
+    throw GradleException(
+        "Missing android/admob.properties (admob.appId). Copy android/admob.properties.example."
+    )
 }
 
 android {
@@ -27,6 +42,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["admobAppId"] = admobAppId
     }
 
     buildTypes {

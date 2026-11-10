@@ -262,6 +262,40 @@ abstract final class AppIcons {
     );
   }
 
+  /// A life in Quick Rounds. Lost lives show as an outline (shape, not colour).
+  static void heart(Canvas c, Paint p) {
+    c.drawPath(
+      Path()
+        ..moveTo(12, 21)
+        ..lineTo(4.5, 13.6)
+        ..cubicTo(2.8, 12, 2, 10.4, 2, 8.5)
+        ..cubicTo(2, 5.4, 4.4, 3, 7.5, 3)
+        ..cubicTo(9.3, 3, 10.6, 3.7, 12, 5.2)
+        ..cubicTo(13.4, 3.7, 14.7, 3, 16.5, 3)
+        ..cubicTo(19.6, 3, 22, 5.4, 22, 8.5)
+        ..cubicTo(22, 10.4, 21.2, 12, 19.5, 13.6)
+        ..close(),
+      p,
+    );
+  }
+
+  /// The hint boost.
+  static void bulb(Canvas c, Paint p) {
+    c.drawPath(
+      Path()
+        ..moveTo(9, 18)
+        ..lineTo(9, 14)
+        ..cubicTo(8.7, 12.6, 6, 11.2, 6, 8)
+        ..cubicTo(6, 4.7, 8.7, 2, 12, 2)
+        ..cubicTo(15.3, 2, 18, 4.7, 18, 8)
+        ..cubicTo(18, 11.2, 15.3, 12.6, 15, 14)
+        ..lineTo(15, 18),
+      p,
+    );
+    _line(c, p, 9, 18, 15, 18);
+    _line(c, p, 10, 22, 14, 22);
+  }
+
   /// Two eighth notes joined by a beam, for the Music switch.
   static void music(Canvas c, Paint p) {
     _polyline(c, p, const [Offset(9, 18), Offset(9, 5), Offset(21, 3), Offset(21, 16)]);

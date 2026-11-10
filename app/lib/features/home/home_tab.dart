@@ -8,6 +8,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_messages.dart';
+import '../boosts/streak_save_card.dart';
 import '../daily/challenges_card.dart';
 import '../daily/daily_card.dart';
 import '../daily/daily_repository.dart';
@@ -62,7 +63,7 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Future<void> _refresh() async {
-    await Future.wait([services.home.load(), _loadToday()]);
+    await Future.wait([services.home.load(), _loadToday(), services.boosts.load(force: true)]);
   }
 
   Future<void> _play() async {
@@ -127,6 +128,7 @@ class _HomeTabState extends State<HomeTab> {
                   ..._summary(l10n, data)
                 else
                   ..._skeleton(store.loading),
+                StreakSaveCard(services: services, onSaved: _refresh),
                 DailyCard(
                   today: _today,
                   onPlay: _openDaily,

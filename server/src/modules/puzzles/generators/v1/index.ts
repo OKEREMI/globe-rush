@@ -25,6 +25,8 @@ export interface Move {
   choice?: number;
   placed?: number[];
   pieces?: { option: number; rotations: number }[];
+  /** Quick Rounds only: a hint boost lit up the answer for this item. */
+  hinted?: boolean;
 }
 
 export class InvalidMoveError extends Error {}

@@ -11,7 +11,7 @@ Flutter app (Android 7.0+, offline rounds) ──HTTPS──▶ API (TypeScript/
 Admin console (reviews, prize pools, config) ───────▶ API
 API + Workers (payouts, prizes, risk, release) ─────▶ PostgreSQL (ledger + data), Redis (caps, rate limits)
 Providers ◀──signed traffic──▶ API / Workers:
-  - Ad network (TBD): boost callbacks only
+  - Google AdMob: rewarded-video SSV callbacks (boosts and continues only)
   - Offerwall (P1): offer credit callbacks
   - Flutterwave: bank + airtime payouts
   - SMS provider: signup OTP codes
@@ -37,8 +37,11 @@ PostgreSQL holds everything. The ledger is the source of truth for XP and RP; ba
 | daily_challenges | country, local_date, challenges (jsonb) | The day's challenges for a country |
 | challenge_progress | user_id, local_date, challenge_key, progress, target, completed_at | Paid once when completed |
 | streaks | user_id, current, longest, last_played_date | `last_played_date` is the Daily Puzzle's UTC date. A streak save keeps the streak but pays no streak RP bonus for the saved day |
-| ad_views | id, user_id, token, boost_type, network, status (issued, verified, rejected), reject_reason, created_at, verified_at | Never referenced by ledger_entries |
-| boosts | id, user_id, type, source_ad_view_id, consumed_at | In-game only |
+| ad_views | id, user_id, device_id, token (unique), network (`admob`), reward_type (boost, cosmetic), reward_id (plus_seconds, hint, streak_save, continue), seed (continues only), status (issued, verified, rejected, expired), reject_reason, provider_txn_id (unique), ad_unit, local_day, created_at, expires_at, verified_at | Never referenced by ledger_entries. Cosmetic rewards off until the Avatars screen exists. Asking again for the same boost reuses its open offer; continue offers don't count toward the open-offer limit and expire when their round is submitted |
+| boosts | id, user_id, type, source_ad_view_id (unique), granted_at, consumed_at, consumed_seed, consumed_day | In-game only. At most `boost_rules.inventory_max` unused per type |
+| streak_saves | user_id, day, boost_id (unique), created_at; PK (user_id, day) | The saved day adds nothing to the streak and pays no streak XP or RP |
+| round_continues | seed (unique), user_id, ad_view_id or sponsor_view_id (unique), lives_added, offered_at, continued_at | One continue per round; moves after it earn XP only |
+| callback_log | id, provider, received_at, query, key_id, provider_txn_id, ad_view_id, outcome (accepted, duplicate, rejected, error, ping), reason | Every provider callback, accepted or not (Rule 3). Append-only |
 | prize_pools | id, sponsor_id, country, mode, period_start, period_end, total_rp, winners_count, payout_split (jsonb), status (draft, live, settling, settled) | |
 | prize_awards | id, pool_id, user_id, rank, rp_amount | Unique (pool_id, user_id) |
 | sponsors | id, name, logo_url, contact, notes | |
@@ -66,8 +69,8 @@ PostgreSQL holds everything. The ledger is the source of truth for XP and RP; ba
 | user_settings | user_id (PK), large_text, calm_mode, sound (sound effects), haptics, music, language | Large text and calm mode are v1 |
 | cosmetics | id, type (avatar, tile_theme), name, asset_url | Earned from network videos, events, kids mode |
 | user_cosmetics | user_id, cosmetic_id, source, earned_at | Never cash-convertible |
-| sponsor_campaigns | id, sponsor_id, country, video_url, rp_per_view, daily_cap_per_user, budget_rp, spent_rp, status | Direct deals only; feature flag `sponsored_videos` off until lawyer approves |
-| sponsor_video_views | id, campaign_id, user_id, token, started_at, completed_at, status | Our own player reports completion; server verifies watch time |
+| sponsor_campaigns | id, sponsor_id, country, placement (continue, rp_offer), video_url, video_ms, rp_per_view, price_per_view_kobo, daily_cap_per_user, budget_views, views_used, budget_rp, spent_rp, status | Direct deals only; feature flag `sponsored_videos` off until lawyer approves |
+| sponsor_video_views | id, campaign_id, user_id, token (unique), purpose (continue, rp_offer), seed, started_at, completed_at, status | Continue views give lives only, no RP, and are counted for billing | Our own player reports completion; server verifies watch time |
 | arena_sessions (P2) | id, starts_at, ends_at, prize_pool_id, status | Twice daily, 5 minutes |
 | arena_answers (P2) | session_id, user_id, item_index, answer, answered_at_ms | Scored live on the server |
 | seasons (P3) | id, country, starts_at, ends_at (8 weeks) | Individual rankings reset per season |
@@ -102,8 +105,12 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | GET | /v1/leaderboards/{board} | `daily` or `weekly`, `?region=country` or `global`. Top 50 plus your own rank |
 | GET | /v1/challenges/today | Today's challenges and your progress |
 | GET | /v1/prizes/live | Live pools, rules, sponsor, the player's current rank |
-| POST | /v1/ads/reward-token | Get a single-use token for a rewarded ad and boost type |
-| GET | /v1/boosts | Unused boosts |
+| POST | /v1/ads/reward-token | Single-use token for a rewarded ad (`plus_seconds`, `hint`, `streak_save`), after the daily and inventory caps |
+| GET | /v1/ads/reward-token/{token} | Whether the server has verified that video yet |
+| GET | /v1/boosts | Unused boosts and today's videos left |
+| POST | /v1/streak/save | Use a streak save on yesterday's missed day |
+| POST | /v1/rounds/{seed}/continue-offer | Game Over began: records the time and returns the video to show (sponsor or AdMob token) |
+| POST | /v1/rounds/{seed}/continue | After a verified video: records the continue (+2 lives) |
 | GET | /v1/wallet | Available and pending RP, next release time, frozen state (adults only; local value arrives with the wallet in M5) |
 | GET | /v1/wallet/activity | Ledger history, paged |
 | POST | /v1/payout-destinations | Add a bank account (name check) or the verified sign-up phone for airtime (no name check) |
@@ -126,7 +133,7 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET/POST | /v1/callbacks/ads/{network} | Rewarded ad server-side verification; grants a boost only |
+| GET | /v1/callbacks/ads/admob | AdMob server-side verification: signature checked with Google's public keys, single-use token in `custom_data`, replays refused; grants a boost or continue only |
 | POST | /v1/callbacks/offerwall/{provider} | Offer completed or reversed; credits or reverses RP |
 | POST | /v1/callbacks/payouts/{provider} | Payout succeeded or failed |
 
@@ -154,17 +161,19 @@ Every flow that touches money ends in a ledger entry with a unique `ref_id` and 
 2. Player plays; app records each move with a monotonic timestamp.
 3. App calls `/rounds/submit` with seed, moves and timings.
 4. Server regenerates the puzzle from the seed using the round's generator version, replays the moves and computes the score. Impossible timings or reused seeds are rejected.
-5. Server updates the skill rating, writes an XP ledger entry (and small capped RP if configured), and updates the weekly leaderboard. A round with a +10 seconds or hint boost gets the XP entry only: no RP and no prize rank.
+5. Server updates the skill rating, writes an XP ledger entry (and small capped RP if configured), and updates the weekly leaderboard. A round with a +10 seconds or hint boost gets the XP entry only: no RP and no prize rank. A continued round earns RP and rank from its score at Game Over (`ranked_score`) only; moves after the continue add XP only.
 
 Offline: the app plays from cached seeds, stores results, and submits them in order on reconnect. The same checks apply. Offline rounds never count toward prize rankings.
 
 ### 2. Rewarded ad boost
 
 1. Player taps "Watch a video for +10 seconds" after seeing the reward and a No option.
-2. App calls `/ads/reward-token`; server checks the daily cap and returns a signed single-use token.
-3. App shows the ad, passing the token as custom data.
-4. Ad network calls `/callbacks/ads/{network}`; server verifies signature, token and user.
-5. Server creates a `boosts` row. No ledger entry is ever written.
+2. App calls `/ads/reward-token`; server checks the daily cap and returns a single-use token.
+3. App shows the AdMob ad, passing the token as `custom_data` and the user id.
+4. AdMob calls `/callbacks/ads/admob`. Server writes `callback_log`, checks the signature with Google's public key for `key_id`, the timestamp, the ad unit, the token, the user and that the transaction is new.
+5. Server creates a `boosts` row (or, for a continue, marks the video verified for that seed). No ledger entry is ever written. Replies 200 to every decided outcome and 503 only when it can't decide (keys or database unavailable).
+
+Continue: at Game Over the app calls `/rounds/{seed}/continue-offer` (server records the time and picks sponsor or AdMob), shows the video, then calls `/rounds/{seed}/continue`.
 
 ### 3. Prize pool settlement
 
@@ -206,7 +215,7 @@ Ads are preloaded only on Wi-Fi. On mobile data the app loads one ad at a time o
 2. App calls `/daily/start`. Server creates the `daily_attempts` row with `started_at`, then returns the seed and generator version. Calling it again cannot start a second attempt.
 3. App saves each answer on the phone and submits moves and timings to `/daily/submit`. Server recomputes the result and rejects a reported time longer than the server-observed time between start and submit, plus tolerance. A reported time more than `time_slack_ms` (15 s) under the server's time is replaced by the server's time.
    If the app crashes, reopening resumes the same attempt; the clock never stops. An attempt must finish within 10 minutes after the next 00:00 UTC, or it expires with no rank, reward or streak.
-4. A boosted attempt earns XP only and gets no prize rank.
+4. The Daily Puzzle accepts no boosts in v1 (decision G25).
 
 ### 9. Recycled phone number
 
@@ -238,7 +247,7 @@ The Daily Puzzle resets at 00:00 UTC, and streaks count on that UTC day. Daily R
 
 ### Remote config (per country)
 
-`currency`, `timezone` (Africa/Lagos), `min_age` (`TBD_MIN_AGE`), `phone_reverify_inactive_days` (90), `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`; an `{rp, minor_units}` ratio), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), `daily` (`time_slack_ms` 15000, `grace_ms` 600000, `days_ahead` 7), `challenges_per_day` (3), `challenge_pool`, `leaderboards.weekly_method` (`best_round`; can be `weekly_total`), `share_url`, `display_names` (3–20 characters, at most 4 digits in a row, blocked words), `puzzle_types` (on/off per type), `offline_seed_ttl_days` (14), `offline_clock_tolerance_ms` (5000), `min_generator_version`, `identity_check_min_kobo`, `boost_plus_seconds` (10), `offline_seed_limit` (20), `fair_play` (`min_reaction_ms` 150, `round_tolerance_ms` 2000), `interstitial_cap`, `banner_cap`, `rewards` (XP and RP per round, streak and challenge amounts, referral bonus, level curve; an empty value pays nothing), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
+`currency`, `timezone` (Africa/Lagos), `min_age` (`TBD_MIN_AGE`), `phone_reverify_inactive_days` (90), `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`; an `{rp, minor_units}` ratio), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), `daily` (`time_slack_ms` 15000, `grace_ms` 600000, `days_ahead` 7), `challenges_per_day` (3), `challenge_pool`, `leaderboards.weekly_method` (`best_round`; can be `weekly_total`), `share_url`, `display_names` (3–20 characters, at most 4 digits in a row, blocked words), `puzzle_types` (on/off per type), `offline_seed_ttl_days` (14), `offline_clock_tolerance_ms` (5000), `min_generator_version`, `identity_check_min_kobo`, `boost_plus_seconds` (10), `offline_seed_limit` (20), `fair_play` (`min_reaction_ms` 150, `round_tolerance_ms` 2000), `interstitial_cap`, `interstitial_every_n_rounds`, `interstitial_first_rounds_free`, `lives_per_round` (3), `continue_lives` (2), `max_continues_per_round` (1), `continue_max_pause_ms` (180000), `boost_rules` (inventory max, streak save limit, token expiry), `rewards` (XP and RP per round, streak and challenge amounts, referral bonus, level curve; an empty value pays nothing), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
 
 ### Security
 

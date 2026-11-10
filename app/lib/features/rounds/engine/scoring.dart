@@ -55,6 +55,9 @@ class RoundReplay {
 
   Json currentItem() => generate(type, seed, index, level, rules);
 
+  /// After a continue the combo starts again from zero (decision G24).
+  void resetCombo() => combo = 0;
+
   /// Applies an answer to the current item. Returns whether it was right.
   bool apply(Json move) {
     final levels = rules['levels'] as Json;

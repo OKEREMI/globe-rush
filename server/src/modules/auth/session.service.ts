@@ -42,12 +42,21 @@ function signAccessToken(secret: Uint8Array, userId: string, sessionId: string):
 
 /** Returns the user id, or throws when the access token is not valid. */
 export async function verifyAccessToken(secret: Uint8Array, token: string): Promise<string> {
+  return (await verifyAccessClaims(secret, token)).userId;
+}
+
+/** The user and session behind a valid access token. */
+export async function verifyAccessClaims(
+  secret: Uint8Array,
+  token: string,
+): Promise<{ userId: string; sessionId: string | null }> {
   try {
     const { payload } = await jwtVerify(token, secret, { algorithms: [JWT_ALGORITHM] });
     if (!payload.sub) {
       throw new Error('token has no subject');
     }
-    return payload.sub;
+    const sid = typeof payload.sid === 'string' ? payload.sid : null;
+    return { userId: payload.sub, sessionId: sid };
   } catch {
     throw new AuthError('unauthorized', 401);
   }

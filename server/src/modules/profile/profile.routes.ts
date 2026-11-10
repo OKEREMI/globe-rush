@@ -19,6 +19,15 @@ const EVENT_NAMES = [
   'share',
   'tutorial_finish',
   'practice_start',
+  'ad_offer_shown',
+  'ad_started',
+  'ad_completed',
+  'boost_granted',
+  'boost_used',
+  'interstitial_shown',
+  'game_over',
+  'continue_used',
+  'frame_stats',
 ];
 const MAX_EVENTS = 50;
 

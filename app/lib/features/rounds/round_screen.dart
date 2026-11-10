@@ -1,12 +1,15 @@
 import 'dart:async';
-import '../../core/audio/game_sounds.dart';
-import '../../core/platform/game_audio.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/ads/ads_controller.dart';
 import '../../core/app_services.dart';
+import '../../core/audio/game_sounds.dart';
+import '../../core/network/api_client.dart';
+import '../../core/perf/frame_stats.dart';
+import '../../core/platform/game_audio.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -14,6 +17,7 @@ import 'engine/generators.dart' show Json;
 import 'engine/scoring.dart';
 import 'result_screen.dart';
 import 'round_repository.dart';
+import 'views/game_over_panel.dart';
 import 'views/puzzle_views.dart';
 
 const _tick = Duration(milliseconds: 100);
@@ -62,6 +66,20 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
   late int _countdown = widget.skipCountdown || widget.plan.practice ? 0 : _countdownFrom;
   late Json _item;
   late bool _hint;
+
+  // Lives (decision G23). null = no lives (Practice, older seeds).
+  late int? _lives = widget.plan.practice ? null : widget.plan.lives;
+  int _continues = 0;
+  late int _boostHints = widget.plan.hints;
+  bool _hintActive = false;
+
+  // Game Over: the clock stops and the puzzle is hidden (decision G24).
+  GameOverState? _gameOver;
+  bool _resuming = false;
+  Future<VideoOffer?>? _continueOffer;
+  String? _continueToken;
+  int _pausedTotalMs = 0;
+  int? _pausedAtMs;
   int _shownMs = 0;
   int _deviceStartedMs = 0;
   int _fastRun = 0;
@@ -70,8 +88,14 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
 
   Json get _rules => widget.plan.rules;
   Json get _round => _rules['round'] as Json;
-  int get _roundMs => _round['quick_ms'] as int;
-  int get _nowMs => widget.clockMs?.call() ?? _stopwatch.elapsedMilliseconds;
+  int get _roundMs => widget.plan.roundMs ?? _round['quick_ms'] as int;
+  int get _rawMs => widget.clockMs?.call() ?? _stopwatch.elapsedMilliseconds;
+
+  /// The round clock: real time minus every Game Over pause.
+  int get _nowMs {
+    final paused = _pausedAtMs == null ? 0 : _rawMs - _pausedAtMs!;
+    return _rawMs - _pausedTotalMs - paused;
+  }
 
   @override
   void initState() {
@@ -119,7 +143,13 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
   void _answer(Json answer) {
     if (_locked || _finished || (!widget.plan.practice && _nowMs >= _roundMs)) return;
     final now = _nowMs;
-    final move = {'shown_ms': _shownMs, 'answered_ms': now, ...answer};
+    final move = {
+      'shown_ms': _shownMs,
+      'answered_ms': now,
+      ...answer,
+      if (_hintActive) 'hinted': true,
+    };
+    _hintActive = false;
     final type = widget.plan.type;
     final target = targetMsFor(_rules, type, _replay.level);
     final right = _replay.apply(move);
@@ -131,6 +161,7 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
       widget.services.rounds.markHintSeen(type);
     }
     _fastRun = right && now - _shownMs < target ? _fastRun + 1 : 0;
+    if (!right && _lives != null) _lives = _lives! - 1;
     if (_moves.length >= (_round['max_items'] as int)) {
       if (widget.plan.practice) {
         Navigator.of(context).pop();
@@ -139,9 +170,123 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
       }
     } else if (right) {
       _showNext();
+    } else if (_lives == 0) {
+      _enterGameOver();
     } else {
       _lockAfterWrong();
     }
+  }
+
+  void _enterGameOver() {
+    _lockTimer?.cancel();
+    _pausedAtMs = _rawMs;
+    final canContinue = !widget.plan.offline && _continues < widget.plan.maxContinues;
+    widget.services.analytics.track('game_over', type: widget.plan.type);
+    setState(() {
+      _locked = true;
+      _gameOver = canContinue
+          ? GameOverState.offer
+          : widget.plan.offline
+          ? GameOverState.offline
+          : GameOverState.used;
+    });
+    // Asking now records on the server when the pause began.
+    if (canContinue) {
+      widget.services.ads.loadForOffer();
+      _continueOffer = _askForContinue();
+    }
+  }
+
+  Future<VideoOffer?> _askForContinue() async {
+    try {
+      final offer = await widget.services.rounds.continueOffer(widget.plan.seed);
+      // Sponsor videos need our own player, which waits for a signed client.
+      if (offer['source'] != 'admob') {
+        _setGameOver(GameOverState.noVideo);
+        return null;
+      }
+      return VideoOffer(token: offer['token'] as String, userId: offer['user_id'] as String);
+    } on ApiException catch (error) {
+      _setGameOver(switch (error.code) {
+        _ when error.status == 0 => GameOverState.offline,
+        'daily_limit' => GameOverState.limit,
+        'continue_used' => GameOverState.used,
+        _ => GameOverState.noVideo,
+      });
+      return null;
+    }
+  }
+
+  void _setGameOver(GameOverState state) {
+    if (mounted && _gameOver != null) setState(() => _gameOver = state);
+  }
+
+  Future<void> _watchForLives() async {
+    setState(() => _gameOver = GameOverState.loading);
+    final offer = await _continueOffer;
+    if (offer == null) return;
+    _continueToken = offer.token;
+    _afterVideo(await widget.services.ads.watch(offer, reward: 'continue'));
+  }
+
+  Future<void> _checkAgain() async {
+    final token = _continueToken;
+    if (token == null) return;
+    setState(() => _gameOver = GameOverState.loading);
+    _afterVideo(await widget.services.ads.waitForServer(token));
+  }
+
+  void _afterVideo(VideoOutcome outcome) {
+    switch (outcome) {
+      case VideoOutcome.ready:
+        _resume();
+      case VideoOutcome.onItsWay:
+        _setGameOver(GameOverState.onItsWay);
+      case VideoOutcome.limit:
+        _setGameOver(GameOverState.limit);
+      case VideoOutcome.notGranted:
+        _setGameOver(GameOverState.notGranted);
+      case VideoOutcome.offline:
+        _setGameOver(GameOverState.offline);
+      case VideoOutcome.noVideo:
+        _setGameOver(GameOverState.noVideo);
+    }
+  }
+
+  /// The server records the continue; play resumes on a fresh item.
+  Future<void> _resume() async {
+    try {
+      await widget.services.rounds.confirmContinue(widget.plan.seed);
+    } on ApiException catch (error) {
+      _setGameOver(error.status == 0 ? GameOverState.offline : GameOverState.notGranted);
+      return;
+    }
+    if (!mounted) return;
+    widget.services.analytics.track('continue_used', type: widget.plan.type);
+    _pausedTotalMs += _rawMs - _pausedAtMs!;
+    _pausedAtMs = null;
+    _replay.resetCombo();
+    setState(() {
+      _continues += 1;
+      _lives = _lives! + widget.plan.continueLives;
+      _fastRun = 0;
+      _gameOver = null;
+      _resuming = true;
+    });
+    // The wrong-answer pause still applies on the round clock before the next item.
+    _lockTimer = Timer(Duration(milliseconds: _round['wrong_lockout_ms'] as int), () {
+      if (_finished || !mounted) return;
+      setState(() => _resuming = false);
+      _showNext();
+    });
+  }
+
+  void _useHint() {
+    if (_boostHints == 0 || _hintActive || _locked) return;
+    setState(() {
+      _boostHints -= 1;
+      _hintActive = true;
+    });
   }
 
   void _showNext() {
@@ -175,6 +320,7 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
     final services = widget.services;
     final outcome = await services.rounds.finishRound(round);
     await services.sync.refreshCount();
+    await services.ads.countRound();
     services.analytics.track('round_finish', type: widget.plan.type);
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -210,13 +356,17 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
     return math.min(cap, perRound + perCorrect * _replay.correct);
   }
 
+  TextScaler _outerTextScaler = TextScaler.noScaling;
+
   @override
   Widget build(BuildContext context) {
-    return MediaQuery.withNoTextScaling(
-      child: Scaffold(
-        backgroundColor: AppColors.playNavy,
-        body: SafeArea(
-          child: _countdown > 0 ? _countdownView() : _playView(context),
+    _outerTextScaler = MediaQuery.textScalerOf(context);
+    return FrameScope(
+      name: _gameOver != null ? 'game_over' : (widget.plan.practice ? 'practice' : 'round'),
+      child: MediaQuery.withNoTextScaling(
+        child: Scaffold(
+          backgroundColor: AppColors.playNavy,
+          body: SafeArea(child: _countdown > 0 ? _countdownView() : _playView(context)),
         ),
       ),
     );
@@ -224,15 +374,13 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
 
   Widget _countdownView() {
     return Center(
-      child: Text(
-        '$_countdown',
-        style: AppText.logo.copyWith(fontSize: 96, height: 1),
-      ),
+      child: Text('$_countdown', style: AppText.logo.copyWith(fontSize: 96, height: 1)),
     );
   }
 
   Widget _playView(BuildContext context) {
     final onAnswer = _locked || _finished ? null : _answer;
+    final gameOver = _gameOver;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
       child: Column(
@@ -240,10 +388,54 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
           _topBar(context),
           const SizedBox(height: 24),
           _progressBars(),
+          // During Game Over the panel shows the empty hearts itself.
+          if (_lives != null) ...[
+            const SizedBox(height: 14),
+            if (gameOver == null) _livesRow(context) else const SizedBox(height: 22),
+          ],
           const SizedBox(height: 24),
-          Expanded(child: _puzzle(onAnswer)),
+          // While paused nothing of the puzzle is built, so nothing can be studied.
+          Expanded(
+            child: gameOver != null
+                // Game Over is an offer with words, so it follows large text.
+                ? MediaQuery(
+                    data: MediaQuery.of(context).copyWith(textScaler: _outerTextScaler),
+                    child: GameOverPanel(
+                      state: gameOver,
+                      lives: widget.plan.continueLives,
+                      onWatch: _watchForLives,
+                      onCheckAgain: _checkAgain,
+                      onEnd: _finish,
+                    ),
+                  )
+                : _resuming
+                ? const SizedBox.expand(key: Key('resuming'))
+                : _puzzle(onAnswer),
+          ),
           const SizedBox(height: 24),
-          _streakRow(),
+          if (gameOver == null) _streakRow(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _livesRow(BuildContext context) {
+    final lives = _lives!;
+    final shown = math.max(widget.plan.lives ?? lives, lives);
+    return Semantics(
+      label: AppLocalizations.of(context).livesLeft(lives),
+      excludeSemantics: true,
+      child: Row(
+        key: const Key('lives'),
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var index = 0; index < shown; index += 1) ...[
+            if (index > 0) const SizedBox(width: 8),
+            if (index < lives)
+              const FilledIcon(AppIcons.heart, size: 22, color: AppColors.puzzlePink)
+            else
+              const StrokeIcon(AppIcons.heart, size: 22, color: Color(0x66FFFFFF), strokeWidth: 2),
+          ],
         ],
       ),
     );
@@ -256,11 +448,16 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
         key: key,
         item: _item,
         onAnswer: onAnswer,
-        hint: _hint,
+        hint: _hint || _hintActive,
         tilted: _locked,
       ),
-      'rotate_fit' => RotateFitView(key: key, item: _item, onAnswer: onAnswer, hint: _hint),
-      _ => WhatComesNextView(key: key, item: _item, onAnswer: onAnswer, hint: _hint),
+      'rotate_fit' => RotateFitView(
+        key: key,
+        item: _item,
+        onAnswer: onAnswer,
+        hint: _hint || _hintActive,
+      ),
+      _ => WhatComesNextView(key: key, item: _item, onAnswer: onAnswer, hint: _hint || _hintActive),
     };
   }
 
@@ -345,7 +542,7 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
     );
   }
 
-  Widget _streakRow() {
+  Widget _streakRow(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -361,7 +558,54 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
         const StrokeIcon(AppIcons.bolt, size: 20, color: AppColors.starGold),
         const SizedBox(width: 6),
         Text('×$_fastRun', style: AppText.playChip.copyWith(color: AppColors.starGold)),
+        if (_boostHints > 0 || _hintActive) ...[
+          Container(
+            width: 1,
+            height: 20,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            color: const Color(0x33FFFFFF),
+          ),
+          _hintButton(context),
+        ],
       ],
+    );
+  }
+
+  Widget _hintButton(BuildContext context) {
+    final active = _hintActive;
+    return Semantics(
+      button: true,
+      label: AppLocalizations.of(context).useHint,
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const Key('use-hint'),
+        onTap: withTap(_useHint),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: active ? AppColors.starGold : const Color(0x1FFFFFFF),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StrokeIcon(
+                AppIcons.bulb,
+                size: 20,
+                color: active ? AppColors.playNavy : AppColors.starGold,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '×$_boostHints',
+                style: AppText.playChip.copyWith(
+                  color: active ? AppColors.playNavy : AppColors.starGold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

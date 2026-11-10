@@ -8,6 +8,9 @@ enum MusicTrack { home, round }
 /// `android/audioplayers_game_audio.dart`; `core/audio/game_sounds.dart`
 /// decides what plays and how loud.
 abstract interface class GameAudio {
+  /// Loads every sound effect once, so a tap never waits for a file.
+  Future<void> preload();
+
   Future<void> playEffect(SoundEffect effect, double volume);
 
   /// Starts [track] on a loop, replacing any other track.
@@ -20,6 +23,9 @@ abstract interface class GameAudio {
 /// Linux preview and tests: plays nothing, remembers what it was asked to do.
 class SilentAudio implements GameAudio {
   final calls = <String>[];
+
+  @override
+  Future<void> preload() async {}
 
   @override
   Future<void> playEffect(SoundEffect effect, double volume) async =>

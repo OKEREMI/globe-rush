@@ -9,6 +9,10 @@ export interface Config {
   phoneHashKey: Buffer;
   adminApiToken?: string;
   smsProvider: 'dev';
+  /** Our AdMob ad unit ids; empty means accept any (development only). */
+  admobAdUnitIds: string[];
+  /** Development only: PEM private key for simulated AdMob callbacks. */
+  admobSsvDevKey?: { keyId: string; privatePem: string };
 }
 
 type Env = Record<string, string | undefined>;
@@ -48,6 +52,27 @@ function parseSmsProvider(env: Env, appEnv: string): 'dev' {
   return provider;
 }
 
+export function parseAdmob(env: Env, appEnv: string): Pick<Config, 'admobAdUnitIds' | 'admobSsvDevKey'> {
+  const admobAdUnitIds = (env.ADMOB_AD_UNIT_IDS ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+  const devKey = env.ADMOB_SSV_DEV_KEY;
+  if (appEnv === 'production') {
+    if (devKey) throw new Error('ADMOB_SSV_DEV_KEY is for development only and cannot run in production');
+    if (admobAdUnitIds.length === 0) throw new Error('ADMOB_AD_UNIT_IDS is required in production');
+  }
+  return {
+    admobAdUnitIds,
+    admobSsvDevKey: devKey
+      ? {
+          keyId: env.ADMOB_SSV_DEV_KEY_ID || 'dev-1',
+          privatePem: Buffer.from(devKey, 'base64').toString('utf8'),
+        }
+      : undefined,
+  };
+}
+
 export function loadConfig(env: Env = process.env): Config {
   const appEnv = env.APP_ENV ?? 'development';
   return {
@@ -61,5 +86,6 @@ export function loadConfig(env: Env = process.env): Config {
     phoneHashKey: base64Key(env, 'PHONE_HASH_KEY'),
     adminApiToken: env.ADMIN_API_TOKEN || undefined,
     smsProvider: parseSmsProvider(env, appEnv),
+    ...parseAdmob(env, appEnv),
   };
 }

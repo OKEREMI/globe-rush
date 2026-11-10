@@ -46,6 +46,8 @@ export interface ReplayInput {
   type: PuzzleType;
   start_level: number;
   moves: Move[];
+  /** First move after a continue: the combo restarts there (decision G24). */
+  combo_reset_at?: number | null;
 }
 
 /** Rebuilds a round from its seed and moves. The client's own score is ignored. */
@@ -68,6 +70,7 @@ export function replayRound(input: ReplayInput, rules: PuzzleRules): ReplayResul
   };
 
   input.moves.forEach((move, index) => {
+    if (index === input.combo_reset_at) combo = 0;
     const item = generate(input.type, input.seed, index, level, rules);
     const correct = isCorrect(item, move);
     let points = 0;

@@ -24,6 +24,22 @@ export async function getLiveConfig(
   return row ? { country, version: row.version, config: row.config } : null;
 }
 
+/** The live config for the user's country. */
+export async function configForUser(
+  db: pg.Pool | pg.PoolClient,
+  userId: string,
+): Promise<CountryConfig> {
+  const user = await db.query<{ country: string }>('SELECT country FROM users WHERE id = $1', [
+    userId,
+  ]);
+  const country = user.rows[0]?.country;
+  const live = country ? await getLiveConfig(db, country) : null;
+  if (!live) {
+    throw new Error(`No config for user ${userId}`);
+  }
+  return live.config;
+}
+
 function assertValidTimezone(timezone: string): void {
   try {
     new Intl.DateTimeFormat('en', { timeZone: timezone });
@@ -69,6 +85,11 @@ export function toPublicConfig(config: CountryConfig) {
     daily_rewarded_views: config.daily_rewarded_views,
     boost_types: config.boost_types,
     boost_plus_seconds: config.boost_plus_seconds,
+    lives_per_round: config.lives_per_round,
+    continue_lives: config.continue_lives,
+    max_continues_per_round: config.max_continues_per_round,
+    interstitial_every_n_rounds: config.interstitial_every_n_rounds,
+    interstitial_first_rounds_free: config.interstitial_first_rounds_free,
     review_window_hours: config.review_window_hours,
     first_withdrawal_hold_hours: config.first_withdrawal_hold_hours,
     calm_mode_interstitial_cap: config.calm_mode_interstitial_cap,
