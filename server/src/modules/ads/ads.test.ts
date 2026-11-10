@@ -122,14 +122,21 @@ async function boostCount(userId: string): Promise<number> {
   return result.rows[0].n;
 }
 
-async function logRows(): Promise<number> {
-  const result = await pool.query('SELECT count(*)::int AS n FROM callback_log');
+// Other test files write callback_log at the same time, so each test only
+// looks at rows whose query carries its own marker (usually the user id).
+async function logRows(marker: string): Promise<number> {
+  const result = await pool.query(
+    `SELECT count(*)::int AS n FROM callback_log WHERE position($1 in query) > 0`,
+    [marker],
+  );
   return result.rows[0].n;
 }
 
-async function lastLog() {
+async function lastLog(marker: string) {
   const result = await pool.query(
-    'SELECT outcome, reason FROM callback_log ORDER BY received_at DESC, id DESC LIMIT 1',
+    `SELECT outcome, reason FROM callback_log WHERE position($1 in query) > 0
+     ORDER BY received_at DESC, id DESC LIMIT 1`,
+    [marker],
   );
   return result.rows[0];
 }
@@ -163,12 +170,12 @@ describe('reward tokens', () => {
   it('a verified callback grants exactly one boost and logs it', async () => {
     const userId = await newUser();
     const token = await tokenFor(userId);
-    const before = await logRows();
+    const before = await logRows(userId);
     const response = await callback(callbackQuery(userId, token));
     expect(response.statusCode).toBe(200);
     expect(response.json().outcome).toBe('accepted');
     expect(await boostCount(userId)).toBe(1);
-    expect(await logRows()).toBe(before + 1);
+    expect(await logRows(userId)).toBe(before + 1);
     const status = await app.inject({
       method: 'GET',
       url: `/v1/ads/reward-token/${token}`,
@@ -186,7 +193,7 @@ describe('reward tokens', () => {
     expect(replay.statusCode).toBe(200);
     expect(replay.json().outcome).toBe('duplicate');
     expect(await boostCount(userId)).toBe(1);
-    expect(await lastLog()).toMatchObject({ outcome: 'duplicate', reason: 'replayed_transaction' });
+    expect(await lastLog(userId)).toMatchObject({ outcome: 'duplicate', reason: 'replayed_transaction' });
   });
 
   it('a used token with a new transaction id is refused', async () => {
@@ -195,7 +202,7 @@ describe('reward tokens', () => {
     await callback(callbackQuery(userId, token));
     const again = await callback(callbackQuery(userId, token));
     expect(again.json().outcome).toBe('rejected');
-    expect(await lastLog()).toMatchObject({ reason: 'token_used' });
+    expect(await lastLog(userId)).toMatchObject({ reason: 'token_used' });
     expect(await boostCount(userId)).toBe(1);
   });
 
@@ -204,7 +211,7 @@ describe('reward tokens', () => {
     const token = await tokenFor(userId);
     const forged = callbackQuery(userId, token, {}, new DevSsvSigner(GOOGLE_KEY_ID, newPrivatePem()));
     expect((await callback(forged)).json().outcome).toBe('rejected');
-    expect(await lastLog()).toMatchObject({ outcome: 'rejected', reason: 'bad_signature' });
+    expect(await lastLog(userId)).toMatchObject({ outcome: 'rejected', reason: 'bad_signature' });
     const tampered = callbackQuery(userId, token).replace('reward_amount=1', 'reward_amount=9');
     expect((await callback(tampered)).json().outcome).toBe('rejected');
     expect(await boostCount(userId)).toBe(0);
@@ -215,9 +222,9 @@ describe('reward tokens', () => {
     const token = await tokenFor(userId);
     const otherKey = callbackQuery(userId, token, {}, new DevSsvSigner('42', newPrivatePem()));
     await callback(otherKey);
-    expect(await lastLog()).toMatchObject({ reason: 'unknown_key' });
+    expect(await lastLog(userId)).toMatchObject({ reason: 'unknown_key' });
     await callback(`custom_data=${token}&user_id=${userId}`);
-    expect(await lastLog()).toMatchObject({ reason: 'missing_signature' });
+    expect(await lastLog(userId)).toMatchObject({ reason: 'missing_signature' });
     expect(await boostCount(userId)).toBe(0);
   });
 
@@ -225,9 +232,9 @@ describe('reward tokens', () => {
     const userId = await newUser();
     const other = await newUser();
     await callback(callbackQuery(userId, 'no-such-token'));
-    expect(await lastLog()).toMatchObject({ reason: 'unknown_token' });
+    expect(await lastLog(userId)).toMatchObject({ reason: 'unknown_token' });
     await callback(callbackQuery(other, await tokenFor(userId)));
-    expect(await lastLog()).toMatchObject({ reason: 'user_mismatch' });
+    expect(await lastLog(other)).toMatchObject({ reason: 'user_mismatch' });
     expect(await boostCount(userId)).toBe(0);
     expect(await boostCount(other)).toBe(0);
   });
@@ -235,23 +242,24 @@ describe('reward tokens', () => {
   it('a stale timestamp, an expired token or a wrong ad unit grants nothing', async () => {
     const userId = await newUser();
     await callback(callbackQuery(userId, await tokenFor(userId), { timestamp: String(nowMs - 2 * 3600000) }));
-    expect(await lastLog()).toMatchObject({ reason: 'stale_timestamp' });
+    expect(await lastLog(userId)).toMatchObject({ reason: 'stale_timestamp' });
     await callback(callbackQuery(userId, await tokenFor(userId), { ad_unit: 'someone-elses-unit' }));
-    expect(await lastLog()).toMatchObject({ reason: 'wrong_ad_unit' });
+    expect(await lastLog(userId)).toMatchObject({ reason: 'wrong_ad_unit' });
     const token = await tokenFor(userId);
     nowMs += 61 * 60000;
     await callback(callbackQuery(userId, token));
-    expect(await lastLog()).toMatchObject({ reason: 'expired' });
+    expect(await lastLog(userId)).toMatchObject({ reason: 'expired' });
     expect(await boostCount(userId)).toBe(0);
     const row = await pool.query('SELECT status FROM ad_views WHERE token = $1', [token]);
     expect(row.rows[0].status).toBe('rejected');
   });
 
   it('AdMob\'s verify-URL ping is logged and answered 200', async () => {
-    const query = google.signedQuery({ ad_network: '1', ad_unit: AD_UNIT, timestamp: String(nowMs) });
+    const marker = randomUUID();
+    const query = google.signedQuery({ ad_network: marker, ad_unit: AD_UNIT, timestamp: String(nowMs) });
     const response = await callback(query);
     expect(response.statusCode).toBe(200);
-    expect(await lastLog()).toMatchObject({ outcome: 'ping' });
+    expect(await lastLog(marker)).toMatchObject({ outcome: 'ping' });
   });
 
   it('answers 503 and logs an error when Google\'s keys cannot be fetched', async () => {
@@ -259,19 +267,19 @@ describe('reward tokens', () => {
     const userId = await newUser();
     const response = await callback(callbackQuery(userId, await tokenFor(userId)), broken);
     expect(response.statusCode).toBe(503);
-    expect(await lastLog()).toMatchObject({ outcome: 'error', reason: 'keys_unavailable' });
+    expect(await lastLog(userId)).toMatchObject({ outcome: 'error', reason: 'keys_unavailable' });
     await broken.close();
   });
 
   it('every callback writes exactly one log row', async () => {
     const userId = await newUser();
-    const before = await logRows();
+    const before = await logRows(userId);
     const query = callbackQuery(userId, await tokenFor(userId));
     await callback(query);
     await callback(query);
-    await callback('garbage');
+    await callback(`garbage=${userId}`);
     await callback(callbackQuery(userId, 'nope'));
-    expect(await logRows()).toBe(before + 4);
+    expect(await logRows(userId)).toBe(before + 4);
   });
 });
 
@@ -303,7 +311,7 @@ describe('caps', () => {
     const token = await tokenFor(userId);
     await addVerifiedViews(userId, 1); // another video verified in between
     await callback(callbackQuery(userId, token));
-    expect(await lastLog()).toMatchObject({ outcome: 'rejected', reason: 'daily_limit' });
+    expect(await lastLog(userId)).toMatchObject({ outcome: 'rejected', reason: 'daily_limit' });
     expect(await boostCount(userId)).toBe(0);
   });
 
