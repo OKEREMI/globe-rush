@@ -3,7 +3,9 @@ import type pg from 'pg';
 import { withTransaction } from '../../db/postgres.js';
 import { AuthError } from '../auth/auth.errors.js';
 import type { CountryConfig } from '../config/config.schema.js';
-import { getLiveConfig, toCreditPolicy } from '../config/config.service.js';
+import { configForUser, toCreditPolicy } from '../config/config.service.js';
+
+export { configForUser };
 import { creditInTransaction } from '../ledger/ledger.service.js';
 import { latestRules, rulesByVersion, type VersionedRules } from './rules.service.js';
 import { PUZZLE_TYPES, type PuzzleRules, type PuzzleType } from './rules.types.js';
@@ -38,18 +40,6 @@ export interface RoundOutcome {
   played_offline: boolean;
   /** Only for online rounds, which are the only ones ranked. */
   weekly_rank?: number | null;
-}
-
-export async function configForUser(db: Db, userId: string): Promise<CountryConfig> {
-  const user = await db.query<{ country: string }>('SELECT country FROM users WHERE id = $1', [
-    userId,
-  ]);
-  const country = user.rows[0]?.country;
-  const live = country ? await getLiveConfig(db, country) : null;
-  if (!live) {
-    throw new Error(`No config for user ${userId}`);
-  }
-  return live.config;
 }
 
 function enabledTypes(config: CountryConfig): PuzzleType[] {

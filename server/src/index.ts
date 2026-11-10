@@ -3,11 +3,20 @@ import { loadConfig } from './config.js';
 import { createPostgres, pingPostgres } from './db/postgres.js';
 import { createRedis, pingRedis } from './db/redis.js';
 import { ensureDailyPuzzles } from './modules/puzzles/daily.service.js';
+import { AdmobKeyStore, DevSsvSigner, fetchAdmobKeys } from './modules/ads/ssv.js';
 import { DevSmsProvider } from './providers/sms/sms.provider.js';
 
 const config = loadConfig();
 const pool = createPostgres(config.databaseUrl);
 const redis = createRedis(config.redisUrl);
+
+const devSigner = config.admobSsvDevKey
+  ? new DevSsvSigner(config.admobSsvDevKey.keyId, config.admobSsvDevKey.privatePem)
+  : undefined;
+const keyStore = new AdmobKeyStore(
+  fetchAdmobKeys,
+  devSigner ? new Map([[devSigner.keyId, devSigner.publicKey]]) : new Map(),
+);
 
 const app = buildApp({
   logger: true,
@@ -17,6 +26,15 @@ const app = buildApp({
   },
   config: { pool, adminToken: config.adminApiToken },
   rounds: { pool, redis, jwtSecret: config.jwtSecret, phoneEncryptionKey: config.phoneEncryptionKey },
+  ads: {
+    pool,
+    jwtSecret: config.jwtSecret,
+    ssv: {
+      keyStore,
+      adUnits: config.admobAdUnitIds.length ? new Set(config.admobAdUnitIds) : null,
+    },
+    devSigner,
+  },
   auth: {
     pool,
     redis,

@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import { registerAdsRoutes, type AdsRouteDeps } from './modules/ads/ads.routes.js';
 import { AuthError } from './modules/auth/auth.errors.js';
 import { registerAuthRoutes, type AuthRouteDeps } from './modules/auth/auth.routes.js';
 import { registerConfigRoutes, type ConfigRouteDeps } from './modules/config/config.routes.js';
@@ -14,6 +15,7 @@ export interface AppOptions {
   config?: ConfigRouteDeps;
   auth?: AuthRouteDeps;
   rounds?: RoundRouteDeps;
+  ads?: AdsRouteDeps;
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
@@ -43,6 +45,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
   }
   if (options.auth) {
     registerAuthRoutes(app, options.auth);
+  }
+  if (options.ads) {
+    registerAdsRoutes(app, options.ads);
   }
   return app;
 }

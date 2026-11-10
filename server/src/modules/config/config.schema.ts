@@ -13,6 +13,19 @@ export interface CountryConfig {
   daily_rewarded_views: number;
   boost_types: string[];
   boost_plus_seconds: number;
+  boost_rules: {
+    inventory_max: number;
+    open_tokens_max: number;
+    token_ttl_minutes: number;
+    streak_save_every_days: number;
+    ssv_max_age_minutes: number;
+  };
+  lives_per_round: number;
+  continue_lives: number;
+  max_continues_per_round: number;
+  continue_max_pause_ms: number;
+  interstitial_every_n_rounds: number;
+  interstitial_first_rounds_free: number;
   review_window_hours: number;
   first_withdrawal_hold_hours: number;
   offerwall_share: NullableNumber;
@@ -105,6 +118,19 @@ export const countryConfigSchema = strictObject({
   daily_rewarded_views: count,
   boost_types: { type: 'array', items: name },
   boost_plus_seconds: count,
+  boost_rules: strictObject({
+    inventory_max: count,
+    open_tokens_max: { type: 'integer', minimum: 1 },
+    token_ttl_minutes: { type: 'integer', minimum: 1 },
+    streak_save_every_days: { type: 'integer', minimum: 1 },
+    ssv_max_age_minutes: { type: 'integer', minimum: 1 },
+  }),
+  lives_per_round: { type: 'integer', minimum: 1, maximum: 9 },
+  continue_lives: { type: 'integer', minimum: 1, maximum: 9 },
+  max_continues_per_round: { type: 'integer', minimum: 0, maximum: 3 },
+  continue_max_pause_ms: { type: 'integer', minimum: 1000 },
+  interstitial_every_n_rounds: { type: 'integer', minimum: 1 },
+  interstitial_first_rounds_free: count,
   review_window_hours: count,
   first_withdrawal_hold_hours: count,
   offerwall_share: nullablePercent,
