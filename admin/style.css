@@ -1,0 +1,69 @@
+/* Plain and fast (prompt 14). Colours from docs/design/tokens.json. */
+:root {
+  --blue: #2B4BF2;
+  --blue-deep: #1C35C2;
+  --navy: #141A4A;
+  --orange: #FF8A1F;
+  --orange-deep: #A34E00;
+  --ground: #F4F6FB;
+  --card: #FFFFFF;
+  --ink: #14162B;
+  --muted: #5A5F7A;
+  --line: #E3E6F0;
+  --tint-blue: #E8ECFF;
+  --success: #1E7F50;
+  --success-tint: #E3F6EC;
+  --danger: #B42318;
+  --danger-tint: #FDECEA;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 14px/1.45 Inter, "Segoe UI", Roboto, Arial, sans-serif; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: var(--navy); color: #fff; }
+.brand { font-weight: 700; font-size: 16px; }
+.who { color: #C9D3FF; font-size: 13px; }
+.layout { display: flex; min-height: calc(100vh - 46px); }
+.nav { width: 200px; background: var(--card); border-right: 1px solid var(--line); padding: 12px 0; flex-shrink: 0; }
+.nav a { display: block; padding: 9px 20px; color: var(--ink); text-decoration: none; }
+.nav a:hover { background: var(--ground); }
+.nav a.on { background: var(--tint-blue); color: var(--blue-deep); font-weight: 600; border-left: 3px solid var(--blue); padding-left: 17px; }
+.nav .sep { height: 1px; background: var(--line); margin: 8px 0; }
+.main { flex: 1; padding: 24px 28px; max-width: 1200px; }
+h1 { font-size: 22px; margin: 0 0 16px; }
+h2 { font-size: 16px; margin: 24px 0 10px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; }
+.narrow { max-width: 380px; margin: 60px auto; }
+label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 13px; }
+input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid #DDE2F2; border-radius: 10px; font: inherit; background: #fff; }
+textarea { min-height: 280px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+button { padding: 9px 16px; border-radius: 10px; border: 0; font: inherit; font-weight: 600; cursor: pointer; background: var(--blue); color: #fff; }
+button.secondary { background: var(--tint-blue); color: var(--blue-deep); }
+button.danger { background: var(--danger-tint); color: var(--danger); }
+button.small { padding: 5px 10px; font-size: 12px; }
+button + button { margin-left: 6px; }
+.row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.row > * { flex: 1; min-width: 140px; }
+.row > button { flex: 0; white-space: nowrap; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: #FAFBFE; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--ground); color: var(--muted); }
+.pill.in_review, .pill.held, .pill.pending, .pill.draft { background: #FFF1E3; color: var(--orange-deep); }
+.pill.approved, .pill.sending, .pill.sent, .pill.live { background: var(--tint-blue); color: var(--blue-deep); }
+.pill.paid, .pill.settled, .pill.applied, .pill.active { background: var(--success-tint); color: var(--success); }
+.pill.failed, .pill.rejected, .pill.cancelled, .pill.disabled, .pill.blocked { background: var(--danger-tint); color: var(--danger); }
+.msg { padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; }
+.msg.ok { background: var(--success-tint); color: var(--success); }
+.msg.err { background: var(--danger-tint); color: var(--danger); }
+.muted { color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.stat .k { color: var(--muted); font-size: 12px; }
+.stat .v { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.stat.warn { border-color: var(--orange); }
+.secret { font-family: ui-monospace, Consolas, monospace; background: var(--ground); padding: 8px 10px; border-radius: 8px; word-break: break-all; }
+pre { white-space: pre-wrap; font-size: 12px; margin: 0; }
+.flush { margin-top: 0; }
+.spaced { margin-top: 16px; }
+.filter { max-width: 280px; margin-bottom: 14px; }

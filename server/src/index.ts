@@ -52,6 +52,7 @@ const app = buildApp({
     staffKey: config.staffSecretKey,
     secureCookies: config.appEnv !== 'development',
     phoneHashKey: config.phoneHashKey,
+    uiDir: new URL('../../admin', import.meta.url).pathname,
   },
   rounds: { pool, redis, jwtSecret: config.jwtSecret, phoneEncryptionKey: config.phoneEncryptionKey },
   ads: {

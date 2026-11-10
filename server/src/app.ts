@@ -1,7 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAdsRoutes, type AdsRouteDeps } from './modules/ads/ads.routes.js';
 import { AuthError } from './modules/auth/auth.errors.js';
-import { registerStaffRoutes, staffGuard, type AdminDeps } from './modules/staff/staff.routes.js';
+import { registerAdminUi, registerStaffRoutes, staffGuard, type AdminDeps } from './modules/staff/staff.routes.js';
 import { StaffAuthError } from './modules/staff/staff.service.js';
 import { registerSponsorRoutes, type SponsorRouteDeps } from './modules/sponsors/sponsors.routes.js';
 import { registerPayoutRoutes, type PayoutRouteDeps } from './modules/payouts/payouts.routes.js';
@@ -56,6 +56,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     registerStaffRoutes(app, options.admin, guard);
     registerPuzzleRulesRoutes(app, options.admin.pool, guard);
     registerDailyAdminRoutes(app, options.admin.pool, guard);
+    if (options.admin.uiDir) registerAdminUi(app, options.admin.uiDir);
     if (options.admin.phoneHashKey) {
       registerStaffToolRoutes(app, { pool: options.admin.pool, phoneHashKey: options.admin.phoneHashKey, guard });
     }

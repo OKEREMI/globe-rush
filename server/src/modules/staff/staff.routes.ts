@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import cookie from '@fastify/cookie';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
@@ -32,6 +34,8 @@ export interface AdminDeps {
   secureCookies: boolean;
   /** For finding a player by phone (matched through the keyed hash). */
   phoneHashKey?: Buffer;
+  /** Folder with the console's index.html, app.js and style.css (repo /admin). */
+  uiDir?: string;
   now?: () => number;
 }
 
@@ -156,4 +160,39 @@ export function registerStaffRoutes(app: FastifyInstance, deps: AdminDeps, guard
     },
     async (request) => setStaffStatus(pool, { id: request.params.id, status: request.body.status, actor: request.staff! }),
   );
+}
+
+const UI_FILES: Record<string, string> = {
+  'index.html': 'text/html; charset=utf-8',
+  'app.js': 'text/javascript; charset=utf-8',
+  'style.css': 'text/css; charset=utf-8',
+};
+
+/** Serves the admin console's three files with strict security headers. */
+export function registerAdminUi(app: FastifyInstance, uiDir: string): void {
+  const files = new Map<string, Buffer>();
+  for (const name of Object.keys(UI_FILES)) {
+    try {
+      files.set(name, readFileSync(join(uiDir, name)));
+    } catch {
+      // Missing in this deployment: that file answers 404.
+    }
+  }
+  const send = (name: string, reply: FastifyReply) => {
+    const body = files.get(name);
+    if (!body) return reply.code(404).send({ error: 'not_found' });
+    return reply
+      .header('content-type', UI_FILES[name])
+      .header('cache-control', 'no-store')
+      .header('x-frame-options', 'DENY')
+      .header('x-content-type-options', 'nosniff')
+      .header('referrer-policy', 'no-referrer')
+      .header(
+        'content-security-policy',
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+      )
+      .send(body);
+  };
+  app.get('/admin-ui', (_request, reply) => send('index.html', reply));
+  app.get<{ Params: { file: string } }>('/admin-ui/:file', (request, reply) => send(request.params.file, reply));
 }

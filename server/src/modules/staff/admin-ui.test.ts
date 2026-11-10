@@ -1,0 +1,86 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import type { FastifyInstance } from 'fastify';
+import type pg from 'pg';
+import { buildApp } from '../../app.js';
+import { appPool } from '../../test/db.js';
+import { TEST_STAFF_KEY } from '../../test/staff.js';
+import { MockPayoutProvider } from '../../providers/payout/mock.provider.js';
+
+const UI_DIR = '../admin';
+const up = async () => {};
+let pool: pg.Pool;
+let app: FastifyInstance;
+
+beforeAll(async () => {
+  pool = appPool();
+  const secret = randomBytes(32);
+  app = buildApp({
+    checks: { postgres: up, redis: up },
+    config: { pool },
+    sponsors: { pool, jwtSecret: secret },
+    payouts: {
+      pool,
+      jwtSecret: secret,
+      payouts: { payoutKey: randomBytes(32), phoneKey: randomBytes(32), providers: { mock: new MockPayoutProvider() } },
+    },
+    prizes: { pool, jwtSecret: secret },
+    admin: { pool, staffKey: TEST_STAFF_KEY, secureCookies: false, phoneHashKey: randomBytes(32), uiDir: UI_DIR },
+  });
+  await app.ready();
+});
+
+afterAll(async () => {
+  await app.close();
+  await pool.end();
+});
+
+describe('admin console files', () => {
+  it('are served with a strict content security policy and no caching', async () => {
+    for (const [url, type] of [
+      ['/admin-ui', 'text/html'],
+      ['/admin-ui/app.js', 'text/javascript'],
+      ['/admin-ui/style.css', 'text/css'],
+    ] as const) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode, url).toBe(200);
+      expect(response.headers['content-type']).toContain(type);
+      expect(response.headers['content-security-policy']).toContain("script-src 'self'");
+      expect(response.headers['x-frame-options']).toBe('DENY');
+      expect(response.headers['cache-control']).toBe('no-store');
+    }
+    expect((await app.inject({ method: 'GET', url: '/admin-ui/secrets.env' })).statusCode).toBe(404);
+  });
+
+  it('never puts server data into the page as HTML', () => {
+    const source = readFileSync(`${UI_DIR}/app.js`, 'utf8');
+    expect(source).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
+    expect(source).not.toMatch(/style:/); // inline styles would break the CSP
+  });
+
+  it('only calls admin endpoints that exist', () => {
+    const source = readFileSync(`${UI_DIR}/app.js`, 'utf8');
+    const calls = [...source.matchAll(/api\('(GET|POST)', ([`'])(.*?)\2/g)].map(([, method, , raw]) => ({
+      method: method as 'GET' | 'POST',
+      url: raw!
+        .replace(/\$\{[^}]*$/, '') // cut where a nested template starts
+        .replace(/\$\{[^}]*\?[^}]*\}/g, '') // a query-string part such as ${status ? `?status=…` : ''}
+        .replace(/\$\{[^}]+\}/g, '00000000-0000-0000-0000-000000000000')
+        .replace(/\?.*$/, ''),
+    }));
+    expect(calls.length).toBeGreaterThan(20);
+    for (const call of calls) {
+      expect(app.hasRoute({ method: call.method, url: call.url.replace(/0{8}-0{4}-0{4}-0{4}-0{12}/g, ':id') }) || routeMatches(call), `${call.method} ${call.url}`).toBe(true);
+    }
+  });
+});
+
+/** hasRoute needs the exact pattern; this tries each registered pattern instead. */
+function routeMatches(call: { method: string; url: string }): boolean {
+  const routes = app.printRoutes({ commonPrefix: false });
+  const patterns = [...routes.matchAll(/(\/[^\s(]*) \(([A-Z, ]+)\)/g)].flatMap(([, path, methods]) =>
+    methods!.split(', ').map((method) => ({ method, regex: new RegExp(`^${path!.replace(/:[a-z_]+/gi, '[^/]+')}$`) })),
+  );
+  return patterns.some((p) => p.method === call.method && p.regex.test(call.url));
+}

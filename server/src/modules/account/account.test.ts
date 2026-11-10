@@ -15,7 +15,7 @@ import { requestWithdrawal, type PayoutDeps } from '../payouts/withdrawals.servi
 const secret = randomBytes(32);
 const phoneKey = randomBytes(32);
 const phoneHashKey = randomBytes(32);
-const COUNTRY = 'QD';
+const COUNTRY = 'QX';
 const up = async () => {};
 
 let pool: pg.Pool;
