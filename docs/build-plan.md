@@ -113,6 +113,7 @@ All boxes ticked before the first real payout.
 
 - [ ] Gate 1 passed: ad network confirmed in writing; Flutterwave onboarding complete
 - [ ] Gate 2 passed: lawyer's written answers received; terms, prize rules and privacy policy live in the app
+- [ ] Privacy policy covers the legal name collected at the first bank withdrawal (decision S12) and account deletion (S11)
 - [ ] All `TBD_` values replaced in production config (RP rate, minimum payouts)
 - [ ] First sponsor signed and prize pool funded in the payout balance
 - [ ] Working capital set aside for at least 60 days of payouts

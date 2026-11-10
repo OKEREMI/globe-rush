@@ -193,5 +193,6 @@ Globe Rush is a free-to-play mobile puzzle game launching in Nigeria (Android). 
 15. Airtime payouts go only to the player's own verified sign-up phone number, with no name match (bank payouts do have a name match). Is that a sufficient check for airtime, and above what amount would more be required?
 16. Points earned before a Game Over count; after watching a video to continue, the rest of the round earns XP only. Does this keep rewards separate from ad viewing?
 17. Is a ₦1,000 referral reward, paid only after the friend verifies their phone and plays on 3 different days, allowed?
+18. When a player deletes their account with points below the minimum payout, we warn them and the points are forfeited (recorded in our ledger). At or above the minimum we offer "Withdraw first". Is forfeiting a small balance on deletion allowed, and what must the warning say?
 
 When the answers come back, update rows S1, S2, E2, E4 and E8 and `TBD_MIN_AGE` in `decisions.md` and `CLAUDE.md`, and the Regulation risk in `prd.md`.

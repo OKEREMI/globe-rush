@@ -254,7 +254,7 @@ Everything below is still open. Raise each with the owner at its milestone; don'
 | M2 (done) | B3, B4, B5, B9, B10, B11, B12, B13, C19, M-8; old generator versions: offline seeds expire after 14 days, and a generator is kept 44 days after its last seed (A5) |
 | M3 (done) | B2, B14, C13, leaderboard source; a crash resumes the attempt with the clock still running (A4) |
 | M4 (done on branch m4) | B6 (`reward_type`, `reward_id`; cosmetics off, G28), C7 (interstitials, no banners, G26), C23 (release sizes measured per chip type, see `build-plan.md`), `callback_log` (append-only, every AdMob callback), C21 (`pg-boss`, installed in M5, G27) |
-| M5 | B7, B8, C8, C17 (offerwall credits over the cap; ask the owner), C18, C24, `staff_users`, `ad_revenue_daily`; account deletion (C12), including what happens to a remaining balance or open withdrawal |
+| M5 (on branch m5) | B7, B8, C8 (no push, G31), C17 (decide later, T14), C18 (best round, G30), C24 (exchange rate entered with each day's ad income), `staff_users`, `ad_revenue_daily`; account deletion (C12, S11) |
 | M7 part 1 (done) | C11 (56 px in play, 44 px elsewhere, checked by test), C14 (Practice), C22 (own events table) |
 | Before the pilot | C6, C10, M-2, M-5, M-6 |
 
