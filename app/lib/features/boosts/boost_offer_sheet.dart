@@ -60,6 +60,12 @@ class _BoostOfferSheetState extends State<BoostOfferSheet> {
   );
   String? _token;
 
+  @override
+  void initState() {
+    super.initState();
+    widget.services.ads.loadForOffer();
+  }
+
   Future<void> _watch() async {
     final ads = widget.services.ads;
     setState(() => _state = _SheetState.loading);
@@ -84,7 +90,7 @@ class _BoostOfferSheetState extends State<BoostOfferSheet> {
   void _show(VideoOutcome outcome) {
     if (!mounted) return;
     if (outcome == VideoOutcome.ready) {
-      widget.services.boosts.load();
+      widget.services.boosts.load(force: true);
       Navigator.of(context).pop(true);
       return;
     }

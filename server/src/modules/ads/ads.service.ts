@@ -51,11 +51,12 @@ async function videosUsedToday(db: Db, userId: string, day: string, nowMs: numbe
   return result.rows[0]!.used;
 }
 
+/** Open boost-sheet offers. Continue offers belong to a round and don't count. */
 async function openOffers(db: Db, userId: string, nowMs: number, reward?: AdReward): Promise<number> {
   const result = await db.query<{ open: number }>(
     `SELECT count(*)::int AS open FROM ad_views
      WHERE user_id = $1 AND status = 'issued' AND expires_at > to_timestamp($2 / 1000.0)
-       AND ($3::text IS NULL OR reward_id = $3)`,
+       AND reward_id <> 'continue' AND ($3::text IS NULL OR reward_id = $3)`,
     [userId, nowMs, reward ?? null],
   );
   return result.rows[0]!.open;
@@ -97,7 +98,8 @@ export async function createAdView(client: pg.PoolClient, input: NewAdView) {
   if ((await videosUsedToday(client, userId, day, nowMs)) >= config.daily_rewarded_views) {
     throw new AuthError('daily_limit', 409);
   }
-  if ((await openOffers(client, userId, nowMs)) >= config.boost_rules.open_tokens_max) {
+  const limited = input.reward !== 'continue';
+  if (limited && (await openOffers(client, userId, nowMs)) >= config.boost_rules.open_tokens_max) {
     throw new AuthError('too_many_open_offers', 409);
   }
   const token = randomBytes(18).toString('base64url');
@@ -131,14 +133,26 @@ export async function issueRewardToken(
     await lockUserAds(client, input.userId);
     const config = await configForUser(client, input.userId);
     if (!config.boost_types.includes(input.reward)) throw new AuthError('reward_off', 409);
+    if (input.reward === 'streak_save') {
+      const problem = await streakSaveProblem(client, input.userId, config, input.nowMs);
+      if (problem) throw new AuthError(problem, 409);
+    }
+    // Asking again (after a video that didn't finish) reuses the open offer.
+    const open = await client.query<{ token: string; expires_at: Date }>(
+      `SELECT token, expires_at FROM ad_views
+       WHERE user_id = $1 AND reward_id = $2 AND status = 'issued'
+         AND expires_at > to_timestamp($3 / 1000.0)
+       ORDER BY created_at DESC LIMIT 1`,
+      [input.userId, input.reward, input.nowMs],
+    );
+    const reuse = open.rows[0];
+    if (reuse) {
+      return { token: reuse.token, expires_at: reuse.expires_at.toISOString(), user_id: input.userId };
+    }
     const held = await unusedBoosts(client, input.userId, input.reward);
     const pending = await openOffers(client, input.userId, input.nowMs, input.reward);
     if (held + pending >= config.boost_rules.inventory_max) {
       throw new AuthError('inventory_full', 409);
-    }
-    if (input.reward === 'streak_save') {
-      const problem = await streakSaveProblem(client, input.userId, config, input.nowMs);
-      if (problem) throw new AuthError(problem, 409);
     }
     const { token, expires_at, user_id } = await createAdView(client, { ...input, config });
     return { token, expires_at, user_id };

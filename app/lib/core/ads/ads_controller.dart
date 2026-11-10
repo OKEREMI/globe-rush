@@ -97,6 +97,10 @@ class AdsController {
     }
   }
 
+  /// The player opened an offer: start loading a video now, on any network,
+  /// so it is ready by the time they tap Watch.
+  Future<void> loadForOffer() => _provider.loadRewarded();
+
   /// Asks the server for a single-use token for a boost from the sheet.
   Future<VideoOffer?> requestBoostToken(String reward) async {
     final body = await _auth.authorizedPost('/v1/ads/reward-token', {'reward': reward});

@@ -8,6 +8,7 @@ import '../../core/ads/ads_controller.dart';
 import '../../core/app_services.dart';
 import '../../core/audio/game_sounds.dart';
 import '../../core/network/api_client.dart';
+import '../../core/perf/frame_stats.dart';
 import '../../core/platform/game_audio.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -142,7 +143,12 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
   void _answer(Json answer) {
     if (_locked || _finished || (!widget.plan.practice && _nowMs >= _roundMs)) return;
     final now = _nowMs;
-    final move = {'shown_ms': _shownMs, 'answered_ms': now, ...answer, if (_hintActive) 'hinted': true};
+    final move = {
+      'shown_ms': _shownMs,
+      'answered_ms': now,
+      ...answer,
+      if (_hintActive) 'hinted': true,
+    };
     _hintActive = false;
     final type = widget.plan.type;
     final target = targetMsFor(_rules, type, _replay.level);
@@ -185,7 +191,10 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
           : GameOverState.used;
     });
     // Asking now records on the server when the pause began.
-    if (canContinue) _continueOffer = _askForContinue();
+    if (canContinue) {
+      widget.services.ads.loadForOffer();
+      _continueOffer = _askForContinue();
+    }
   }
 
   Future<VideoOffer?> _askForContinue() async {
@@ -352,11 +361,12 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
   @override
   Widget build(BuildContext context) {
     _outerTextScaler = MediaQuery.textScalerOf(context);
-    return MediaQuery.withNoTextScaling(
-      child: Scaffold(
-        backgroundColor: AppColors.playNavy,
-        body: SafeArea(
-          child: _countdown > 0 ? _countdownView() : _playView(context),
+    return FrameScope(
+      name: _gameOver != null ? 'game_over' : (widget.plan.practice ? 'practice' : 'round'),
+      child: MediaQuery.withNoTextScaling(
+        child: Scaffold(
+          backgroundColor: AppColors.playNavy,
+          body: SafeArea(child: _countdown > 0 ? _countdownView() : _playView(context)),
         ),
       ),
     );
@@ -364,10 +374,7 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
 
   Widget _countdownView() {
     return Center(
-      child: Text(
-        '$_countdown',
-        style: AppText.logo.copyWith(fontSize: 96, height: 1),
-      ),
+      child: Text('$_countdown', style: AppText.logo.copyWith(fontSize: 96, height: 1)),
     );
   }
 
@@ -444,7 +451,12 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
         hint: _hint || _hintActive,
         tilted: _locked,
       ),
-      'rotate_fit' => RotateFitView(key: key, item: _item, onAnswer: onAnswer, hint: _hint || _hintActive),
+      'rotate_fit' => RotateFitView(
+        key: key,
+        item: _item,
+        onAnswer: onAnswer,
+        hint: _hint || _hintActive,
+      ),
       _ => WhatComesNextView(key: key, item: _item, onAnswer: onAnswer, hint: _hint || _hintActive),
     };
   }
@@ -578,11 +590,17 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              StrokeIcon(AppIcons.bulb, size: 20, color: active ? AppColors.playNavy : AppColors.starGold),
+              StrokeIcon(
+                AppIcons.bulb,
+                size: 20,
+                color: active ? AppColors.playNavy : AppColors.starGold,
+              ),
               const SizedBox(width: 6),
               Text(
                 '×$_boostHints',
-                style: AppText.playChip.copyWith(color: active ? AppColors.playNavy : AppColors.starGold),
+                style: AppText.playChip.copyWith(
+                  color: active ? AppColors.playNavy : AppColors.starGold,
+                ),
               ),
             ],
           ),

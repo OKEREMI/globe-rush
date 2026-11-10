@@ -31,7 +31,7 @@ class StreakSaveCard extends StatelessWidget {
       onSaved();
     } on ApiException {
       // The boost stays unused; the card offers it again.
-      await boosts.load();
+      await boosts.load(force: true);
     }
   }
 

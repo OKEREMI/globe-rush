@@ -63,7 +63,7 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Future<void> _refresh() async {
-    await Future.wait([services.home.load(), _loadToday(), services.boosts.load()]);
+    await Future.wait([services.home.load(), _loadToday(), services.boosts.load(force: true)]);
   }
 
   Future<void> _play() async {

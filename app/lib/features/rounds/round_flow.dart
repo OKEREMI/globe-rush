@@ -46,7 +46,7 @@ Future<void> startQuickRound(
       for (final boost in chosen) {
         services.analytics.track('boost_used', type: boost);
       }
-      unawaited(services.boosts.load());
+      unawaited(services.boosts.load(force: true));
     }
     final route = MaterialPageRoute<void>(
       builder: (_) => RoundScreen(services: services, plan: plan),

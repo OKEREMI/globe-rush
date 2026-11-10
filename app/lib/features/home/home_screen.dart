@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/audio/game_sounds.dart';
 import '../../core/platform/game_audio.dart';
 import '../../core/app_services.dart';
+import '../../core/perf/frame_stats.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -65,10 +66,7 @@ class _HomeScreenState extends State<HomeScreen> with PlaysMusic {
     if (!_visited.contains(tab)) return const SizedBox.shrink();
     final services = widget.services;
     return switch (tab) {
-      AppTab.home => HomeTab(
-        services: services,
-        onOpenWallet: () => _select(AppTab.wallet),
-      ),
+      AppTab.home => HomeTab(services: services, onOpenWallet: () => _select(AppTab.wallet)),
       AppTab.play => PuzzlePickerTab(services: services),
       AppTab.ranks => LeaderboardsScreen(services: services, embedded: true),
       AppTab.wallet => WalletTab(key: ValueKey(_walletVisit), services: services),
@@ -95,12 +93,15 @@ class _HomeScreenState extends State<HomeScreen> with PlaysMusic {
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) _select(AppTab.home);
           },
-          child: Scaffold(
-            body: IndexedStack(
-              index: AppTab.values.indexOf(tab),
-              children: [for (final each in AppTab.values) _tabBody(each)],
+          child: FrameScope(
+            name: tab.name,
+            child: Scaffold(
+              body: IndexedStack(
+                index: AppTab.values.indexOf(tab),
+                children: [for (final each in AppTab.values) _tabBody(each)],
+              ),
+              bottomNavigationBar: _BottomNav(tabs: tabs, selected: tab, onSelect: _select),
             ),
-            bottomNavigationBar: _BottomNav(tabs: tabs, selected: tab, onSelect: _select),
           ),
         );
       },
@@ -190,19 +191,13 @@ class NoticeBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.tintBlue,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: BoxDecoration(color: AppColors.tintBlue, borderRadius: BorderRadius.circular(16)),
       child: Row(
         children: [
           const StrokeIcon(AppIcons.info, size: 20, color: AppColors.brandBlue),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              text,
-              style: AppText.bodyNote.copyWith(color: AppColors.brandBlueDeep),
-            ),
+            child: Text(text, style: AppText.bodyNote.copyWith(color: AppColors.brandBlueDeep)),
           ),
           if (action != null)
             TextButton(

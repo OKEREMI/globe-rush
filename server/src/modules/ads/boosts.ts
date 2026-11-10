@@ -53,3 +53,12 @@ export async function continueOf(
   const row = result.rows[0];
   return row?.continued_at ? { continuedAt: row.continued_at, offeredAt: row.offered_at } : null;
 }
+
+/** A submitted round can't continue any more: its open continue offer ends. */
+export async function expireRoundOffers(db: Db, seed: string): Promise<void> {
+  await db.query(
+    `UPDATE ad_views SET status = 'expired', reject_reason = 'round_finished'
+     WHERE seed = $1 AND status = 'issued'`,
+    [seed],
+  );
+}

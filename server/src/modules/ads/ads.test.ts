@@ -320,9 +320,26 @@ describe('caps', () => {
     for (let i = 0; i < 3; i += 1) await callback(callbackQuery(userId, await tokenFor(userId)));
     expect(await boostCount(userId)).toBe(3);
     expect((await askToken(userId)).json().error).toBe('inventory_full');
+  });
+
+  it('asking again for the same boost reuses the open offer', async () => {
+    const userId = await newUser();
+    const first = await tokenFor(userId, 'hint');
+    expect(await tokenFor(userId, 'hint')).toBe(first);
+    const rows = await pool.query('SELECT count(*)::int AS n FROM ad_views WHERE user_id = $1', [userId]);
+    expect(rows.rows[0].n).toBe(1);
+  });
+
+  it('limits open offers across different boosts', async () => {
+    const userId = await newUser();
+    const day = (offset: number) => new Date(nowMs + offset * 86400000).toISOString().slice(0, 10);
+    await pool.query(
+      `INSERT INTO streaks (user_id, current, longest, last_played_date) VALUES ($1, 5, 5, $2)`,
+      [userId, day(-2)],
+    );
     await tokenFor(userId, 'hint');
-    await tokenFor(userId, 'hint');
-    expect((await askToken(userId, 'hint')).json().error).toBe('too_many_open_offers');
+    await tokenFor(userId, 'plus_seconds');
+    expect((await askToken(userId, 'streak_save')).json().error).toBe('too_many_open_offers');
   });
 
   it('lists boosts and videos left', async () => {

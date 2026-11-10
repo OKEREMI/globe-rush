@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 
 import '../game_audio.dart';
@@ -35,27 +37,54 @@ final _musicContext = AudioContext(
   ),
 );
 
+/// Players per effect, so quick repeated taps can overlap.
+const _playersPerEffect = 3;
+
 class AudioplayersGameAudio implements GameAudio {
-  final _pools = <SoundEffect, Future<AudioPool>>{};
+  /// Low-latency (SoundPool) players, each loaded once with its sound.
+  final _effects = <SoundEffect, List<AudioPlayer>>{};
+  final _next = <SoundEffect, int>{};
+  Future<void>? _preloading;
   final _music = AudioPlayer(playerId: 'music');
   bool _musicReady = false;
 
-  Future<AudioPool> _pool(SoundEffect effect) {
-    return _pools[effect] ??= AudioPool.create(
-      source: AssetSource(_effectFiles[effect]!),
-      maxPlayers: 3,
-      playerMode: PlayerMode.lowLatency,
-      audioContext: _effectContext,
-    );
+  @override
+  Future<void> preload() => _preloading ??= _loadEffects();
+
+  Future<void> _loadEffects() async {
+    for (final effect in SoundEffect.values) {
+      final players = <AudioPlayer>[];
+      for (var i = 0; i < _playersPerEffect; i += 1) {
+        try {
+          final player = AudioPlayer();
+          await player.setPlayerMode(PlayerMode.lowLatency);
+          await player.setAudioContext(_effectContext);
+          await player.setReleaseMode(ReleaseMode.stop);
+          await player.setSource(AssetSource(_effectFiles[effect]!));
+          players.add(player);
+        } on Object {
+          // A sound that can't load stays silent; the game goes on.
+        }
+      }
+      _effects[effect] = players;
+    }
   }
 
   @override
   Future<void> playEffect(SoundEffect effect, double volume) async {
-    try {
-      await (await _pool(effect)).start(volume: volume);
-    } on Object {
-      // A sound that cannot play must never break the game.
+    final players = _effects[effect];
+    if (players == null || players.isEmpty) {
+      unawaited(preload());
+      return;
     }
+    final index = (_next[effect] ?? 0) % players.length;
+    _next[effect] = index + 1;
+    final player = players[index];
+    // Calls reach the platform in order, so nothing here waits: stop clears
+    // the last play, then the sound starts again from the beginning.
+    unawaited(player.stop().catchError((_) {}));
+    unawaited(player.setVolume(volume).catchError((_) {}));
+    unawaited(player.resume().catchError((_) {}));
   }
 
   @override

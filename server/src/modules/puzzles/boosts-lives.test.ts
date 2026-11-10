@@ -570,3 +570,24 @@ describe('challenges never pay for ad-assisted play (Rule 1)', () => {
     expect(await challengeRp(userId)).toBe(1);
   });
 });
+
+describe('open offers from unfinished videos (found in the phone test)', () => {
+  it('an unused continue offer never blocks a boost video, and ends when its round is submitted', async () => {
+    const userId = await newUser();
+    const seed = await startRound(userId);
+    const offer = await post(userId, `/v1/rounds/${seed.seed}/continue-offer`);
+    expect(offer.statusCode).toBe(200);
+    // Two boost offers left open (videos that never finished), plus the continue.
+    expect((await post(userId, '/v1/ads/reward-token', { reward: 'hint' })).statusCode).toBe(200);
+    expect((await post(userId, '/v1/ads/reward-token', { reward: 'plus_seconds' })).statusCode).toBe(200);
+    // Asking for the same boost again reuses its offer instead of being refused.
+    expect((await post(userId, '/v1/ads/reward-token', { reward: 'hint' })).statusCode).toBe(200);
+
+    await age(seed.seed);
+    await submit(userId, seed.seed, await play(seed, 'rrr'));
+    const status = await pool.query('SELECT status, reject_reason FROM ad_views WHERE token = $1', [
+      offer.json().token,
+    ]);
+    expect(status.rows[0]).toEqual({ status: 'expired', reject_reason: 'round_finished' });
+  });
+});

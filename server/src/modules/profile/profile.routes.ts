@@ -27,6 +27,7 @@ const EVENT_NAMES = [
   'interstitial_shown',
   'game_over',
   'continue_used',
+  'frame_stats',
 ];
 const MAX_EVENTS = 50;
 

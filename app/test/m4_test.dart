@@ -321,7 +321,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('boost-sheet')), findsNothing);
       expect(server.requests, isNot(contains('/v1/ads/reward-token')));
-      expect(ads.calls, isEmpty);
+      // Opening the sheet only loads a video so it's ready; nothing is shown.
+      expect(ads.calls, ['load rewarded']);
     });
 
     testWidgets('watching asks the server for a token and waits for its verdict', (tester) async {

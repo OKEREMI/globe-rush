@@ -11,7 +11,7 @@ import { latestRules, rulesByVersion, type VersionedRules } from './rules.servic
 import { PUZZLE_TYPES, type PuzzleRules, type PuzzleType } from './rules.types.js';
 import { levelForRating, starsFor, updatedRating, type ReplayResult } from './scoring.js';
 import { advanceChallenges, canEarnRp } from './challenges.service.js';
-import { boostsSpentOn, continueOf, spendBoosts, type RoundBoost } from '../ads/boosts.js';
+import { boostsSpentOn, continueOf, expireRoundOffers, spendBoosts, type RoundBoost } from '../ads/boosts.js';
 import { weeklyRankOf } from './leaderboards.service.js';
 import { verifyRound, type Accepted, type Submission } from './verify.js';
 
@@ -309,6 +309,7 @@ async function storeRound(
     ],
   );
   await client.query('UPDATE round_seeds SET used_at = now() WHERE seed = $1', [seed.seed]);
+  await expireRoundOffers(client, seed.seed);
   return result.rows[0]!.id;
 }
 

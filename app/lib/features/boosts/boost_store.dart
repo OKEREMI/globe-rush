@@ -21,7 +21,18 @@ class BoostStore extends ChangeNotifier {
   /// Boosts chosen for the next Quick Round on the Puzzle picker.
   final Set<String> selected = {};
 
-  Future<void> load() async {
+  Future<void>? _inFlight;
+  DateTime? _loadedAt;
+
+  /// Several screens ask at once; one request serves them all, and a fresh
+  /// answer (under 5 s old) is reused unless [force] is set after a change.
+  Future<void> load({bool force = false}) {
+    final recent = _loadedAt != null && DateTime.now().difference(_loadedAt!) < const Duration(seconds: 5);
+    if (!force && recent && loaded) return Future.value();
+    return _inFlight ??= _load().whenComplete(() => _inFlight = null);
+  }
+
+  Future<void> _load() async {
     try {
       final body = await _auth.authorizedGet('/v1/boosts');
       final boosts = body?['boosts'];
@@ -39,6 +50,7 @@ class BoostStore extends ChangeNotifier {
       streakSaveOffer = body['streak_save_offer'] as bool;
       streakToSave = body['streak_to_save'] as int;
       loaded = true;
+      _loadedAt = DateTime.now();
       selected.removeWhere((type) => countOf(type) == 0);
     } on ApiException {
       // Offline: boosts can't be used without the server anyway.
@@ -71,7 +83,7 @@ class BoostStore extends ChangeNotifier {
   /// Spends a streak save on yesterday. Returns the kept streak.
   Future<int> saveStreak() async {
     final body = (await _auth.authorizedPost('/v1/streak/save', {}))!;
-    await load();
+    await load(force: true);
     return body['current'] as int;
   }
 
@@ -81,6 +93,7 @@ class BoostStore extends ChangeNotifier {
   }
 
   void clear() {
+    _loadedAt = null;
     plusSeconds = hints = streakSaves = videosLeft = streakToSave = 0;
     streakSaveOffer = loaded = false;
     selected.clear();

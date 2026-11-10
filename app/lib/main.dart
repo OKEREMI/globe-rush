@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/analytics/analytics.dart';
 import 'core/app_services.dart';
+import 'core/perf/frame_stats.dart';
 import 'core/audio/game_sounds.dart';
 import 'core/config/config_repository.dart';
 import 'core/network/api_client.dart';
@@ -29,8 +32,11 @@ Future<void> main() async {
   final auth = AuthController(api, createTokenStore());
   final settings = AppSettings(auth, prefs);
   final home = HomeStore(auth, prefs);
-  final sounds = GameSounds(createGameAudio(), settings, home);
+  final gameAudio = createGameAudio();
+  final sounds = GameSounds(gameAudio, settings, home);
+  unawaited(gameAudio.preload());
   final analytics = Analytics(auth, prefs);
+  FrameStats.start(analytics);
   final rounds = RoundRepository(
     auth: auth,
     config: config,
