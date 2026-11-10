@@ -35,6 +35,7 @@ const app = buildApp({
     },
     devSigner,
   },
+  sponsors: { pool, jwtSecret: config.jwtSecret, adminToken: config.adminApiToken },
   auth: {
     pool,
     redis,
