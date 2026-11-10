@@ -50,7 +50,7 @@ export async function deleteAccount(pool: pg.Pool, input: { userId: string; ackn
     const forfeited = await forfeitRpInTransaction(client, input.userId);
 
     await client.query(
-      `UPDATE users SET phone_encrypted = NULL, phone_hash = NULL, display_name = NULL, birth_year = NULL,
+      `UPDATE users SET phone_encrypted = NULL, phone_hash = NULL, phone_last4 = NULL, display_name = NULL, birth_year = NULL,
          birth_month = NULL, status = 'deleted'
        WHERE id = $1`,
       [input.userId],

@@ -40,6 +40,7 @@ button.secondary { background: var(--tint-blue); color: var(--blue-deep); }
 button.danger { background: var(--danger-tint); color: var(--danger); }
 button.small { padding: 5px 10px; font-size: 12px; }
 button + button { margin-left: 6px; }
+.dialog .actions button + button, .row > button + button { margin-left: 0; }
 .row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .row > * { flex: 1; min-width: 140px; }
 .row > button { flex: 0; white-space: nowrap; }
@@ -54,6 +55,30 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .pill.paid, .pill.settled, .pill.applied, .pill.active { background: var(--success-tint); color: var(--success); }
 .pill.failed, .pill.rejected, .pill.cancelled, .pill.disabled, .pill.blocked { background: var(--danger-tint); color: var(--danger); }
 .msg { padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; }
+/* Messages sit outside the page, so a redraw never wipes them. */
+.toasts { position: fixed; top: 58px; right: 16px; z-index: 50; display: flex; flex-direction: column; gap: 8px; max-width: min(440px, calc(100vw - 32px)); }
+.toast { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; box-shadow: 0 6px 20px rgba(20, 22, 43, .14); font-weight: 600; }
+.toast.ok { background: var(--success-tint); color: var(--success); }
+.toast.err { background: var(--danger-tint); color: var(--danger); }
+.toast .close { margin-left: auto; background: transparent; color: inherit; padding: 0 4px; font-size: 18px; line-height: 1; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+button.busy::after { content: ''; display: inline-block; width: 10px; height: 10px; margin-left: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -1px; }
+button.danger.solid { background: var(--danger); color: #fff; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading { display: flex; gap: 10px; align-items: center; color: var(--muted); padding: 40px 0; }
+.spinner { width: 18px; height: 18px; border: 3px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
+.backdrop { position: fixed; inset: 0; background: rgba(20, 26, 74, .45); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+.dialog { background: var(--card); border-radius: 16px; padding: 22px; width: min(460px, 100%); box-shadow: 0 20px 50px rgba(20, 22, 43, .25); }
+.dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.field-error { color: var(--danger); font-weight: 600; margin: 8px 0 0; }
+.hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+.table-wrap { overflow-x: auto; border-radius: 14px; }
+td.empty { color: var(--muted); padding: 22px 12px; text-align: center; }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0; flex-wrap: wrap; }
+.page-no { margin: 0 10px; }
+.actions-cell { white-space: nowrap; }
+.main:focus { outline: none; }
+td .pill { margin-left: 6px; }
 .msg.ok { background: var(--success-tint); color: var(--success); }
 .msg.err { background: var(--danger-tint); color: var(--danger); }
 .muted { color: var(--muted); }

@@ -150,15 +150,33 @@ async function audit(
   );
 }
 
+/** Every sponsor, newest first, with how much is attached to each. */
+export async function listSponsors(pool: pg.Pool) {
+  const result = await pool.query(
+    `SELECT s.id, s.name, s.contact, s.created_at,
+       (SELECT count(*)::int FROM sponsor_campaigns c WHERE c.sponsor_id = s.id) AS campaigns,
+       (SELECT count(*)::int FROM prize_pools p WHERE p.sponsor_id = s.id) AS prize_pools,
+       (SELECT COALESCE(SUM(amount_kobo), 0)::bigint FROM sponsor_payments m WHERE m.sponsor_id = s.id) AS paid_kobo
+     FROM sponsors s ORDER BY s.created_at DESC`,
+  );
+  return result.rows.map((row) => ({ ...row, paid_kobo: Number(row.paid_kobo) }));
+}
+
 export function createSponsor(
   pool: pg.Pool,
   input: { name: string; logo_url?: string; contact?: string },
   actor: string,
 ) {
+  const name = input.name.trim();
+  if (name.length < 2) throw new AuthError('name_too_short', 400);
   return withTransaction(pool, async (client) => {
+    // One sponsor per name (found in the M5 test: a double tap made two).
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('sponsors'))`);
+    const same = await client.query('SELECT 1 FROM sponsors WHERE lower(name) = lower($1)', [name]);
+    if (same.rowCount) throw new AuthError('sponsor_exists', 409);
     const result = await client.query<{ id: string }>(
       `INSERT INTO sponsors (name, logo_url, contact) VALUES ($1, $2, $3) RETURNING id`,
-      [input.name, input.logo_url ?? null, input.contact ?? null],
+      [name, input.logo_url ?? null, input.contact?.trim() || null],
     );
     const id = result.rows[0]!.id;
     await audit(client, actor, 'create', 'sponsor', id, input);

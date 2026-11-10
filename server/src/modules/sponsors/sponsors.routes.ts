@@ -8,6 +8,7 @@ import {
   completeSponsoredVideo,
   createCampaign,
   createSponsor,
+  listSponsors,
   nextSponsoredVideo,
   setCampaignStatus,
   type NewCampaign,
@@ -58,6 +59,8 @@ export function registerSponsorRoutes(app: FastifyInstance, deps: SponsorRouteDe
     },
     async (request, reply) => reply.code(201).send(await createSponsor(pool, request.body, actorOf(request.staff!))),
   );
+
+  app.get('/admin/sponsors', { preHandler: guard('viewer') }, () => listSponsors(pool));
 
   app.get('/admin/sponsor-campaigns', { preHandler: guard('viewer') }, () => campaignReport(pool));
 

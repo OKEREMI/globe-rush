@@ -9,6 +9,8 @@ import { FlutterwaveProvider } from './providers/payout/flutterwave.provider.js'
 import { MockPayoutProvider } from './providers/payout/mock.provider.js';
 import type { PayoutProvider } from './providers/payout/payout.provider.js';
 import { startJobs } from './jobs/jobs.js';
+import { decryptPhone } from './modules/auth/phone.js';
+import { backfillPhoneLast4 } from './modules/staff/users.service.js';
 import { reconcilePayouts, sendNextPayout } from './modules/payouts/withdrawals.service.js';
 import { settleDuePools } from './modules/prizes/prizes.service.js';
 import { payWaitingReferrals } from './modules/referrals/referrals.service.js';
@@ -108,5 +110,10 @@ const jobs = await startJobs(config.databaseUrl, [
   { name: 'pay-waiting-referrals', cron: '17 * * * *', run: async () => void (await payWaitingReferrals(pool, Date.now())) },
 ]);
 process.once('SIGTERM', () => void jobs.stop());
+
+// Players who joined before migration 0009 get their last 4 phone digits.
+const backfill = await backfillPhoneLast4(pool, (stored) => decryptPhone(config.phoneEncryptionKey, stored));
+if (backfill.filled) console.log(`[users] filled the last 4 phone digits for ${backfill.filled} player(s)`);
+if (backfill.skipped) console.error(`[users] could not read the phone of ${backfill.skipped} player(s); their last 4 digits stay empty`);
 
 await app.listen({ host: config.host, port: config.port });

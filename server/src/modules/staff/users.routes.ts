@@ -1,3 +1,4 @@
+import { listSchema } from './listing.js';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import type { StaffGuard } from './staff.routes.js';
@@ -7,7 +8,9 @@ import {
   pendingAdjustments,
   requestAdjustment,
   resolveRiskFlag,
-  searchUsers,
+  listUsers,
+  USER_SORTABLE,
+  type UserListQuery,
   setWalletFrozen,
   userRecord,
 } from './users.service.js';
@@ -29,13 +32,18 @@ const reasonBody = {
 export function registerStaffToolRoutes(app: FastifyInstance, deps: StaffToolDeps): void {
   const { pool, guard } = deps;
 
-  app.get<{ Querystring: { q: string } }>(
+  app.get<{ Querystring: UserListQuery }>(
     '/admin/users',
     {
       preHandler: guard('viewer'),
-      schema: { querystring: { type: 'object', required: ['q'], properties: { q: { type: 'string', minLength: 1, maxLength: 60 } } } },
+      schema: {
+        querystring: listSchema(USER_SORTABLE, {
+          status: { type: 'string', enum: ['active', 'frozen', 'deleted'] },
+          age: { type: 'string', enum: ['adult', 'under18'] },
+        }),
+      },
     },
-    (request) => searchUsers(pool, deps.phoneHashKey, request.query.q),
+    (request) => listUsers(pool, deps.phoneHashKey, request.query),
   );
 
   app.get<{ Params: { id: string } }>('/admin/users/:id', { preHandler: guard('viewer'), schema: { params: uuidParams } }, (request) =>

@@ -1,0 +1,156 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomBytes, randomUUID } from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import type pg from 'pg';
+import { buildApp } from '../../app.js';
+import { ADULT, appPool, insertUser, NOT_YET_ADULT } from '../../test/db.js';
+import { staffHeaders, TEST_STAFF_KEY } from '../../test/staff.js';
+import { encryptPhone, decryptPhone, keyedHash } from '../auth/phone.js';
+import { backfillPhoneLast4 } from './users.service.js';
+
+// Console bugs found in the M5 test (sponsors, players, form errors), each
+// with a test that would have caught it.
+
+const phoneHashKey = randomBytes(32);
+const phoneKey = randomBytes(32);
+const secret = randomBytes(32);
+const up = async () => {};
+let pool: pg.Pool;
+let app: FastifyInstance;
+let admin: Record<string, string>;
+let viewer: Record<string, string>;
+
+beforeAll(async () => {
+  pool = appPool();
+  app = buildApp({
+    checks: { postgres: up, redis: up },
+    sponsors: { pool, jwtSecret: secret },
+    prizes: { pool, jwtSecret: secret },
+    admin: { pool, staffKey: TEST_STAFF_KEY, secureCookies: false, phoneHashKey },
+  });
+  admin = await staffHeaders(pool, 'admin');
+  viewer = await staffHeaders(pool, 'viewer');
+});
+
+afterAll(async () => {
+  await app.close();
+  await pool.end();
+});
+
+const get = (url: string, headers = admin) => app.inject({ method: 'GET', url, headers });
+const post = (url: string, payload: object, headers = admin) => app.inject({ method: 'POST', url, headers, payload });
+
+describe('sponsors (bug 1: added sponsors never showed)', () => {
+  it('lists every sponsor, newest first, to viewers too', async () => {
+    const name = `Sponsor ${randomUUID().slice(0, 6)}`;
+    expect((await post('/admin/sponsors', { name, contact: 'ads@example.com' })).statusCode).toBe(201);
+    const list = (await get('/admin/sponsors', viewer)).json();
+    expect(list[0]).toMatchObject({ name, contact: 'ads@example.com', campaigns: 0, prize_pools: 0, paid_kobo: 0 });
+  });
+
+  it('refuses the same name twice (a double tap made two in the test)', async () => {
+    const name = `Twice ${randomUUID().slice(0, 6)}`;
+    await post('/admin/sponsors', { name });
+    const again = await post('/admin/sponsors', { name: `  ${name.toUpperCase()} ` });
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error).toBe('sponsor_exists');
+  });
+});
+
+describe('players (bug 2: the page showed nobody)', () => {
+  const tag = randomUUID().slice(0, 8);
+  const ids: string[] = [];
+  const phone = `+23480${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
+
+  beforeAll(async () => {
+    for (const [i, adult] of [ADULT, ADULT, NOT_YET_ADULT].entries()) {
+      const id = await insertUser(pool, adult);
+      await pool.query(`UPDATE users SET display_name = $2 WHERE id = $1`, [id, `List ${tag} ${i}`]);
+      ids.push(id);
+    }
+    await pool.query(
+      `UPDATE users SET phone_encrypted = $2, phone_hash = $3, phone_last4 = $4 WHERE id = $1`,
+      [ids[0], encryptPhone(phoneKey, phone), keyedHash(phoneHashKey, 'phone', phone), phone.slice(-4)],
+    );
+  });
+
+  it('lists everyone with no search, 25 a page, with a total', async () => {
+    const body = (await get('/admin/users')).json();
+    expect(body.page).toBe(1);
+    expect(body.page_size).toBe(25);
+    expect(body.total).toBeGreaterThanOrEqual(3);
+    // Other test files add players at the same time, so compare loosely.
+    expect(body.rows.length).toBeGreaterThanOrEqual(3);
+    expect(body.rows.length).toBeLessThanOrEqual(25);
+  });
+
+  it('pages and sorts', async () => {
+    const first = (await get(`/admin/users?q=${tag}&page_size=2&sort=name&dir=asc`)).json();
+    expect(first.total).toBe(3);
+    expect(first.rows.map((r: { name: string }) => r.name)).toEqual([`List ${tag} 0`, `List ${tag} 1`]);
+    const second = (await get(`/admin/users?q=${tag}&page_size=2&page=2&sort=name&dir=asc`)).json();
+    expect(second.rows.map((r: { name: string }) => r.name)).toEqual([`List ${tag} 2`]);
+  });
+
+  it('finds by full phone in any form, last 4 digits, id, id prefix and name', async () => {
+    const find = async (q: string) =>
+      (await get(`/admin/users?q=${encodeURIComponent(q)}&page_size=100`)).json().rows.map((r: { id: string }) => r.id);
+    expect(await find(phone)).toEqual([ids[0]]);
+    expect(await find(`0${phone.slice(4)}`)).toEqual([ids[0]]);
+    expect(await find(phone.slice(4))).toEqual([ids[0]]);
+    expect(await find(phone.slice(-4))).toContain(ids[0]);
+    expect(await find(ids[1]!)).toEqual([ids[1]]);
+    expect(await find(ids[1]!.slice(0, 8))).toContain(ids[1]);
+    expect(await find(`List ${tag} 2`)).toEqual([ids[2]]);
+  });
+
+  it('finds a player by the "Player 1234" name shown when none was chosen', async () => {
+    const id = await insertUser(pool, ADULT);
+    const shown = (await get(`/admin/users?q=${id}`)).json().rows[0];
+    expect(shown).toMatchObject({ name_generated: true });
+    expect(shown.name).toMatch(/^Player \d{4}$/);
+    const byName = (await get(`/admin/users?q=${encodeURIComponent(shown.name)}&page_size=100`)).json();
+    expect(byName.rows.map((r: { id: string }) => r.id)).toContain(id);
+  });
+
+  it('filters by age and status, and treats search text as plain text', async () => {
+    const minors = (await get(`/admin/users?q=${tag}&age=under18`)).json();
+    expect(minors.rows.map((r: { id: string }) => r.id)).toEqual([ids[2]]);
+    await pool.query(`UPDATE users SET wallet_frozen_at = now() WHERE id = $1`, [ids[1]]);
+    const frozen = (await get(`/admin/users?q=${tag}&status=frozen`)).json();
+    expect(frozen.rows.map((r: { id: string }) => r.id)).toEqual([ids[1]]);
+    expect((await get(`/admin/users?q=${encodeURIComponent("%' OR 1=1 --")}`)).json().total).toBe(0);
+    expect((await get('/admin/users?sort=password')).statusCode).toBe(400);
+  });
+
+  it('fills in the last 4 digits for players who joined before migration 0009', async () => {
+    const id = await insertUser(pool, ADULT);
+    const old = `+23481${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
+    await pool.query(`UPDATE users SET phone_encrypted = $2 WHERE id = $1`, [id, encryptPhone(phoneKey, old)]);
+    // Rows from other tests use other keys: they are skipped, never fatal.
+    const unreadable = await insertUser(pool, ADULT);
+    await pool.query(`UPDATE users SET phone_encrypted = 'not-readable' WHERE id = $1`, [unreadable]);
+    const result = await backfillPhoneLast4(pool, (stored) => decryptPhone(phoneKey, stored));
+    expect(result.filled).toBeGreaterThanOrEqual(1);
+    expect(result.skipped).toBeGreaterThanOrEqual(1);
+    const row = await pool.query('SELECT phone_last4 FROM users WHERE id = $1', [id]);
+    expect(row.rows[0].phone_last4).toBe(old.slice(-4));
+  });
+});
+
+describe('form errors (bug 4: unclear messages)', () => {
+  it('say which field broke which rule', async () => {
+    const response = await post('/admin/prize-pools', {
+      sponsor_id: randomUUID(), country: 'NG', mode: 'quick', title: 'Weekly', rules: 'short',
+      period_start: new Date().toISOString(), period_end: new Date(Date.now() + 86400000).toISOString(),
+      total_rp: 1000, winners_count: 1, payout_split: [10000],
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ error: 'invalid_input', field: 'rules', rule: 'minLength', limit: 10 });
+  });
+
+  it('name a missing field', async () => {
+    const response = await post('/admin/sponsors', {});
+    expect(response.json()).toMatchObject({ error: 'invalid_input', field: 'name', rule: 'required' });
+  });
+});

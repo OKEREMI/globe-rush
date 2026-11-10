@@ -33,6 +33,12 @@ export interface AppOptions {
   admin?: AdminDeps;
 }
 
+interface ValidationIssue {
+  keyword: string;
+  instancePath?: string;
+  params?: { missingProperty?: string; limit?: number };
+}
+
 export function buildApp(options: AppOptions): FastifyInstance {
   const app = Fastify({
     logger: options.logger ?? false,
@@ -47,6 +53,18 @@ export function buildApp(options: AppOptions): FastifyInstance {
       return reply
         .code(error.statusCode)
         .send({ error: error.code, retry_after: error.retryAfterSeconds });
+    }
+    const validation = (error as { validation?: ValidationIssue[]; validationContext?: string }).validation;
+    if (validation?.length) {
+      // Form errors as field + rule, so the console can say them in plain words.
+      const issue = validation[0]!;
+      const field = (issue.instancePath || '').replace(/^\//, '').split('/')[0] || issue.params?.missingProperty || '';
+      return reply.code(400).send({
+        error: 'invalid_input',
+        field: issue.params?.missingProperty ?? field,
+        rule: issue.keyword,
+        limit: issue.params?.limit ?? null,
+      });
     }
     return reply.send(error);
   });

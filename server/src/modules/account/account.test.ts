@@ -144,8 +144,8 @@ describe('account deletion', () => {
       [userId, randomUUID()],
     );
     expect((await remove(userId, true)).statusCode).toBe(200);
-    const user = await pool.query('SELECT phone_encrypted, phone_hash, display_name, status FROM users WHERE id = $1', [userId]);
-    expect(user.rows[0]).toEqual({ phone_encrypted: null, phone_hash: null, display_name: null, status: 'deleted' });
+    const user = await pool.query('SELECT phone_encrypted, phone_hash, phone_last4, display_name, status FROM users WHERE id = $1', [userId]);
+    expect(user.rows[0]).toEqual({ phone_encrypted: null, phone_hash: null, phone_last4: null, display_name: null, status: 'deleted' });
     const identity = await pool.query('SELECT legal_name FROM user_identity WHERE user_id = $1', [userId]);
     expect(identity.rows[0].legal_name).toBeNull();
     const destination = await pool.query('SELECT account_number, status FROM payout_destinations WHERE user_id = $1', [userId]);
@@ -167,9 +167,9 @@ describe('staff tools', () => {
   it('find a player by phone, id or name, and show their record', async () => {
     const { userId, phone } = await player(100);
     const byPhone = await app.inject({ method: 'GET', url: `/admin/users?q=${encodeURIComponent('0' + phone.slice(4))}`, headers: admin });
-    expect(byPhone.json().map((u: { id: string }) => u.id)).toContain(userId);
+    expect(byPhone.json().rows.map((u: { id: string }) => u.id)).toContain(userId);
     const byId = await app.inject({ method: 'GET', url: `/admin/users?q=${userId}`, headers: admin });
-    expect(byId.json()).toHaveLength(1);
+    expect(byId.json().rows).toHaveLength(1);
     const record = await app.inject({ method: 'GET', url: `/admin/users/${userId}`, headers: admin });
     expect(record.json()).toMatchObject({ balances: { rp: { available: 100 } }, user: { id: userId } });
   });

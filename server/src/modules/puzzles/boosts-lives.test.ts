@@ -512,7 +512,7 @@ describe('Daily Puzzle', () => {
     const move = { shown_ms: 0, answered_ms: 500, choice: 0 };
     const hinted = await post(userId, '/v1/daily/submit', { date, moves: [{ ...move, hinted: true }] });
     expect(hinted.statusCode).toBe(400);
-    expect(hinted.json().message).toMatch(/additional properties/);
+    expect(hinted.json()).toMatchObject({ error: 'invalid_input', rule: 'additionalProperties' });
     // Without the hint the same body passes validation (and fails later for having no attempt).
     const plain = await post(userId, '/v1/daily/submit', { date, moves: [move] });
     expect(plain.statusCode).not.toBe(400);

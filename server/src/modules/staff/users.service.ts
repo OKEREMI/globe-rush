@@ -4,23 +4,103 @@ import { AuthError } from '../auth/auth.errors.js';
 import { keyedHash, normalizeNigerianPhone } from '../auth/phone.js';
 import { configForUser, toCreditPolicy } from '../config/config.service.js';
 import { creditInTransaction, debitRpInTransaction, readBalance } from '../ledger/ledger.service.js';
+import { orderBy, paging, Where, type ListQuery } from './listing.js';
 import { actorOf, writeAudit, type Staff } from './staff.service.js';
 
 // Staff tools for player records (prompt 14): search, a full record, wallet
 // freeze, risk flags and manual adjustments. Every change goes to audit_log.
 
-/** By user id, display name, or phone (matched through the keyed hash; numbers are never stored in plain). */
-export async function searchUsers(pool: pg.Pool, phoneHashKey: Buffer, query: string) {
-  const q = query.trim();
-  const phone = normalizeNigerianPhone(q);
-  const result = await pool.query(
-    `SELECT id, display_name, country, status, created_at, wallet_frozen_at IS NOT NULL AS frozen
-     FROM users
-     WHERE id::text = $1 OR ($2::text IS NOT NULL AND phone_hash = $2) OR ($3 <> '' AND display_name ILIKE $3)
-     ORDER BY created_at DESC LIMIT 25`,
-    [q, phone ? keyedHash(phoneHashKey, 'phone', phone) : null, q.length >= 3 ? `%${q}%` : ''],
+/** The name players see when they haven't picked one (same as /v1/home). */
+export const PLAYER_NAME_SQL = `COALESCE(u.display_name, 'Player ' || (1000 + abs(hashtext(u.id::text)) % 9000))`;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const USER_SORTABLE = ['joined', 'name', 'rp', 'last_active'] as const;
+
+export interface UserListQuery extends ListQuery {
+  status?: 'active' | 'frozen' | 'deleted';
+  age?: 'adult' | 'under18';
+}
+
+/**
+ * Every player, newest first, 25 a page. Search matches the full phone (in
+ * any Nigerian form, through the keyed hash), the last 4 digits, the player
+ * id or its first 8 characters, the chosen name, or the "Player 1234" name.
+ */
+export async function listUsers(pool: pg.Pool, phoneHashKey: Buffer, query: UserListQuery) {
+  const where = new Where();
+  const q = query.q?.trim() ?? '';
+  if (q) {
+    const any: string[] = [];
+    const phone = normalizeNigerianPhone(q);
+    if (phone) any.push(`u.phone_hash = ${where.param(keyedHash(phoneHashKey, 'phone', phone))}`);
+    if (/^[0-9]{4}$/.test(q)) any.push(`u.phone_last4 = ${where.param(q)}`);
+    if (UUID.test(q)) any.push(`u.id = ${where.param(q)}::uuid`);
+    else if (/^[0-9a-f]{8}$/i.test(q)) any.push(`u.id::text LIKE ${where.param(`${q.toLowerCase()}%`)}`);
+    if (q.length >= 2) any.push(`${PLAYER_NAME_SQL} ILIKE ${where.param(`%${q.replace(/[%_\\]/g, '\\$&')}%`)}`);
+    where.add(any.length ? `(${any.join(' OR ')})` : 'false');
+  }
+  if (query.status === 'frozen') where.add('u.wallet_frozen_at IS NOT NULL');
+  else if (query.status) where.add(`u.status = ${where.param(query.status)} AND u.wallet_frozen_at IS NULL`);
+  if (query.age === 'adult') where.add('u.adult_from <= CURRENT_DATE');
+  if (query.age === 'under18') where.add('(u.adult_from IS NULL OR u.adult_from > CURRENT_DATE)');
+  where.dateRange('u.created_at', query);
+  const { page, pageSize, offset } = paging(query);
+  const base = `FROM users u ${where.sql()}`;
+  const total = await pool.query<{ n: number }>(`SELECT count(*)::int AS n ${base}`, where.params);
+  const rows = await pool.query(
+    `SELECT * FROM (
+       SELECT u.id, ${PLAYER_NAME_SQL} AS name, u.display_name IS NULL AS name_generated, u.phone_last4,
+              u.country, u.status, u.wallet_frozen_at IS NOT NULL AS frozen,
+              COALESCE(u.adult_from <= CURRENT_DATE, false) AS is_adult, u.created_at,
+              (SELECT COALESCE(SUM(l.amount) FILTER (WHERE l.available_at <= now()), 0)::int
+                 FROM ledger_entries l WHERE l.user_id = u.id AND l.currency = 'RP') AS rp_available,
+              (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = u.id) AS last_active
+       ${base}
+     ) u ${orderBy(query, { joined: 'u.created_at', name: 'u.name', rp: 'u.rp_available', last_active: 'u.last_active' }, { sort: 'joined', dir: 'desc' }, 'u.id')}
+     LIMIT ${pageSize} OFFSET ${offset}`,
+    where.params,
   );
-  return result.rows;
+  return { rows: rows.rows, total: total.rows[0]!.n, page, page_size: pageSize };
+}
+
+/** Kept for older callers: the first page of a search. */
+export async function searchUsers(pool: pg.Pool, phoneHashKey: Buffer, query: string) {
+  return (await listUsers(pool, phoneHashKey, { q: query })).rows;
+}
+
+/**
+ * Players who joined before migration 0009 get their last 4 digits filled in.
+ * Goes through each row once; a row that can't be read is skipped and counted,
+ * never stopping the server from starting.
+ */
+export async function backfillPhoneLast4(
+  pool: pg.Pool,
+  decrypt: (stored: string) => string,
+): Promise<{ filled: number; skipped: number }> {
+  let filled = 0;
+  let skipped = 0;
+  let after = '00000000-0000-0000-0000-000000000000';
+  for (;;) {
+    const batch = await pool.query<{ id: string; phone_encrypted: string }>(
+      `SELECT id, phone_encrypted FROM users
+       WHERE phone_last4 IS NULL AND phone_encrypted IS NOT NULL AND id > $1
+       ORDER BY id LIMIT 500`,
+      [after],
+    );
+    if (!batch.rows.length) return { filled, skipped };
+    for (const row of batch.rows) {
+      after = row.id;
+      let last4: string;
+      try {
+        last4 = decrypt(row.phone_encrypted).slice(-4);
+      } catch {
+        skipped += 1;
+        continue;
+      }
+      await pool.query('UPDATE users SET phone_last4 = $2 WHERE id = $1 AND phone_last4 IS NULL', [row.id, last4]);
+      filled += 1;
+    }
+  }
 }
 
 export async function userRecord(pool: pg.Pool, userId: string) {

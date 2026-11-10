@@ -164,11 +164,12 @@ export function registerStaffRoutes(app: FastifyInstance, deps: AdminDeps, guard
 
 const UI_FILES: Record<string, string> = {
   'index.html': 'text/html; charset=utf-8',
+  'core.js': 'text/javascript; charset=utf-8',
   'app.js': 'text/javascript; charset=utf-8',
   'style.css': 'text/css; charset=utf-8',
 };
 
-/** Serves the admin console's three files with strict security headers. */
+/** Serves the admin console's files (an allow-list) with strict security headers. */
 export function registerAdminUi(app: FastifyInstance, uiDir: string): void {
   const files = new Map<string, Buffer>();
   for (const name of Object.keys(UI_FILES)) {

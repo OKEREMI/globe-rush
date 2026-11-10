@@ -165,6 +165,9 @@ describe('verifying a code', () => {
       [user.id],
     );
     expect(JSON.stringify(row.rows[0])).not.toContain(phone.slice(4));
+    // Only the last 4 digits are kept readable, for staff search (migration 0009).
+    const last4 = await pool.query('SELECT phone_last4 FROM users WHERE id = $1', [user.id]);
+    expect(last4.rows[0].phone_last4).toBe(phone.slice(-4));
   });
 
   it('returns the same account for the same number', async () => {

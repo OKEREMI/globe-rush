@@ -9,6 +9,8 @@ import { TEST_STAFF_KEY } from '../../test/staff.js';
 import { MockPayoutProvider } from '../../providers/payout/mock.provider.js';
 
 const UI_DIR = '../admin';
+const SCRIPTS = ['core.js', 'app.js'];
+const source = () => SCRIPTS.map((name) => readFileSync(`${UI_DIR}/${name}`, 'utf8')).join('\n');
 const up = async () => {};
 let pool: pg.Pool;
 let app: FastifyInstance;
@@ -40,6 +42,7 @@ describe('admin console files', () => {
   it('are served with a strict content security policy and no caching', async () => {
     for (const [url, type] of [
       ['/admin-ui', 'text/html'],
+      ['/admin-ui/core.js', 'text/javascript'],
       ['/admin-ui/app.js', 'text/javascript'],
       ['/admin-ui/style.css', 'text/css'],
     ] as const) {
@@ -54,14 +57,12 @@ describe('admin console files', () => {
   });
 
   it('never puts server data into the page as HTML', () => {
-    const source = readFileSync(`${UI_DIR}/app.js`, 'utf8');
-    expect(source).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
-    expect(source).not.toMatch(/style:/); // inline styles would break the CSP
+    expect(source()).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function/);
+    expect(source()).not.toMatch(/style:/); // inline styles would break the CSP
   });
 
   it('only calls admin endpoints that exist', () => {
-    const source = readFileSync(`${UI_DIR}/app.js`, 'utf8');
-    const calls = [...source.matchAll(/api\('(GET|POST)', ([`'])(.*?)\2/g)].map(([, method, , raw]) => ({
+    const calls = [...source().matchAll(/api\('(GET|POST)', ([`'])(.*?)\2/g)].map(([, method, , raw]) => ({
       method: method as 'GET' | 'POST',
       url: raw!
         .replace(/\$\{[^}]*$/, '') // cut where a nested template starts
