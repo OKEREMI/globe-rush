@@ -1,3 +1,4 @@
+import { checkImpossibleScore, checkRoboticTiming } from '../risk/play-checks.js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type pg from 'pg';
 import { withTransaction } from '../../db/postgres.js';
@@ -403,6 +404,12 @@ async function acceptRound(client: pg.PoolClient, input: AcceptInput): Promise<R
     continues: continued ? 1 : 0,
     gameOverMove: verdict.gameOverMove,
   });
+  // Fair-play checks (M6): flags for a person to review, before any RP is paid
+  // so a new hold or pause applies to this round. They never reject a round.
+  if (!seed.offline && replay.attempted > 0) {
+    await checkRoboticTiming(client, seed.user_id, config.risk.play);
+    await checkImpossibleScore(client, { userId: seed.user_id, score: replay.score, previousBest: best, checks: config.risk.play });
+  }
   if (replay.attempted > 0) {
     await updateRating(client, seed, rules, replay.accuracy_bp);
     // Challenges can pay RP, so they see only the moves that may earn RP:

@@ -107,6 +107,16 @@ export async function raiseFlag(
   return recalculateRisk(db, input.userId, `flag:${input.signal}`);
 }
 
+/** Raises a flag unless the same kind is already open (one flag per open problem). */
+export async function raiseFlagOnce(
+  db: Db,
+  input: { userId: string; signal: string; reasons: string[]; details?: object },
+): Promise<RiskScore | null> {
+  const open = await db.query('SELECT 1 FROM risk_flags WHERE user_id = $1 AND signal = $2 AND resolved_at IS NULL', [input.userId, input.signal]);
+  if (open.rowCount) return null;
+  return raiseFlag(db, input);
+}
+
 export interface Reviewer {
   id: string;
   email: string;

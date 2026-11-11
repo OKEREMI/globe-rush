@@ -50,6 +50,20 @@ export interface CountryConfig {
     /** The most all network signals together can add. */
     network_cap: number;
     weights: Record<string, number> & { default: number };
+    /** Play checks (docs/puzzle-spec.md fair-play table). */
+    play: {
+      robotic_rounds: number;
+      robotic_min_moves: number;
+      /** Flag when answer times vary less than this share of their average (basis points). */
+      robotic_max_variation_bp: number;
+      impossible_min_history: number;
+      /** Flag a score at least this many hundredths of the previous best (200 = twice)... */
+      impossible_vs_best_x100: number;
+      /** ...that is also at or above this percentile of recent rounds (9990 = top 0.1%)... */
+      impossible_percentile_bp: number;
+      /** ...once there are at least this many recent rounds to compare with. */
+      impossible_min_population: number;
+    };
   };
   rate_limits: {
     round_submits_per_minute: number;
@@ -177,6 +191,15 @@ export const countryConfigSchema = strictObject({
     network_signals: { type: 'array', items: name },
     network_cap: percent,
     weights: { type: 'object', required: ['default'], additionalProperties: percent, properties: { default: percent } },
+    play: strictObject({
+      robotic_rounds: { type: 'integer', minimum: 1, maximum: 50 },
+      robotic_min_moves: { type: 'integer', minimum: 10 },
+      robotic_max_variation_bp: { type: 'integer', minimum: 0, maximum: 10000 },
+      impossible_min_history: count,
+      impossible_vs_best_x100: { type: 'integer', minimum: 100 },
+      impossible_percentile_bp: { type: 'integer', minimum: 5000, maximum: 10000 },
+      impossible_min_population: count,
+    }),
   }),
   rate_limits: strictObject({
     round_submits_per_minute: { type: 'integer', minimum: 1 },
