@@ -222,3 +222,28 @@ describe('qualifying and paying', () => {
     expect(await ledger(referrer)).toEqual([{ currency: 'RP', amount: 1000, pending: true }]);
   });
 });
+
+describe('Sample cheat: a 5-account referral ring (M6 done-when)', () => {
+  it('friends sharing one device are flagged with the inviter, their referrals are blocked and nothing is paid', async () => {
+    const referrer = await player(ON);
+    const { code } = await summary(referrer);
+    const farm = randomUUID();
+    const friends: string[] = [];
+    for (let i = 0; i < 5; i += 1) {
+      const friend = await player(ON, { device: farm });
+      expect((await claim(friend, code)).statusCode).toBe(200);
+      friends.push(friend);
+    }
+    const flagged = await pool.query<{ user_id: string }>(`SELECT DISTINCT user_id FROM risk_flags WHERE signal = 'referral_ring' AND user_id = ANY($1)`, [[referrer, ...friends]]);
+    expect(flagged.rows.length).toBe(6);
+    const reasons = await pool.query<{ reasons: string[] }>(`SELECT reasons FROM risk_flags WHERE signal = 'referral_ring' AND user_id = $1`, [referrer]);
+    expect(reasons.rows[0]!.reasons[0]).toMatch(/friends invited by the same player share devices or payout accounts/);
+    const held = await pool.query('SELECT risk_state FROM users WHERE id = $1', [referrer]);
+    expect(held.rows[0].risk_state).not.toBe('ok');
+    for (const friend of friends) {
+      await playOnDays(friend, 3);
+      expect(await statusOf(friend)).toMatchObject({ status: 'blocked' });
+    }
+    expect(await ledger(referrer)).toEqual([]);
+  });
+});

@@ -640,3 +640,29 @@ describe('rate limits (M6 step 4)', () => {
     expect((await call(other.userId, '/v1/withdrawals', { idempotency_key: randomUUID(), destination_id: theirs, amount_rp: 1000 })).statusCode).not.toBe(429);
   });
 });
+
+describe('Sample cheat: one payout account shared by 20 players (M6 done-when)', () => {
+  it('only the first player can add it; the 19 others are refused and flagged; the holder is flagged and held', async () => {
+    const number = account('4747');
+    const holder = await newPlayer({ rp: 5000 });
+    expect((await addBank(holder.userId, number)).statusCode).toBe(200);
+    const others: string[] = [];
+    for (let i = 0; i < 19; i += 1) {
+      const other = await newPlayer();
+      const refused = await addBank(other.userId, number);
+      expect(refused.json().error).toBe('destination_in_use');
+      others.push(other.userId);
+    }
+    const flagged = await pool.query<{ n: number }>(
+      `SELECT count(DISTINCT user_id)::int AS n FROM risk_flags WHERE signal = 'shared_payout_destination' AND user_id = ANY($1)`,
+      [others],
+    );
+    expect(flagged.rows[0]!.n).toBe(19);
+    const holderFlags = await pool.query<{ reasons: string[] }>(`SELECT reasons FROM risk_flags WHERE user_id = $1`, [holder.userId]);
+    expect(holderFlags.rows.map((r) => r.reasons[0])).toEqual(["3 other players tried to add this player's payout account."]);
+    const destination = (await pool.query<{ id: string }>(`SELECT id FROM payout_destinations WHERE user_id = $1`, [holder.userId])).rows[0]!.id;
+    expect((await withdraw(holder.userId, destination, 2000)).json()).toMatchObject({ status: 'held', reason: 'risk_review' });
+    const json = JSON.stringify((await pool.query('SELECT details FROM risk_flags WHERE user_id = ANY($1)', [[holder.userId, ...others]])).rows);
+    expect(json).not.toContain(number); // never the account number
+  });
+});

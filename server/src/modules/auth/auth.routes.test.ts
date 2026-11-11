@@ -295,6 +295,37 @@ describe('device integrity (M6, Play Integrity behind our interface)', () => {
   });
 });
 
+describe('Sample cheats at sign-up (M6 done-when)', () => {
+  const stateOf = async (id: string) => (await pool.query('SELECT risk_state FROM users WHERE id = $1', [id])).rows[0].risk_state as string;
+
+  it('Sample cheat: a device farm (10 accounts on one phone): all flagged and held for review, nobody banned', async () => {
+    const device = newDevice();
+    const users: string[] = [];
+    for (let i = 0; i < 10; i += 1) users.push((await signUp(newPhone(), device)).user.id as string);
+    for (const id of users) {
+      expect(await flags(id)).toContain('device_farm');
+      expect(await stateOf(id)).toBe('hold');
+    }
+    const banned = await pool.query(`SELECT count(*)::int AS n FROM users WHERE id = ANY($1) AND status <> 'active'`, [users]);
+    expect(banned.rows[0].n).toBe(0);
+  });
+
+  it('Sample cheat: a sign-up burst from one address only adds weak network flags and holds nobody (carrier NAT)', async () => {
+    const ip = `105.113.${Math.floor(Math.random() * 250)}.20`;
+    const users: string[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const phone = newPhone();
+      await requestCode(phone, ip);
+      const verified = await post('/v1/auth/otp/verify', { phone, code: sentCodes.get(phone)!, device_id: newDevice() }, undefined, ip);
+      users.push(verified.json().user.id as string);
+      await clearCooldown(phone);
+    }
+    const signals = await pool.query<{ signal: string }>(`SELECT DISTINCT signal FROM risk_flags WHERE user_id = ANY($1)`, [users]);
+    expect(signals.rows.map((r) => r.signal)).toEqual(['network_signup_burst']);
+    for (const id of users) expect(await stateOf(id)).toBe('ok');
+  });
+});
+
 describe('refreshing a session', () => {
   it('rotates the token and returns the player state', async () => {
     const { refresh_token, user } = await signUp();

@@ -567,7 +567,7 @@ describe('fair-play play checks (M6 step 2)', () => {
   const openFlags = async (userId: string) =>
     (await pool.query<{ signal: string; reasons: string[] }>(`SELECT signal, reasons FROM risk_flags WHERE user_id = $1 AND resolved_at IS NULL`, [userId])).rows;
 
-  it('scripted taps (the same answer time, round after round) raise "robotic timing" for review, and the rounds still count', async () => {
+  it('Sample cheat: scripted taps (the same answer time, round after round) raise "robotic timing" for review, and the rounds still count', async () => {
     const userId = await insertUser(pool, ADULT);
     for (let i = 0; i < 5; i += 1) {
       const { seed, moves } = await playedRound(userId, { count: 13, answerMs: 600, gapMs: 200 });
