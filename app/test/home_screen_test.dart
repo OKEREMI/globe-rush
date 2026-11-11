@@ -253,8 +253,22 @@ void main() {
       await choose(tester, ageMonthKey, 'May');
       await choose(tester, ageYearKey, '${DateTime.now().year}');
       await tapButton(tester, 'Continue');
-      expect(find.textContaining('too young'), findsOneWidget);
-      expect(find.byType(AgeScreen), findsOneWidget);
+      // A calm adults-only screen (M8); the server already closed the account.
+      expect(find.byKey(const Key('adults-only')), findsOneWidget);
+      expect(find.textContaining("haven't kept your phone number"), findsOneWidget);
+      await tapButton(tester, 'OK');
+      expect(find.byType(WelcomeScreen), findsOneWidget);
+    });
+
+    testWidgets('with min_age 18 in config, the explainer says adults 18+ for now', (tester) async {
+      final server = FakeServer((path, body) {
+        return path == '/v1/config'
+            ? jsonResponse({'version': 2, 'config': {'daily_rp_cap': 300, 'min_age': 18}})
+            : happyPath(path, body);
+      });
+      await reachAgeScreen(tester, server);
+      expect(find.text('Globe Rush is for adults 18+ for now.'), findsOneWidget);
+      expect(find.textContaining('Cash rewards switch on when you turn 18'), findsNothing);
     });
   });
 }

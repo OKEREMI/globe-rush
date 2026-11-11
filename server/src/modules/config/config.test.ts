@@ -51,7 +51,7 @@ describe('Nigeria seed config', () => {
       review_window_hours: 24,
       first_withdrawal_hold_hours: 72,
       phone_reverify_inactive_days: 90,
-      min_age: null,
+      min_age: 18,
       rp_to_minor_unit_rate: null,
       min_payout: { bank: null, airtime: null },
     });

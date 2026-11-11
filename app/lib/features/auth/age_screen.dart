@@ -53,6 +53,11 @@ class _AgeScreenState extends State<AgeScreen> {
     } on ApiException catch (error) {
       if (error.code == 'age_already_set') {
         _replaceWith(HomeScreen(services: widget.services));
+      } else if (error.code == 'below_min_age') {
+        // The server has already closed the new account and kept no phone number.
+        await widget.services.auth.forget();
+        await widget.services.crash.setEnabled(false);
+        _replaceWith(AdultsOnlyScreen(services: widget.services));
       } else if (mounted) {
         setState(() => _error = authErrorMessage(l10n, error));
       }
@@ -102,7 +107,7 @@ class _AgeScreenState extends State<AgeScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 300),
             child: Text(
-              l10n.ageBody,
+              _adultsOnly(widget.services) ? l10n.ageBodyAdultsOnly : l10n.ageBody,
               style: AppText.mutedBody,
               textAlign: TextAlign.center,
             ),
@@ -117,7 +122,7 @@ class _AgeScreenState extends State<AgeScreen> {
           ],
         ),
         const SizedBox(height: AppSpace.s5),
-        const _AgeExplainer(),
+        _AgeExplainer(adultsOnly: _adultsOnly(widget.services)),
         if (error != null) ...[
           const SizedBox(height: AppSpace.s3),
           Text(error, style: AppText.bodyStrong),
@@ -248,8 +253,17 @@ class _DateFieldState extends State<_DateField> {
   }
 }
 
+/// True when the country's `min_age` is 18 or more (Nigeria in v1): under-18s
+/// can't create an account. Lower it in config to bring back XP-only play.
+bool _adultsOnly(AppServices services) {
+  final minAge = services.config.current?.values['min_age'];
+  return minAge is int && minAge >= 18;
+}
+
 class _AgeExplainer extends StatelessWidget {
-  const _AgeExplainer();
+  const _AgeExplainer({required this.adultsOnly});
+
+  final bool adultsOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -280,7 +294,7 @@ class _AgeExplainer extends StatelessWidget {
             strokeWidth: 2,
             tint: AppColors.tintBlue,
             title: l10n.ageMinorTitle,
-            body: l10n.ageMinorBody,
+            body: adultsOnly ? l10n.ageMinorBodyAdultsOnly : l10n.ageMinorBody,
           ),
         ],
       ),
@@ -336,6 +350,41 @@ class _ExplainerRow extends StatelessWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Shown when a player is under the minimum age (18 in v1). Calm, with no
+/// blame: the account was closed and the phone number not kept.
+class AdultsOnlyScreen extends StatelessWidget {
+  const AdultsOnlyScreen({required this.services, super.key});
+
+  final AppServices services;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    void done() => Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => WelcomeScreen(services: services)),
+    );
+    return SignUpPage(
+      children: [
+        const SizedBox(height: 56),
+        const Center(child: StepIconTile(AppIcons.heart)),
+        const SizedBox(height: 14),
+        Text(l10n.adultsOnlyTitle, key: const Key('adults-only'), style: AppText.title, textAlign: TextAlign.center),
+        const SizedBox(height: 14),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Text(l10n.adultsOnlyBody, style: AppText.mutedBody, textAlign: TextAlign.center),
+          ),
+        ),
+        const Spacer(),
+        const SizedBox(height: AppSpace.s5),
+        FilledButton(key: const Key('adults-only-ok'), onPressed: withTap(done), child: Text(l10n.adultsOnlyOk)),
+        const SizedBox(height: AppSpace.s5),
       ],
     );
   }

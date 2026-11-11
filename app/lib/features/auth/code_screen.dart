@@ -65,6 +65,8 @@ class _CodeScreenState extends State<CodeScreen> {
     });
     try {
       await widget.services.auth.verifyCode(widget.phone, _code.text);
+      // Signed in, with the Terms and Privacy Policy accepted: crash reports may be sent.
+      unawaited(widget.services.crash.setEnabled(true));
       _continue();
     } on ApiException catch (error) {
       await _showVerifyError(error);

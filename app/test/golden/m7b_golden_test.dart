@@ -30,7 +30,7 @@ void main() {
         tester,
         HelpScreen(services: services, openFirst: true),
         scale,
-        height: scale == 1 ? 1500 : 1800,
+        height: scale == 1 ? 1700 : 2050,
       );
       await expectGolden('m7b_help$suffix');
     });
@@ -48,7 +48,7 @@ void main() {
 
     testWidgets('Privacy and data$suffix', (tester) async {
       final services = await m7bServices(tester);
-      await pumpScreen(tester, PrivacyScreen(services: services), scale, height: scale == 1 ? 1900 : 2300);
+      await pumpScreen(tester, PrivacyScreen(services: services), scale, height: scale == 1 ? 2050 : 2500);
       await expectGolden('m7b_privacy$suffix');
     });
 

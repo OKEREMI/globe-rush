@@ -230,7 +230,7 @@ void main() {
   group('Privacy and data (M7b step 2)', () {
     testWidgets('says what we keep, with the retention days from config', (tester) async {
       final services = await m7bServices(tester);
-      await pumpApp(tester, PrivacyScreen(services: services), height: 2600);
+      await pumpApp(tester, PrivacyScreen(services: services), height: 3200);
       expect(find.text(l10n.privacyPhoneTitle), findsOneWidget);
       expect(find.text(l10n.privacyChecksBody(90)), findsOneWidget);
       expect(find.text(l10n.privacyPayoutTitle), findsOneWidget);
@@ -240,14 +240,14 @@ void main() {
 
     testWidgets('under 18: no payout details row', (tester) async {
       final services = await m7bServices(tester, adult: false);
-      await pumpApp(tester, PrivacyScreen(services: services), height: 2600);
+      await pumpApp(tester, PrivacyScreen(services: services), height: 3200);
       expect(find.text(l10n.privacyPayoutTitle), findsNothing);
       expect(find.text(l10n.privacyAgeTitle), findsOneWidget);
     });
 
     testWidgets('without the retention days in config, says "a short time"', (tester) async {
       final services = await m7bServices(tester, config: {'support': publicConfig()['support']});
-      await pumpApp(tester, PrivacyScreen(services: services), height: 2600);
+      await pumpApp(tester, PrivacyScreen(services: services), height: 3200);
       expect(find.text(l10n.privacyChecksBodyNoDays), findsOneWidget);
     });
 
@@ -257,6 +257,8 @@ void main() {
       await tester.tap(find.byKey(const Key('profile-privacy')));
       await tester.pumpAndSettle();
       expect(find.byType(PrivacyScreen), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('privacy-delete')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('privacy-delete')));
       await tester.pumpAndSettle();
       expect(find.byType(PrivacyScreen), findsNothing);
@@ -278,7 +280,7 @@ void main() {
       }
       expect(l10n.privacyNeverPermissions, contains('contacts'));
       expect(l10n.privacyEventsBody, contains('only to our own server'));
-      expect(l10n.privacyAdsBody, contains('not personalised'));
+      expect(l10n.privacyAdsBody, contains('never earns points or cash'));
     });
   });
 
@@ -525,9 +527,16 @@ void main() {
 
   group('First-party analytics (M7b step 6)', () {
     test('no analytics or tracking SDK in the app: events go only to our server', () {
+      // The only outside services allowed: Firebase Crashlytics for crash
+      // reports (owner-approved in M8, Google Analytics off).
+      const allowedFirebase = {'firebase_core', 'firebase_crashlytics'};
       final pubspec = File('pubspec.yaml').readAsStringSync().toLowerCase();
+      final dependencies = pubspec.split(RegExp(r'^dev_dependencies:', multiLine: true)).first;
+      final names = RegExp(r'^  ([a-z0-9_]+):', multiLine: true).allMatches(dependencies).map((m) => m.group(1)!).toSet();
+      for (final name in names.where((n) => n.contains('firebase'))) {
+        expect(allowedFirebase, contains(name), reason: '$name is not an approved Firebase package');
+      }
       for (final sdk in [
-        'firebase',
         'analytics',
         'amplitude',
         'mixpanel',
@@ -540,8 +549,22 @@ void main() {
         'clevertap',
         'onesignal',
       ]) {
-        expect(pubspec, isNot(contains(sdk)), reason: '$sdk would send data outside Globe Rush');
+        expect(names.where((n) => n.contains(sdk)), isEmpty, reason: '$sdk would send data outside Globe Rush');
       }
+    });
+
+    test('Crashlytics sends crash reports only: Analytics and the advertising id are off', () {
+      final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      for (final setting in [
+        'android:name="firebase_crashlytics_collection_enabled" android:value="false"',
+        'android:name="firebase_analytics_collection_deactivated" android:value="true"',
+        'android:name="google_analytics_adid_collection_enabled" android:value="false"',
+      ]) {
+        expect(manifest, contains(setting));
+      }
+      final reporter = File('lib/core/platform/android/firebase_crash_reporter.dart').readAsStringSync();
+      expect(reporter, isNot(contains('setUserIdentifier')), reason: 'crash reports carry no player id');
+      expect(File('../.gitignore').readAsStringSync(), contains('app/android/app/google-services.json'));
     });
 
     test('a batch the server refuses as invalid is dropped; a network failure keeps it', () async {

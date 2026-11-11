@@ -416,8 +416,34 @@ describe('age gate', () => {
     expect(await rpFor(user.id)).toMatchObject({ outcome: 'credited' });
   });
 
-  it('keeps an under-18 on XP only: no RP row can be written', async () => {
+  /** A country with the age gate off (min_age null): the XP-only under-18 path. */
+  async function withoutAgeGate(userId: string) {
+    const nigeria = (await getLiveConfig(pool, 'NG'))!.config;
+    await publishConfig(pool, { country: 'YO', config: { ...nigeria, min_age: null }, actor: 'test' });
+    await pool.query('UPDATE users SET country = $1 WHERE id = $2', ['YO', userId]);
+  }
+
+  it('Nigeria is adults only (18+): a 17-year-old is refused and the new account is anonymised', async () => {
     const { access_token, user } = await signUp();
+    const response = await setAge(access_token, thisYear - 17);
+    expect(response.statusCode).toBe(403);
+    expect(response.json().error).toBe('below_min_age');
+    const row = await pool.query(
+      'SELECT status, phone_encrypted, phone_hash, phone_last4, birth_year, adult_from FROM users WHERE id = $1',
+      [user.id],
+    );
+    expect(row.rows[0]).toEqual({ status: 'deleted', phone_encrypted: null, phone_hash: null, phone_last4: null, birth_year: null, adult_from: null });
+    const live = await pool.query('SELECT count(*)::int AS n FROM sessions WHERE user_id = $1 AND revoked_at IS NULL', [user.id]);
+    expect(live.rows[0].n).toBe(0);
+    const audit = await pool.query(`SELECT after FROM audit_log WHERE entity_id = $1 AND action = 'below_min_age'`, [user.id]);
+    expect(audit.rows).toEqual([{ after: { min_age: 18 } }]);
+    // The same session can't be used again.
+    expect((await setAge(access_token, thisYear - 30)).statusCode).toBe(401);
+  });
+
+  it('with the age gate off, an under-18 stays on XP only: no RP row can be written', async () => {
+    const { access_token, user } = await signUp();
+    await withoutAgeGate(user.id);
     const response = await setAge(access_token, thisYear - 15);
     expect(response.json()).toMatchObject({ age_set: true, is_adult: false });
     await expect(rpFor(user.id)).rejects.toThrow('non-adult');
@@ -425,8 +451,8 @@ describe('age gate', () => {
 
   it('can be set only once', async () => {
     const { access_token } = await signUp();
-    await setAge(access_token, thisYear - 15);
-    const second = await setAge(access_token, thisYear - 30);
+    await setAge(access_token, thisYear - 30);
+    const second = await setAge(access_token, thisYear - 40);
     expect(second.statusCode).toBe(409);
     expect(second.json().error).toBe('age_already_set');
   });

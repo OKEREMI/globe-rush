@@ -179,6 +179,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Play for XP, boosts and cosmetics. Cash rewards switch on when you turn 18.';
 
   @override
+  String get ageBodyAdultsOnly =>
+      'Only your month and year. Globe Rush is for adults 18+ for now, and your age is never shown to other players.';
+
+  @override
+  String get ageMinorBodyAdultsOnly => 'Globe Rush is for adults 18+ for now.';
+
+  @override
+  String get adultsOnlyTitle => 'Globe Rush is for adults 18+ for now';
+
+  @override
+  String get adultsOnlyBody =>
+      'Thanks for wanting to play. We hope to welcome younger players later, with a parent\'s or guardian\'s permission. We haven\'t kept your phone number.';
+
+  @override
+  String get adultsOnlyOk => 'OK';
+
+  @override
   String get ageFooter => 'You can\'t change this later, so please be honest.';
 
   @override
@@ -235,6 +252,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noPuzzleTypes =>
       'Puzzles are resting right now. Please try again later.';
+
+  @override
+  String get updateOnPlay => 'Update on Google Play';
+
+  @override
+  String get storeNotOpened =>
+      'Couldn\'t open Google Play. Please update Globe Rush from the Play Store.';
 
   @override
   String get updateRequired =>
@@ -648,6 +672,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Open Wallet and tap Cash out. You can get a bank transfer (OPay and PalmPay count as banks) or airtime. Airtime only goes to the phone number you signed up with. Bank transfer has a higher minimum.';
 
   @override
+  String get faqMinimumQ => 'What is the smallest amount I can withdraw?';
+
+  @override
+  String faqMinimumA(String airtime, String bank) {
+    return '₦$airtime for airtime and ₦$bank for a bank transfer. Bank transfers have a higher minimum because of the bank\'s charges; we pay the airtime charges for you.';
+  }
+
+  @override
+  String get faqMinimumANotSet =>
+      'The minimum amounts will show here before withdrawals start. Bank transfers will have a higher minimum than airtime.';
+
+  @override
+  String get faqWithdrawTimeQ => 'How long does a withdrawal take?';
+
+  @override
+  String get faqWithdrawTimeA =>
+      'Every withdrawal is checked for safety first, usually within 24 hours (your very first one waits a little longer). After that, airtime usually arrives within minutes and bank transfers within a day. You can follow each step in Wallet.';
+
+  @override
   String get faqReturnedQ => 'My withdrawal was returned. What now?';
 
   @override
@@ -684,11 +727,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'One puzzle for everyone in the world, new every day at 1:00 am Nigeria time. You get one scored try, and the fastest correct answers rank highest.';
 
   @override
-  String get faqAgeQ => 'Who can win cash and prizes?';
+  String get faqAgeQ => 'Who can play?';
 
   @override
   String get faqAgeA =>
-      'Cash rewards and prizes are for players aged 18 and over. Younger players play for XP and fun, and have no wallet.';
+      'Globe Rush is for adults aged 18 and over for now. Cash rewards and prizes are for adults only.';
 
   @override
   String get faqComfortQ => 'Can I make the game easier to read or calmer?';
@@ -696,6 +739,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get faqComfortA =>
       'Yes. In Profile, turn on Large text for bigger words and buttons, or Calm mode to practise without a timer, with softer effects and fewer ads.';
+
+  @override
+  String get faqReportQ => 'How do I report a problem?';
+
+  @override
+  String get faqReportA =>
+      'Email us at the address below. Tell us the last 4 digits of your phone number and what happened; a screenshot helps. We will never ask for your PIN, password or SMS code.';
 
   @override
   String get helpContactBody =>
@@ -739,7 +789,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyAgeBody =>
-      'To decide whether cash rewards and prizes are on for you. Under 18, they are always off.';
+      'Only your birth month and year, to check you are 18 or over. If you are under 18, we close the new account and don\'t keep your phone number.';
 
   @override
   String get privacyPlayTitle => 'How you play';
@@ -775,11 +825,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'A few events, like \"round finished\", sent only to our own server, with no names or phone numbers. We use no other analytics companies.';
 
   @override
+  String get privacyCrashTitle => 'Crash reports';
+
+  @override
+  String get privacyCrashBody =>
+      'If the app crashes after you sign in, a report with your phone model and what went wrong goes to Google Firebase Crashlytics, with no name or phone number, so we can fix it.';
+
+  @override
   String get privacyAdsTitle => 'Ads';
 
   @override
   String get privacyAdsBody =>
-      'Google AdMob shows the ads and may use your phone\'s advertising ID. Players under 18 only get family-friendly ads that are not personalised.';
+      'Google AdMob shows the ads and may use your phone\'s advertising ID to choose them. Watching ads never earns points or cash.';
 
   @override
   String get privacyNeverTitle => 'What we never do';

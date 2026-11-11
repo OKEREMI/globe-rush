@@ -1,3 +1,4 @@
+import java.io.FileInputStream
 import java.util.Properties
 
 plugins {
@@ -17,6 +18,15 @@ if (admobAppId.isEmpty() && System.getenv("CI") == null) {
     throw GradleException(
         "Missing android/admob.properties (admob.appId). Copy android/admob.properties.example."
     )
+}
+
+
+// Release signing with the upload key (Google Play App Signing re-signs for
+// players). key.properties and the keystore are never committed; on a machine
+// without them the release build falls back to the debug key.
+val keyPropertiesFile = rootProject.file("key.properties")
+val keyProperties = Properties().apply {
+    if (keyPropertiesFile.exists()) FileInputStream(keyPropertiesFile).use { load(it) }
 }
 
 android {
@@ -45,11 +55,20 @@ android {
         manifestPlaceholders["admobAppId"] = admobAppId
     }
 
+    signingConfigs {
+        if (keyPropertiesFile.exists()) {
+            create("release") {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keyPropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 }
@@ -62,4 +81,11 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Crash reports (Firebase Crashlytics). google-services.json is kept out of
+// git; without it the app still builds and crash reporting stays off.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }

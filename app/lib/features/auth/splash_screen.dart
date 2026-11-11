@@ -23,8 +23,21 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
+/// The Play Store listing; config can override it (`store_url`).
+const fallbackStoreUrl = 'https://play.google.com/store/apps/details?id=com.globerush.app';
+
 class _SplashScreenState extends State<SplashScreen> {
   String? _message;
+  bool _updateNeeded = false;
+
+  Future<void> _openStore() async {
+    final configured = widget.services.config.current?.values['store_url'];
+    final url = configured is String && configured.startsWith('https://') ? configured : fallbackStoreUrl;
+    final opened = await widget.services.links.open(url);
+    if (!opened && mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).storeNotOpened)));
+    }
+  }
 
   @override
   void initState() {
@@ -33,14 +46,20 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _start() async {
-    setState(() => _message = null);
+    setState(() {
+      _message = null;
+      _updateNeeded = false;
+    });
     final StartupState state;
     try {
       final config = await widget.services.config.load();
       final minimum = config.values['min_generator_version'];
       if (minimum is int && minimum > generatorVersion) {
         if (mounted) {
-          setState(() => _message = AppLocalizations.of(context).updateRequired);
+          setState(() {
+            _message = AppLocalizations.of(context).updateRequired;
+            _updateNeeded = true;
+          });
         }
         return;
       }
@@ -62,6 +81,8 @@ class _SplashScreenState extends State<SplashScreen> {
 
   void _open(StartupState state) {
     final services = widget.services;
+    // A saved session means the player accepted the Privacy Policy at sign-up.
+    services.crash.setEnabled(state == StartupState.signedIn || state == StartupState.needsAge);
     final Widget next = switch (state) {
       StartupState.needsAge => AgeScreen(services: services),
       StartupState.signedIn => HomeScreen(services: services),
@@ -102,6 +123,15 @@ class _SplashScreenState extends State<SplashScreen> {
                 style: AppText.bodyStrong.copyWith(color: Colors.white),
               ),
               const SizedBox(height: AppSpace.s4),
+              if (_updateNeeded) ...[
+                FilledButton(
+                  key: const Key('update-app'),
+                  onPressed: withTap(_openStore),
+                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.brandBlue),
+                  child: Text(l10n.updateOnPlay, style: AppText.button.copyWith(color: AppColors.brandBlue)),
+                ),
+                const SizedBox(height: AppSpace.s2),
+              ],
               TextButton(
                 onPressed: withTap(_start),
                 style: TextButton.styleFrom(foregroundColor: Colors.white),

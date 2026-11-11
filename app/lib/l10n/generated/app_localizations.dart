@@ -394,6 +394,36 @@ abstract class AppLocalizations {
   /// **'Play for XP, boosts and cosmetics. Cash rewards switch on when you turn 18.'**
   String get ageMinorBody;
 
+  /// No description provided for @ageBodyAdultsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only your month and year. Globe Rush is for adults 18+ for now, and your age is never shown to other players.'**
+  String get ageBodyAdultsOnly;
+
+  /// No description provided for @ageMinorBodyAdultsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe Rush is for adults 18+ for now.'**
+  String get ageMinorBodyAdultsOnly;
+
+  /// No description provided for @adultsOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe Rush is for adults 18+ for now'**
+  String get adultsOnlyTitle;
+
+  /// No description provided for @adultsOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for wanting to play. We hope to welcome younger players later, with a parent\'s or guardian\'s permission. We haven\'t kept your phone number.'**
+  String get adultsOnlyBody;
+
+  /// No description provided for @adultsOnlyOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get adultsOnlyOk;
+
   /// No description provided for @ageFooter.
   ///
   /// In en, this message translates to:
@@ -495,6 +525,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Puzzles are resting right now. Please try again later.'**
   String get noPuzzleTypes;
+
+  /// No description provided for @updateOnPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Update on Google Play'**
+  String get updateOnPlay;
+
+  /// No description provided for @storeNotOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Google Play. Please update Globe Rush from the Play Store.'**
+  String get storeNotOpened;
 
   /// No description provided for @updateRequired.
   ///
@@ -1186,6 +1228,36 @@ abstract class AppLocalizations {
   /// **'Open Wallet and tap Cash out. You can get a bank transfer (OPay and PalmPay count as banks) or airtime. Airtime only goes to the phone number you signed up with. Bank transfer has a higher minimum.'**
   String get faqCashOutA;
 
+  /// No description provided for @faqMinimumQ.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the smallest amount I can withdraw?'**
+  String get faqMinimumQ;
+
+  /// No description provided for @faqMinimumA.
+  ///
+  /// In en, this message translates to:
+  /// **'₦{airtime} for airtime and ₦{bank} for a bank transfer. Bank transfers have a higher minimum because of the bank\'s charges; we pay the airtime charges for you.'**
+  String faqMinimumA(String airtime, String bank);
+
+  /// No description provided for @faqMinimumANotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'The minimum amounts will show here before withdrawals start. Bank transfers will have a higher minimum than airtime.'**
+  String get faqMinimumANotSet;
+
+  /// No description provided for @faqWithdrawTimeQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How long does a withdrawal take?'**
+  String get faqWithdrawTimeQ;
+
+  /// No description provided for @faqWithdrawTimeA.
+  ///
+  /// In en, this message translates to:
+  /// **'Every withdrawal is checked for safety first, usually within 24 hours (your very first one waits a little longer). After that, airtime usually arrives within minutes and bank transfers within a day. You can follow each step in Wallet.'**
+  String get faqWithdrawTimeA;
+
   /// No description provided for @faqReturnedQ.
   ///
   /// In en, this message translates to:
@@ -1249,13 +1321,13 @@ abstract class AppLocalizations {
   /// No description provided for @faqAgeQ.
   ///
   /// In en, this message translates to:
-  /// **'Who can win cash and prizes?'**
+  /// **'Who can play?'**
   String get faqAgeQ;
 
   /// No description provided for @faqAgeA.
   ///
   /// In en, this message translates to:
-  /// **'Cash rewards and prizes are for players aged 18 and over. Younger players play for XP and fun, and have no wallet.'**
+  /// **'Globe Rush is for adults aged 18 and over for now. Cash rewards and prizes are for adults only.'**
   String get faqAgeA;
 
   /// No description provided for @faqComfortQ.
@@ -1269,6 +1341,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yes. In Profile, turn on Large text for bigger words and buttons, or Calm mode to practise without a timer, with softer effects and fewer ads.'**
   String get faqComfortA;
+
+  /// No description provided for @faqReportQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I report a problem?'**
+  String get faqReportQ;
+
+  /// No description provided for @faqReportA.
+  ///
+  /// In en, this message translates to:
+  /// **'Email us at the address below. Tell us the last 4 digits of your phone number and what happened; a screenshot helps. We will never ask for your PIN, password or SMS code.'**
+  String get faqReportA;
 
   /// No description provided for @helpContactBody.
   ///
@@ -1345,7 +1429,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyAgeBody.
   ///
   /// In en, this message translates to:
-  /// **'To decide whether cash rewards and prizes are on for you. Under 18, they are always off.'**
+  /// **'Only your birth month and year, to check you are 18 or over. If you are under 18, we close the new account and don\'t keep your phone number.'**
   String get privacyAgeBody;
 
   /// No description provided for @privacyPlayTitle.
@@ -1402,6 +1486,18 @@ abstract class AppLocalizations {
   /// **'A few events, like \"round finished\", sent only to our own server, with no names or phone numbers. We use no other analytics companies.'**
   String get privacyEventsBody;
 
+  /// No description provided for @privacyCrashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports'**
+  String get privacyCrashTitle;
+
+  /// No description provided for @privacyCrashBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If the app crashes after you sign in, a report with your phone model and what went wrong goes to Google Firebase Crashlytics, with no name or phone number, so we can fix it.'**
+  String get privacyCrashBody;
+
   /// No description provided for @privacyAdsTitle.
   ///
   /// In en, this message translates to:
@@ -1411,7 +1507,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyAdsBody.
   ///
   /// In en, this message translates to:
-  /// **'Google AdMob shows the ads and may use your phone\'s advertising ID. Players under 18 only get family-friendly ads that are not personalised.'**
+  /// **'Google AdMob shows the ads and may use your phone\'s advertising ID to choose them. Watching ads never earns points or cash.'**
   String get privacyAdsBody;
 
   /// No description provided for @privacyNeverTitle.

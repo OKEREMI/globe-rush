@@ -18,3 +18,6 @@ app/config/ads.json
 
 # Golden test diff output (written when a golden fails), never committed
 app/test/golden/failures/
+
+# Firebase app config (project globe-rush): kept out of git; copy it from the Firebase console
+app/android/app/google-services.json
