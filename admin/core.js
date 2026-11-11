@@ -60,6 +60,9 @@ async function api(method, path, body) {
     if (typeof showLogin === 'function') showLogin(data && data.error === 'session_idle' ? 'idle' : 'expired');
     throw new ApiError(401, data || { error: 'unauthorized' });
   }
+  if (response.status === 403 && data && data.error === 'password_change_required' && typeof showChangePassword === 'function') {
+    showChangePassword(true);
+  }
   if (!response.ok) throw new ApiError(response.status, data);
   return data;
 }
@@ -131,13 +134,33 @@ const ERRORS = {
   not_found: 'Not found. It may have been removed.',
   rate_limited: 'Too many requests. Wait a moment and try again.',
   session_idle: 'You were signed out after 15 minutes without activity.',
+  password_change_required: 'Choose a new password first: you signed in with a temporary one.',
+  wrong_current_password: 'Your current password is not right.',
+  wrong_code: 'That code did not work. Use the newest code from your authenticator app (each code works once).',
+  password_too_short: 'The new password needs at least 12 characters.',
+  password_too_long: 'The new password is too long (200 characters at most).',
+  password_too_common: 'That password is too common or too easy to guess. Try a few unrelated words with a number.',
+  password_has_name: 'The new password must not contain your email name.',
+  password_same: 'The new password must be different from your current one.',
+  password_spaces_at_ends: 'The new password must not start or end with a space.',
+  cannot_reset_self: 'You cannot reset your own login here. Use Change password, or ask another admin.',
+  cannot_change_own_role: 'You cannot change your own role. Ask another admin.',
 };
+
+/** The password rules, as shown on screen (the server checks the same ones). */
+const PASSWORD_RULES = [
+  'At least 12 characters.',
+  'Not a common password (like Password123 or qwerty), and not your email name.',
+  'Different from your current password.',
+  'Tip: three or four unrelated words with a number, like Mango-Lagoon-Kettle-42.',
+];
 
 /** Names of form fields, as staff see them on screen. */
 const FIELDS = {
   name: 'Name', contact: 'Contact', title: 'Title', rules: 'Rules shown to players', sponsor_id: 'Sponsor',
   period_start: 'Starts', period_end: 'Ends', total_rp: 'Total RP', payout_split: 'Prize split', winners_count: 'Winners',
   reason: 'Reason', amount_rp: 'RP', email: 'Email', role: 'Role', q: 'Search', body: 'Note',
+  current_password: 'Current password', new_password: 'New password', code: 'Code',
 };
 
 function explain(body, status) {

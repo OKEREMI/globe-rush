@@ -510,3 +510,79 @@ describe('step 6: phone width and confirmations', () => {
     expect(ui.calls.some((c) => c.method === 'POST')).toBe(false);
   });
 });
+
+describe('passwords in the console', () => {
+  it('a temporary password leads straight to "Choose a new password", with the rules shown', async () => {
+    let changed = false;
+    const ui = await openConsole(server({
+      'POST /admin/auth/password': () => {
+        changed = true;
+        return [200, { changed: true }];
+      },
+      'GET /admin/overview': [500, null],
+    }), { me: { ...ADMIN_ME_BASE, role: 'admin', must_change_password: true } });
+    expect(ui.document.querySelector('h1')!.textContent).toBe('Choose a new password');
+    expect(ui.document.getElementById('nav')!.hidden).toBe(true);
+    expect(ui.text()).toContain('At least 12 characters.');
+    const form = ui.document.querySelector('main form')!;
+    const fill = (name: string, value: string) => { (form.querySelector(`[name="${name}"]`) as HTMLInputElement).value = value; };
+    fill('current_password', 'temporary-password-123');
+    fill('new_password', 'short');
+    fill('confirm', 'short');
+    fill('code', '123456');
+    await ui.submit(form);
+    expect(ui.toasts().at(-1)).toBe('The new password needs at least 12 characters.');
+    fill('new_password', 'Mango-Lagoon-Kettle-42');
+    fill('confirm', 'Mango-Lagoon-Kettle-41');
+    await ui.submit(form);
+    expect(ui.toasts().at(-1)).toBe('The two new passwords are not the same.');
+    expect(changed).toBe(false);
+    fill('confirm', 'Mango-Lagoon-Kettle-42');
+    await ui.submit(form);
+    expect(ui.calls.find((c) => c.path === '/admin/auth/password')!.body).toEqual({ current_password: 'temporary-password-123', new_password: 'Mango-Lagoon-Kettle-42', code: '123456' });
+    expect(ui.toasts()).toContain('Password changed. Any other place you were signed in has been signed out.');
+  });
+
+  it('server rules come back in plain words', async () => {
+    const ui = await openConsole(server({ 'POST /admin/auth/password': [400, { error: 'password_too_common' }] }), { hash: '#password' });
+    expect(ui.document.querySelector('h1')!.textContent).toBe('Change password');
+    const form = ui.document.querySelector('main form')!;
+    for (const [name, value] of [['current_password', 'old-password-123'], ['new_password', 'Password1234!'], ['confirm', 'Password1234!'], ['code', '654321']]) {
+      (form.querySelector(`[name="${name}"]`) as HTMLInputElement).value = value!;
+    }
+    await ui.submit(form);
+    expect(ui.toasts().at(-1)).toBe('That password is too common or too easy to guess. Try a few unrelated words with a number.');
+  });
+
+  it('a "password change required" reply anywhere opens the change screen', async () => {
+    const ui = await openConsole(server({ 'GET /admin/overview': [403, { error: 'password_change_required' }] }));
+    await ui.settle();
+    expect(ui.document.querySelector('h1')!.textContent).toBe('Choose a new password');
+  });
+
+  it('an admin resets someone else\'s password or 2FA; the details show once on screen, never in a message', async () => {
+    const staff = [
+      { id: 'z', email: 'zara@globerush.test', role: 'viewer', status: 'active', last_login_at: null, must_change_password: false, password_changed_at: '2026-11-01T10:00:00Z' },
+      { id: 'me', email: ADMIN_EMAIL, role: 'admin', status: 'active', last_login_at: null, must_change_password: false, password_changed_at: null },
+    ];
+    const ui = await openConsole(server({
+      'GET /admin/staff': [200, staff],
+      'POST /admin/staff/z/reset-password': [200, { id: 'z', email: 'zara@globerush.test', password: 'TEMP-zX81-very-secret' }],
+      'POST /admin/staff/z/reset-2fa': [200, { id: 'z', email: 'zara@globerush.test', password: 'TEMP-2fa-secret-99', totp_secret: 'NEWKEYABC', otpauth_url: 'otpauth://totp/x?secret=NEWKEYABC' }],
+    }), { hash: '#staff' });
+    const ownRow = [...ui.document.querySelectorAll('main tbody tr')].find((tr) => tr.textContent!.includes(ADMIN_EMAIL))!;
+    expect(ownRow.querySelector('button')).toBeNull();
+    expect(ownRow.textContent).toContain('Change your password');
+    await ui.click(ui.button('Reset password'));
+    expect(ui.document.querySelector('.dialog')!.textContent).toContain("Reset zara@globerush.test's password?");
+    await ui.click(ui.button('Reset password', ui.document.querySelector('.dialog')!));
+    expect(ui.text()).toContain('TEMP-zX81-very-secret');
+    expect(ui.toasts().join(' ')).not.toContain('TEMP-');
+    await ui.click(ui.button('Reset 2FA'));
+    await ui.click(ui.button('Reset authenticator', ui.document.querySelector('.dialog')!));
+    expect(ui.text()).toContain('NEWKEYABC');
+    expect(ui.toasts().join(' ')).not.toMatch(/TEMP-|NEWKEY/);
+    await ui.click(ui.button('Done, hide this'));
+    expect(ui.text()).not.toContain('NEWKEYABC');
+  });
+});

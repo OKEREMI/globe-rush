@@ -203,3 +203,10 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; backgrou
   .pager { justify-content: center; }
   .dialog { padding: 18px; }
 }
+
+/* Passwords */
+.narrow.wide { max-width: 460px; }
+.narrow-form { max-width: 520px; }
+.rules { background: var(--tint-blue); color: var(--blue-deep); border-radius: 12px; padding: 10px 14px; margin: 14px 0 6px; font-size: 13px; }
+.rules ul { margin: 6px 0 0; padding-left: 18px; }
+.secret-card { border-color: var(--orange); }

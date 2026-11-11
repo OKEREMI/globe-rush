@@ -37,13 +37,16 @@ function showCode() {
   onSubmit(form,
     (v) => (/^[0-9]{6}$/.test(v.code || '') ? '' : 'The code is 6 digits.'),
     async (v) => {
+      let result;
       try {
-        const result = await api('POST', '/admin/auth/code', v);
+        result = await api('POST', '/admin/auth/code', v);
         state.csrf = result.csrf;
       } catch (error) {
         throw new Error(error.code === 'locked' ? ERRORS.locked : 'That code did not work. Use the newest code from your authenticator app.');
       }
+      if (result.must_change_password) return showChangePassword(true);
       await start();
+      return undefined;
     },
     'Signed in.',
     { reload: false });
@@ -65,6 +68,7 @@ const pages = {
   payouts: { title: 'Payout provider', role: 'viewer', render: providerPage },
   audit: { title: 'Audit log', role: 'viewer', render: auditPage },
   staff: { title: 'Staff', role: 'admin', render: staffPage },
+  password: { title: 'Change password', role: 'viewer', render: passwordPage },
 };
 
 /** The menu button at phone width opens and closes the page list. */
@@ -119,7 +123,7 @@ async function route() {
   try {
     await pages[key].render(arg, params);
   } catch (error) {
-    if (error.status === 401) return undefined;
+    if (error.status === 401 || error.code === 'password_change_required') return undefined;
     page(pages[key].title, h('div', { class: 'msg err' }, error.message), h('p', {}, h('button', { class: 'secondary', onclick: () => route() }, 'Try again')));
   }
   return undefined;
@@ -812,6 +816,7 @@ async function auditPage(_arg, params) {
 async function staffPage(_arg, params) {
   const rows = await api('GET', '/admin/staff');
   const created = h('div', {});
+  const secrets = created;
   const form = onSubmit(
     h('form', {}, h('div', { class: 'row' },
       field('Email', h('input', { name: 'email', type: 'email', required: true })),
@@ -822,7 +827,7 @@ async function staffPage(_arg, params) {
       const s = await api('POST', '/admin/staff', v);
       created.replaceChildren(h('div', { class: 'card' },
         h('h2', { class: 'flush' }, `Created ${s.email}`),
-        h('p', {}, 'Shown only now. Give these to them privately.'),
+        h('p', {}, 'Shown only now, and never saved or logged. Give these to them in person or by phone, not in a chat. They must choose their own password at the first sign-in.'),
         h('label', {}, 'One-time password'), h('div', { class: 'secret' }, s.password),
         h('label', {}, 'Authenticator key'), h('div', { class: 'secret' }, s.totp_secret),
         h('label', {}, 'Or this link in an authenticator app'), h('div', { class: 'secret' }, s.otpauth_url)));
@@ -833,7 +838,8 @@ async function staffPage(_arg, params) {
   );
   page(
     'Staff',
-    h('p', { class: 'muted' }, 'Everyone signs in with a password and an authenticator code, and is signed out after 15 minutes without activity.'),
+    h('p', { class: 'muted' }, 'Everyone signs in with a password and an authenticator code, and is signed out after 15 minutes without activity. New logins and reset passwords are temporary: they must be changed at the next sign-in.'),
+    created,
     localList(rows, {
       params,
       search: 'Email',
@@ -849,12 +855,12 @@ async function staffPage(_arg, params) {
         { title: 'Role', sort: 'role', sortValue: (s) => s.role, cell: (s) => roleCell(s) },
         { title: 'Status', cell: (s) => pill(s.status) },
         { title: 'Last sign-in', sort: 'last', sortValue: (s) => s.last_login_at || '', cell: (s) => when(s.last_login_at) },
-        { title: '', cell: (s) => staffActions(s) },
+        { title: 'Password', cell: (s) => (s.must_change_password ? h('span', { class: 'pill pending' }, 'temporary') : s.password_changed_at ? `changed ${day(s.password_changed_at)}` : '—') },
+        { title: '', cls: 'actions-cell', cell: (s) => staffActions(s, secrets) },
       ],
       empty: 'No staff yet.',
     }),
     h('div', { class: 'card spaced' }, h('h2', { class: 'flush' }, 'Add a staff login'), form),
-    created,
   );
 }
 
@@ -875,15 +881,93 @@ function roleCell(s) {
   return select;
 }
 
-/** Disable or enable another staff login. */
-function staffActions(s) {
-  if (s.email === state.me.email) return h('span', { class: 'muted' }, 'You');
+/** Reset password, reset authenticator, and disable or enable another staff login. */
+function staffActions(s, secrets) {
+  if (s.email === state.me.email) return h('a', { href: '#password' }, 'Change your password');
+  const reset = (button, kind) => act(button, () => (kind === 'reset-2fa'
+    ? api('POST', `/admin/staff/${s.id}/reset-2fa`)
+    : api('POST', `/admin/staff/${s.id}/reset-password`)),
+    (result) => {
+      showOnce(secrets, kind === 'reset-2fa' ? `New authenticator and temporary password for ${result.email}` : `Temporary password for ${result.email}`, result);
+      return `${result.email} has been signed out. Their new details are shown below, once.`;
+    },
+    { reload: false, confirm: kind === 'reset-2fa'
+      ? { title: `Reset ${s.email}'s authenticator?`, body: 'For a lost phone. Their old codes stop working, they are signed out, and they set up the app again with a new key and a temporary password.', confirm: 'Reset authenticator', danger: true }
+      : { title: `Reset ${s.email}'s password?`, body: 'They are signed out and get a temporary password, which they must change at the next sign-in.', confirm: 'Reset password', danger: true } });
+  return [
+    h('button', { class: 'small secondary', onclick: (e) => reset(e.currentTarget, 'reset-password') }, 'Reset password'),
+    h('button', { class: 'small secondary', onclick: (e) => reset(e.currentTarget, 'reset-2fa') }, 'Reset 2FA'),
+    staffStatusButton(s),
+  ];
+}
+
+function staffStatusButton(s) {
   return h('button', {
     class: `small ${s.status === 'active' ? 'danger' : 'secondary'}`,
     onclick: (e) => act(e.currentTarget, () => api('POST', `/admin/staff/${s.id}/status`, { status: s.status === 'active' ? 'disabled' : 'active' }),
       s.status === 'active' ? `${s.email} can no longer sign in.` : `${s.email} can sign in again.`,
       { confirm: s.status === 'active' ? { title: `Disable ${s.email}?`, body: 'They are signed out at once.', confirm: 'Disable', danger: true } : undefined }),
   }, s.status === 'active' ? 'Disable' : 'Enable');
+}
+
+// ---------------------------------------------------------------- passwords
+
+/** The change-password form: current password, new one twice, and a fresh code. `done` runs after a change. */
+function passwordForm(done) {
+  const form = h('form', { autocomplete: 'on' },
+    field('Current password', h('input', { name: 'current_password', type: 'password', autocomplete: 'current-password', required: true })),
+    field('New password', h('input', { name: 'new_password', type: 'password', autocomplete: 'new-password', required: true, minlength: 12, maxlength: 200 })),
+    field('New password again', h('input', { name: 'confirm', type: 'password', autocomplete: 'new-password', required: true })),
+    field('6-digit code from your authenticator app', h('input', { name: 'code', inputmode: 'numeric', pattern: '[0-9]{6}', maxlength: 6, autocomplete: 'one-time-code', required: true })),
+    h('div', { class: 'rules' }, h('strong', {}, 'Password rules'), h('ul', {}, PASSWORD_RULES.map((rule) => h('li', {}, rule)))),
+    h('p', {}, h('button', { type: 'submit' }, 'Change password')));
+  return onSubmit(form,
+    (v) => {
+      if (!v.current_password) return 'Enter your current password.';
+      if ((v.new_password || '').length < 12) return ERRORS.password_too_short;
+      if (v.new_password !== v.confirm) return 'The two new passwords are not the same.';
+      if (v.new_password === v.current_password) return ERRORS.password_same;
+      if (!/^[0-9]{6}$/.test(v.code || '')) return 'The code is 6 digits.';
+      return '';
+    },
+    async (v) => {
+      const result = await api('POST', '/admin/auth/password', { current_password: v.current_password, new_password: v.new_password, code: v.code });
+      form.reset();
+      if (done) await done();
+      return result;
+    },
+    'Password changed. Any other place you were signed in has been signed out.',
+    { reload: false },
+  );
+}
+
+/** After signing in with a temporary password: nothing else works until it's changed. */
+function showChangePassword(forced) {
+  nav().hidden = true;
+  document.getElementById('menu').hidden = true;
+  const form = passwordForm(() => start());
+  main().replaceChildren(h('div', { class: 'card narrow wide' },
+    h('h1', {}, 'Choose a new password'),
+    forced ? h('p', { class: 'muted' }, 'You signed in with a temporary password. Choose your own before you continue. Never share it, and nobody at Globe Rush will ask for it.') : '',
+    form));
+}
+
+async function passwordPage() {
+  const form = passwordForm();
+  page('Change password',
+    h('p', { class: 'muted' }, 'You need your current password and a code from your authenticator app. Lost your phone? Ask another admin to reset your authenticator (see admin/README.md).'),
+    h('div', { class: 'card narrow-form' }, form));
+}
+
+/** Shows a new temporary password (and key) once, for an admin to hand over privately. */
+function showOnce(container, title, s) {
+  container.replaceChildren(h('div', { class: 'card secret-card' },
+    h('h2', { class: 'flush' }, title),
+    h('p', {}, 'Shown only now, and never saved or logged. Give it to them in person or by phone, not in a chat. They must choose their own password at the next sign-in.'),
+    h('label', {}, 'Temporary password'), h('div', { class: 'secret' }, s.password),
+    s.totp_secret ? [h('label', {}, 'New authenticator key'), h('div', { class: 'secret' }, s.totp_secret), h('label', {}, 'Or this link in an authenticator app'), h('div', { class: 'secret' }, s.otpauth_url)] : '',
+    h('p', {}, h('button', { type: 'button', class: 'secondary', onclick: () => container.replaceChildren() }, 'Done, hide this'))));
+  container.scrollIntoView?.({ block: 'nearest' });
 }
 
 // ---------------------------------------------------------------- idle sign-out
@@ -951,6 +1035,7 @@ async function start() {
     state.me = await api('GET', '/admin/auth/me');
     state.csrf = state.me.csrf;
     watchIdle(state.me.idle_minutes || 15);
+    if (state.me.must_change_password) return showChangePassword(true);
     document.getElementById('who').textContent = `${state.me.email} · ${state.me.role}`;
     window.onhashchange = route;
     await route();

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { decryptText, encryptText } from '../auth/phone.js';
+import { passwordProblem, temporaryPassword } from './passwords.js';
 import { hashPassword, matchingStep, newTotpSecret, otpauthUrl, verifyPassword } from './totp.js';
 
 // Staff logins (decision T13): email and password, then a 6-digit
@@ -59,17 +60,20 @@ export function actorOf(staff: Staff): string {
   return `staff:${staff.email}`;
 }
 
-/** Creates a staff member. Returns the one-time password and authenticator setup. */
+/**
+ * Creates a staff member with a temporary password, which must be changed at
+ * the first sign-in. Returns it and the authenticator setup, once.
+ */
 export async function createStaff(
   db: Db,
   key: Buffer,
   input: { email: string; role: StaffRole; actor: string; password?: string },
 ) {
   const email = input.email.trim().toLowerCase();
-  const password = input.password ?? randomBytes(12).toString('base64url');
+  const password = input.password ?? temporaryPassword();
   const secret = newTotpSecret();
   const result = await db.query<{ id: string }>(
-    `INSERT INTO staff_users (email, password_hash, totp_secret, role) VALUES ($1, $2, $3, $4) RETURNING id`,
+    `INSERT INTO staff_users (email, password_hash, totp_secret, role, must_change_password) VALUES ($1, $2, $3, $4, true) RETURNING id`,
     [email, await hashPassword(password), encryptText(key, secret), input.role],
   );
   const id = result.rows[0]!.id;
@@ -87,6 +91,7 @@ interface StaffRow {
   failed_logins: number;
   locked_until: Date | null;
   last_totp_step: string | null;
+  must_change_password: boolean;
 }
 
 async function recordFailure(db: Db, staff: StaffRow, nowMs: number): Promise<never> {
@@ -129,12 +134,13 @@ interface SessionRow {
   email: string;
   role: StaffRole;
   last_active_at: Date;
+  must_change_password: boolean;
 }
 
 export async function sessionFor(db: Db, token: string | undefined, nowMs: number): Promise<SessionRow | null> {
   if (!token) return null;
   const result = await db.query<SessionRow>(
-    `SELECT s.id AS session_id, s.totp_passed, s.csrf_token, s.last_active_at, u.id, u.email, u.role
+    `SELECT s.id AS session_id, s.totp_passed, s.csrf_token, s.last_active_at, u.id, u.email, u.role, u.must_change_password
      FROM staff_sessions s JOIN staff_users u ON u.id = s.staff_id
      WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > to_timestamp($2 / 1000.0)
        AND u.status = 'active'`,
@@ -189,7 +195,89 @@ export async function passTotp(db: pg.Pool, key: Buffer, input: { token: string;
   );
   await db.query('UPDATE staff_sessions SET totp_passed = true WHERE id = $1', [session.session_id]);
   await writeAudit(db, { actor: `staff:${staff.email}`, action: 'login', entity: 'staff_user', entityId: staff.id });
-  return { email: staff.email, role: staff.role, csrf: session.csrf_token };
+  return { email: staff.email, role: staff.role, csrf: session.csrf_token, must_change_password: staff.must_change_password };
+}
+
+/** Counts a wrong current password or code toward the 15-minute lock, without signing the person out. */
+async function countFailure(db: Db, staff: StaffRow, nowMs: number, code: string): Promise<never> {
+  try {
+    await recordFailure(db, staff, nowMs);
+  } catch {
+    // recordFailure always throws invalid_login; here the person stays signed in.
+  }
+  throw new StaffAuthError(code, 400);
+}
+
+/**
+ * Changes your own password: needs the current one and a fresh 6-digit code.
+ * Other sessions end; this one stays. Nothing about the password is logged.
+ */
+export async function changePassword(
+  db: pg.Pool,
+  key: Buffer,
+  input: { staffId: string; sessionId: string; currentPassword: string; newPassword: string; code: string; nowMs: number },
+) {
+  const found = await db.query<StaffRow>('SELECT * FROM staff_users WHERE id = $1', [input.staffId]);
+  const staff = found.rows[0];
+  if (!staff) throw new StaffAuthError('unauthorized');
+  if (staff.locked_until && staff.locked_until.getTime() > input.nowMs) throw new StaffAuthError('locked', 423);
+  if (!(await verifyPassword(input.currentPassword, staff.password_hash))) return countFailure(db, staff, input.nowMs, 'wrong_current_password');
+  const step = matchingStep(decryptText(key, staff.totp_secret), input.code, input.nowMs);
+  const lastStep = staff.last_totp_step === null ? -1 : Number(staff.last_totp_step);
+  if (step === null || step <= lastStep) return countFailure(db, staff, input.nowMs, 'wrong_code');
+  const problem = passwordProblem(input.newPassword, { email: staff.email, current: input.currentPassword });
+  if (problem) throw new StaffAuthError(problem, 400);
+  await db.query(
+    `UPDATE staff_users SET password_hash = $2, must_change_password = false, password_changed_at = to_timestamp($3 / 1000.0),
+       last_totp_step = $4, failed_logins = 0, locked_until = NULL WHERE id = $1`,
+    [staff.id, await hashPassword(input.newPassword), input.nowMs, step],
+  );
+  await db.query(
+    `UPDATE staff_sessions SET revoked_at = to_timestamp($3 / 1000.0) WHERE staff_id = $1 AND id <> $2 AND revoked_at IS NULL`,
+    [staff.id, input.sessionId, input.nowMs],
+  );
+  await writeAudit(db, { actor: `staff:${staff.email}`, action: 'change_password', entity: 'staff_user', entityId: staff.id });
+  return { changed: true };
+}
+
+/**
+ * An admin resets another staff member's password: a new temporary one,
+ * shown once to that admin to hand over privately; it must be changed at the
+ * next sign-in. Their sessions end. Never your own.
+ */
+export async function resetStaffPassword(db: pg.Pool, input: { id: string; actor: Staff }) {
+  if (input.id === input.actor.id) throw new StaffAuthError('cannot_reset_self', 409);
+  const password = temporaryPassword();
+  const result = await db.query<{ email: string }>(
+    `UPDATE staff_users SET password_hash = $2, must_change_password = true, failed_logins = 0, locked_until = NULL
+     WHERE id = $1 RETURNING email`,
+    [input.id, await hashPassword(password)],
+  );
+  if (!result.rows[0]) throw new StaffAuthError('unknown_staff', 404);
+  await db.query('UPDATE staff_sessions SET revoked_at = now() WHERE staff_id = $1 AND revoked_at IS NULL', [input.id]);
+  await writeAudit(db, { actor: actorOf(input.actor), action: 'reset_password', entity: 'staff_user', entityId: input.id });
+  return { id: input.id, email: result.rows[0].email, password };
+}
+
+/**
+ * An admin resets another staff member's authenticator (a lost phone): a new
+ * key, shown once, and a new temporary password, since the person must set
+ * both up again. Their sessions end. Never your own.
+ */
+export async function resetStaffTotp(db: pg.Pool, key: Buffer, input: { id: string; actor: Staff }) {
+  if (input.id === input.actor.id) throw new StaffAuthError('cannot_reset_self', 409);
+  const secret = newTotpSecret();
+  const password = temporaryPassword();
+  const result = await db.query<{ email: string }>(
+    `UPDATE staff_users SET totp_secret = $2, last_totp_step = NULL, password_hash = $3, must_change_password = true,
+       failed_logins = 0, locked_until = NULL WHERE id = $1 RETURNING email`,
+    [input.id, encryptText(key, secret), await hashPassword(password)],
+  );
+  if (!result.rows[0]) throw new StaffAuthError('unknown_staff', 404);
+  await db.query('UPDATE staff_sessions SET revoked_at = now() WHERE staff_id = $1 AND revoked_at IS NULL', [input.id]);
+  await writeAudit(db, { actor: actorOf(input.actor), action: 'reset_2fa', entity: 'staff_user', entityId: input.id });
+  const email = result.rows[0].email;
+  return { id: input.id, email, password, totp_secret: secret, otpauth_url: otpauthUrl(email, secret) };
 }
 
 export async function logout(db: pg.Pool, token: string | undefined, nowMs: number): Promise<void> {
@@ -202,7 +290,7 @@ export async function logout(db: pg.Pool, token: string | undefined, nowMs: numb
 
 export async function listStaff(db: Db) {
   const result = await db.query(
-    `SELECT id, email, role, status, last_login_at, created_at FROM staff_users ORDER BY created_at`,
+    `SELECT id, email, role, status, last_login_at, created_at, must_change_password, password_changed_at FROM staff_users ORDER BY created_at`,
   );
   return result.rows;
 }

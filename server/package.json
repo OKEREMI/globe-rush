@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "migrate": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js up -m migrations -d MIGRATION_DATABASE_URL",
-    "staff:create": "tsx --env-file=.env src/cli/staff-create.ts"
+    "staff:create": "tsx --env-file=.env src/cli/staff-create.ts",
+    "staff:reset": "tsx --env-file=.env src/cli/staff-reset.ts"
   },
   "dependencies": {
     "@fastify/cookie": "11.1.3",

@@ -12,6 +12,9 @@ import {
   ROLE_RANK,
   sessionFor,
   activeSession,
+  changePassword,
+  resetStaffPassword,
+  resetStaffTotp,
   setStaffRole,
   IDLE_MINUTES,
   setStaffStatus,
@@ -23,6 +26,8 @@ import {
 declare module 'fastify' {
   interface FastifyRequest {
     staff?: Staff;
+    /** The signed-in staff session (kept when changing your own password). */
+    staffSessionId?: string;
   }
 }
 
@@ -63,9 +68,17 @@ export function staffGuard(deps: AdminDeps): StaffGuard {
     if (request.method !== 'GET' && request.headers[CSRF_HEADER] !== session.csrf_token) {
       return reply.code(403).send({ error: 'bad_csrf' });
     }
+    // A temporary password must be changed before anything else works.
+    if (session.must_change_password && !PASSWORD_CHANGE_ROUTES.has(request.routeOptions.url ?? '')) {
+      return reply.code(403).send({ error: 'password_change_required' });
+    }
     request.staff = { id: session.id, email: session.email, role: session.role };
+    request.staffSessionId = session.session_id;
   };
 }
+
+/** What a session with a temporary password may still use. */
+const PASSWORD_CHANGE_ROUTES = new Set(['/admin/auth/me', '/admin/auth/password']);
 
 const credentials = {
   type: 'object',
@@ -122,8 +135,50 @@ export function registerStaffRoutes(app: FastifyInstance, deps: AdminDeps, guard
 
   app.get('/admin/auth/me', { preHandler: guard('viewer') }, async (request) => {
     const session = await sessionFor(pool, request.cookies[STAFF_COOKIE], now());
-    return { ...request.staff, csrf: session?.csrf_token, idle_minutes: IDLE_MINUTES };
+    return { ...request.staff, csrf: session?.csrf_token, idle_minutes: IDLE_MINUTES, must_change_password: session?.must_change_password ?? false };
   });
+
+  app.post<{ Body: { current_password: string; new_password: string; code: string } }>(
+    '/admin/auth/password',
+    {
+      preHandler: guard('viewer'),
+      schema: {
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['current_password', 'new_password', 'code'],
+          properties: {
+            current_password: { type: 'string', minLength: 1, maxLength: 200 },
+            new_password: { type: 'string', minLength: 1, maxLength: 400 },
+            code: { type: 'string', pattern: '^[0-9]{6}$' },
+          },
+        },
+      },
+    },
+    async (request) =>
+      changePassword(pool, deps.staffKey, {
+        staffId: request.staff!.id,
+        sessionId: request.staffSessionId!,
+        currentPassword: request.body.current_password,
+        newPassword: request.body.new_password,
+        code: request.body.code,
+        nowMs: now(),
+      }),
+  );
+
+  const staffParams = { type: 'object', properties: { id: { type: 'string', format: 'uuid' } } } as const;
+
+  app.post<{ Params: { id: string } }>(
+    '/admin/staff/:id/reset-password',
+    { preHandler: guard('admin'), schema: { params: staffParams } },
+    async (request) => resetStaffPassword(pool, { id: request.params.id, actor: request.staff! }),
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/admin/staff/:id/reset-2fa',
+    { preHandler: guard('admin'), schema: { params: staffParams } },
+    async (request) => resetStaffTotp(pool, deps.staffKey, { id: request.params.id, actor: request.staff! }),
+  );
 
   app.get('/admin/staff', { preHandler: guard('admin') }, () => listStaff(pool));
 
