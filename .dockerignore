@@ -1,0 +1,19 @@
+# Only what the server image needs goes into the build: server/ and admin/.
+**/.env
+**/.env.*
+!server/.env.example
+**/*.jks
+**/*.keystore
+**/key.properties
+**/google-services.json
+.git
+.github
+.vscode
+app
+docs
+tools
+deploy
+shared
+**/node_modules
+server/dist
+admin/tools

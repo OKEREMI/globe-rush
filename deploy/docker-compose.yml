@@ -1,0 +1,104 @@
+# Globe Rush on one server (docs/devops/architecture.md). Secrets are written
+# to ${GR_CONFIG_DIR:-/etc/globe-rush}/*.env from SSM Parameter Store by render-config.sh;
+# nothing secret is in this file or in git.
+name: globe-rush
+
+networks:
+  backend:
+    ipam:
+      config:
+        # Fixed, so the API can trust Caddy's X-Forwarded-For (TRUST_PROXY).
+        - subnet: 172.28.0.0/24
+
+volumes:
+  pgdata:
+  pgspool:
+  redisdata:
+  caddydata:
+
+services:
+  postgres:
+    build: ./postgres
+    image: globe-rush-postgres:17
+    restart: unless-stopped
+    env_file: ${GR_CONFIG_DIR:-/etc/globe-rush}/postgres.env
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      # Continuous WAL archiving: every finished WAL file goes to S3.
+      - -c
+      - archive_command=pgbackrest --stanza=globerush archive-push %p
+      # Close a WAL file at least every 60 s, so at most about a minute of
+      # writes is ever only on this server.
+      - -c
+      - archive_timeout=60
+      - -c
+      - max_wal_senders=3
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - pgspool:/var/spool/pgbackrest
+      - ${GR_CONFIG_DIR:-/etc/globe-rush}/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
+    networks: [backend]
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4.12-bookworm@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # One-off: docker compose run --rm migrate
+  migrate:
+    image: ${API_IMAGE:-globe-rush-api:latest}
+    profiles: [tools]
+    env_file: ${GR_CONFIG_DIR:-/etc/globe-rush}/api.env
+    command: ["node", "node_modules/node-pg-migrate/bin/node-pg-migrate.js", "up", "-m", "migrations", "-d", "MIGRATION_DATABASE_URL"]
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: ${API_IMAGE:-globe-rush-api:latest}
+    restart: unless-stopped
+    env_file: ${GR_CONFIG_DIR:-/etc/globe-rush}/api.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      TRUST_PROXY: 172.28.0.0/24
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:0bbb055bda6793c999bde78b1b5ce3e89f829fb031af2cf50056ea1246559fee
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-playgloberush.com}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${GR_CONFIG_DIR:-/etc/globe-rush}/tls:/etc/caddy/tls:ro
+      - caddydata:/data
+    networks: [backend]
+    depends_on: [api]

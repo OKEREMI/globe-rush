@@ -49,6 +49,7 @@ const payoutDeps = {
 const app = buildApp({
   // Every player request is checked against its session (decision S19).
   sessionPool: pool,
+  trustProxy: config.trustProxy,
   limiter: redisLimiter(redis),
   logger: true,
   checks: {

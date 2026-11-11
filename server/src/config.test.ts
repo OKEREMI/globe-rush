@@ -57,6 +57,8 @@ describe('loadConfig', () => {
       INFOBIP_BASE_URL: 'https://abc123.api.infobip.com/',
       INFOBIP_API_KEY: 'secret-key-value',
       INFOBIP_SMS_SENDER: 'GlobeRush',
+      FLW_SECRET_KEY: 'flw-test',
+      FLW_SECRET_HASH: 'flw-hash',
     };
 
     it('reads the settings, SMS only without a WhatsApp sender, and may run in production', () => {
@@ -85,6 +87,22 @@ describe('loadConfig', () => {
       } catch (error) {
         expect(String(error)).not.toContain('secret-key-value');
       }
+    });
+  });
+
+  describe('production hardening (DevOps)', () => {
+    const production = { ...valid, APP_ENV: 'production', ADMOB_AD_UNIT_IDS: 'ca-app-pub-1/2', SMS_PROVIDER: 'infobip',
+      INFOBIP_BASE_URL: 'https://abc123.api.infobip.com', INFOBIP_API_KEY: 'k', INFOBIP_SMS_SENDER: 'GlobeRush' };
+
+    it('refuses to run in production without Flutterwave keys (never mock payouts)', () => {
+      expect(() => loadConfig(production)).toThrow('no mock payouts');
+      expect(loadConfig({ ...production, FLW_SECRET_KEY: 'a', FLW_SECRET_HASH: 'b' }).flutterwave).toEqual({ secretKey: 'a', secretHash: 'b' });
+    });
+
+    it('trusts only this machine by default, or the listed proxy ranges', () => {
+      expect(loadConfig(valid).trustProxy).toBe('loopback');
+      expect(loadConfig({ ...valid, TRUST_PROXY: '172.28.0.0/16, loopback' }).trustProxy).toEqual(['172.28.0.0/16', 'loopback']);
+      expect(() => loadConfig({ ...valid, TRUST_PROXY: 'everyone' })).toThrow('TRUST_PROXY');
     });
   });
 });

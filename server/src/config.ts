@@ -18,6 +18,12 @@ export interface Config {
   smsProvider: 'dev' | 'infobip';
   /** Login codes by WhatsApp, then SMS (SMS_PROVIDER=infobip). */
   infobip?: InfobipSettings;
+  /**
+   * Which proxies may tell us the player's address (X-Forwarded-For).
+   * TRUST_PROXY: comma-separated addresses or ranges, e.g. the Docker network
+   * Caddy runs on; default only this machine (loopback).
+   */
+  trustProxy: string | string[];
   /** Our AdMob ad unit ids; empty means accept any (development only). */
   admobAdUnitIds: string[];
   /** Development only: PEM private key for simulated AdMob callbacks. */
@@ -111,6 +117,22 @@ export function parseAdmob(env: Env, appEnv: string): Pick<Config, 'admobAdUnitI
   };
 }
 
+/** Flutterwave keys; in production they are required, so payouts never fall back to the mock provider. */
+function parseFlutterwave(env: Env, appEnv: string): Config['flutterwave'] {
+  if (env.FLW_SECRET_KEY && env.FLW_SECRET_HASH) return { secretKey: env.FLW_SECRET_KEY, secretHash: env.FLW_SECRET_HASH };
+  if (appEnv === 'production') throw new Error('FLW_SECRET_KEY and FLW_SECRET_HASH are required in production (no mock payouts)');
+  return undefined;
+}
+
+export function parseTrustProxy(env: Env): string | string[] {
+  const list = (env.TRUST_PROXY ?? '').split(',').map((part) => part.trim()).filter(Boolean);
+  if (list.length === 0) return 'loopback';
+  for (const entry of list) {
+    if (!/^(loopback|[0-9a-f.:]+(\/\d{1,3})?)$/i.test(entry)) throw new Error(`TRUST_PROXY has an entry that is not an address or range: ${entry}`);
+  }
+  return list;
+}
+
 export function loadConfig(env: Env = process.env): Config {
   const appEnv = env.APP_ENV ?? 'development';
   return {
@@ -124,10 +146,8 @@ export function loadConfig(env: Env = process.env): Config {
     phoneHashKey: base64Key(env, 'PHONE_HASH_KEY'),
     staffSecretKey: base64Key(env, 'STAFF_SECRET_KEY'),
     payoutEncryptionKey: base64Key(env, 'PAYOUT_ENCRYPTION_KEY'),
-    flutterwave:
-      env.FLW_SECRET_KEY && env.FLW_SECRET_HASH
-        ? { secretKey: env.FLW_SECRET_KEY, secretHash: env.FLW_SECRET_HASH }
-        : undefined,
+    flutterwave: parseFlutterwave(env, appEnv),
+    trustProxy: parseTrustProxy(env),
     ...parseSmsProvider(env, appEnv),
     ...parseAdmob(env, appEnv),
   };
