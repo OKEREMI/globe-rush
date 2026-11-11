@@ -7,7 +7,7 @@ import { AuthError } from './auth.errors.js';
 import { recordConsents, setAge, signIn, type AuthSecrets } from './auth.service.js';
 import { requestOtp, verifyOtp, type OtpDeps } from './otp.service.js';
 import { normalizeNigerianPhone } from './phone.js';
-import { endSession, refreshSession, verifyAccessToken, verifyAccessClaims } from './session.service.js';
+import { assertLiveSession, endSession, refreshSession, verifyAccessClaims } from './session.service.js';
 
 export interface AuthRouteDeps {
   pool: pg.Pool;
@@ -43,7 +43,15 @@ export async function authenticatedUserId(request: FastifyRequest, secret: Uint8
   if (!header.startsWith('Bearer ')) {
     throw new AuthError('unauthorized', 401);
   }
-  return verifyAccessToken(secret, header.slice('Bearer '.length));
+  return (await liveClaims(request, secret, header.slice('Bearer '.length))).userId;
+}
+
+/** Checks the token's signature, then (when the app has a session pool) that its session is still live. */
+async function liveClaims(request: FastifyRequest, secret: Uint8Array, token: string) {
+  const claims = await verifyAccessClaims(secret, token);
+  const pool = request.server.sessionPool;
+  if (pool) await assertLiveSession(pool, claims.userId, claims.sessionId);
+  return claims;
 }
 
 /** The signed-in user and the session's device, for records that note the device. */
@@ -55,7 +63,7 @@ export async function authenticatedSession(
   if (!header.startsWith('Bearer ')) {
     throw new AuthError('unauthorized', 401);
   }
-  return verifyAccessClaims(secret, header.slice('Bearer '.length));
+  return liveClaims(request, secret, header.slice('Bearer '.length));
 }
 
 function registerSignInRoutes(app: FastifyInstance, deps: AuthRouteDeps): void {

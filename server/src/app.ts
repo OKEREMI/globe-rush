@@ -3,6 +3,7 @@ import { registerMetricsRoutes } from './modules/metrics/metrics.routes.js';
 import type { RateLimiter } from './modules/risk/rate-limit.js';
 import { registerExportRoutes } from './modules/staff/exports.routes.js';
 import Fastify, { type FastifyInstance } from 'fastify';
+import type pg from 'pg';
 import { registerAdsRoutes, type AdsRouteDeps } from './modules/ads/ads.routes.js';
 import { AuthError } from './modules/auth/auth.errors.js';
 import { registerAdminUi, registerStaffRoutes, staffGuard, type AdminDeps } from './modules/staff/staff.routes.js';
@@ -20,12 +21,23 @@ import { registerDailyAdminRoutes } from './modules/puzzles/daily.routes.js';
 import { registerPuzzleRulesRoutes } from './modules/puzzles/rules.routes.js';
 import { registerRoundRoutes, type RoundRouteDeps } from './modules/puzzles/rounds.routes.js';
 
+declare module 'fastify' {
+  interface FastifyInstance {
+    sessionPool: pg.Pool | null;
+  }
+}
+
 export interface AppOptions {
   checks: HealthChecks;
   healthTimeoutMs?: number;
   logger?: boolean;
   /** Rate limits (M6); without one, nothing is limited (most tests). */
   limiter?: RateLimiter;
+  /**
+   * Checks every player request against its session (decision S19). The real
+   * server always passes its pool; tests that sign their own tokens leave it out.
+   */
+  sessionPool?: pg.Pool;
   /** Which proxies may tell us the player's address (default: only this machine). */
   trustProxy?: boolean | string | string[];
   config?: ConfigRouteDeps;
@@ -57,6 +69,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false, allowUnionTypes: true } },
   });
   app.decorate('limiter', options.limiter ?? null);
+  app.decorate('sessionPool', options.sessionPool ?? null);
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof StaffAuthError) {
       return reply.code(error.statusCode).send({ error: error.code });

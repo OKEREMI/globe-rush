@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { Redis } from 'ioredis';
+import { SignJWT } from 'jose';
 import type pg from 'pg';
 import { buildApp } from '../../app.js';
 import type { SmsProvider } from '../../providers/sms/sms.provider.js';
@@ -506,5 +507,47 @@ describe('consents', () => {
   it('needs a valid session', async () => {
     const payload = { consents: [{ document: 'terms', version: 'v1' }] };
     expect((await post('/v1/consents', payload)).statusCode).toBe(401);
+  });
+});
+
+describe('every request checks its session (decision S19)', () => {
+  // The same routes, built the way the real server builds them: with the session pool.
+  let strict: FastifyInstance;
+  beforeAll(() => {
+    strict = buildApp({ checks: { postgres: up, redis: up }, sessionPool: pool, auth: { pool, redis, sms, secrets, smsTimeoutMs: 50 } });
+  });
+  afterAll(async () => {
+    await strict.close();
+  });
+  const ageWith = (token: string, year: number) =>
+    strict.inject({ method: 'POST', url: '/v1/profile/age', payload: { birth_year: year, birth_month: 1 }, headers: { authorization: `Bearer ${token}` } });
+  const thisYear = new Date().getUTCFullYear();
+
+  it('a live session works', async () => {
+    const { access_token } = await signUp();
+    expect((await ageWith(access_token, thisYear - 30)).statusCode).toBe(200);
+  });
+
+  it('after sign-out, the same access token stops working at once (not after 15 minutes)', async () => {
+    const { access_token, refresh_token } = await signUp();
+    expect((await post('/v1/auth/logout', { refresh_token })).statusCode).toBe(204);
+    expect((await ageWith(access_token, thisYear - 30)).statusCode).toBe(401);
+  });
+
+  it('an expired session, a deleted account or a session that never existed is refused', async () => {
+    const expired = await signUp();
+    await pool.query(`UPDATE sessions SET expires_at = now() - interval '1 minute' WHERE user_id = $1`, [expired.user.id]);
+    expect((await ageWith(expired.access_token, thisYear - 30)).statusCode).toBe(401);
+
+    const deleted = await signUp();
+    await pool.query(`UPDATE users SET status = 'deleted' WHERE id = $1`, [deleted.user.id]);
+    expect((await ageWith(deleted.access_token, thisYear - 30)).statusCode).toBe(401);
+
+    const forged = await new SignJWT({ sid: randomUUID() })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject(expired.user.id)
+      .setExpirationTime('5m')
+      .sign(secrets.jwtSecret);
+    expect((await ageWith(forged, thisYear - 30)).statusCode).toBe(401);
   });
 });
