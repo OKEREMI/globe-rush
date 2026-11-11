@@ -65,6 +65,9 @@ shot 18_provider x payouts 800
 shot 19_audit export audit 900
 shot 20_staff x staff 900
 shot 21_idle_warning idle overview 800
+shot 22_risk_review x risk 900
+shot 23_player_risk x "users/77777777-aaaa-4bbb-8ccc-777777777777" 3300
+shot 24_clear_confirm clear "users/77777777-aaaa-4bbb-8ccc-777777777777" 900
 
 # Phone width (390 points)
 shot p01_overview x overview 1900 phone
@@ -73,3 +76,4 @@ shot p03_withdrawals x withdrawals 1700 phone
 shot p04_player x "users/77777777-aaaa-4bbb-8ccc-777777777777" 3400 phone
 shot p05_approve_confirm approve withdrawals 844 phone
 shot p06_prize_pools x pools 2300 phone
+shot p07_risk_review x risk 1800 phone

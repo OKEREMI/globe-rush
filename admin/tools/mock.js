@@ -43,7 +43,7 @@
     'GET /admin/auth/me': screen === 'login' || screen === 'code' ? [401, { error: 'unauthorized' }] : [200, me],
     'GET /admin/overview': [200, {
       country: 'NG', players_today: 1284, new_players_today: 96, rounds_today: 9410, daily_today: 1022, rp_given_today: 18450,
-      withdrawals_waiting: 2, oldest_waiting_at: day(-1), paid_today: 37, paid_today_kobo: 6120000, open_risk_flags: 3, pending_adjustments: 1,
+      withdrawals_waiting: 2, oldest_waiting_at: day(-1), paid_today: 37, paid_today_kobo: 6120000, open_risk_flags: 3, held_or_paused: 2, pending_adjustments: 1,
       month: { adIncomeKobo: 182450000, sponsorKobo: 50000000, payoutsKobo: 61200000, limitKobo: 72980000, pct: 40 }, limit_used_pct: 83.9, live_pools: 2,
       pools_ending: [{ id: id(2), title: 'Weekly Quick Round prize', sponsor: 'Indomie', total_rp: 50000, period_end: day(4) }, { id: id(3), title: 'Daily Puzzle champions', sponsor: 'MTN', total_rp: 10000, period_end: day(6) }],
     }],
@@ -66,6 +66,24 @@
       { id: 3, currency: 'XP', amount: 34, reason: 'round', created_at: hours(-3), available_at: hours(-3) },
       { id: 4, currency: 'RP', amount: -1000, reason: 'withdrawal', created_at: day(-8), available_at: day(-8) },
     ], 236)],
+    'GET /admin/users/x/risk': [200, {
+      score: 80, state: 'pause', strong: 80, network: 0,
+      parts: [{ signal: 'device_farm', weight: 45, flags: 1, network: false }, { signal: 'robotic_timing', weight: 35, flags: 1, network: false }, { signal: 'shared_network', weight: 10, flags: 2, network: true }],
+      thresholds: { hold: 40, pause: 70, network_cap: 15 },
+      flags: [
+        { id: id(5), signal: 'device_farm', reasons: ['5 accounts sign in on the same device.'], created_at: hours(-6), resolved_at: null },
+        { id: id(6), signal: 'robotic_timing', reasons: ['Answer times over the last 5 rounds hardly vary (2.1% spread over 68 answers; people usually vary 30% or more).'], created_at: hours(-3), resolved_at: null },
+        { id: id(8), signal: 'shared_network', reasons: ['9 accounts used the same network address within 24 hours (common on mobile networks).'], created_at: hours(-2), resolved_at: null },
+      ],
+      withheld: [{ id: id(9), amount: 34, reason: 'round', status: 'pending', created_at: hours(-1) }, { id: id(4), amount: 20, reason: 'challenge', status: 'pending', created_at: hours(-1) }],
+      withheld_pending_rp: 54, changes: [],
+    }],
+    'GET /admin/risk': [200, paged([
+      { id: id(8), name: 'Player 4821', risk_score: 80, risk_state: 'pause', signals: ['device_farm', 'robotic_timing', 'shared_network'], open_flags: 4, withheld_rp: 54, last_flagged: hours(-2) },
+      { id: id(9), name: 'Emeka', risk_score: 45, risk_state: 'hold', signals: ['impossible_streak'], open_flags: 1, withheld_rp: 0, last_flagged: hours(-5) },
+      { id: id(7), name: 'Mama Tolu', risk_score: 15, risk_state: 'ok', signals: ['multiple_accounts_on_device'], open_flags: 1, withheld_rp: 0, last_flagged: day(-3) },
+      { id: id(6), name: 'Player 7710', risk_score: 15, risk_state: 'ok', signals: ['shared_network', 'network_signup_burst'], open_flags: 2, withheld_rp: 0, last_flagged: day(-1) },
+    ], 4)],
     'GET /admin/prize-pools': [200, paged([
       { id: id(2), title: 'Weekly Quick Round prize', sponsor: 'Indomie', mode: 'quick', period_start: day(-3), period_end: day(4), total_rp: 50000, winners_count: 5, status: 'live' },
       { id: id(3), title: 'Daily Puzzle champions', sponsor: 'MTN', mode: 'daily', period_start: day(-8), period_end: day(-1), total_rp: 10000, winners_count: 3, status: 'settled' },
@@ -134,6 +152,8 @@
       if (screen === 'menu') document.getElementById('menu').click();
       if (screen === 'idle') openIdleWarning(45000);
       if (screen === 'export') button('Export Excel')?.click();
+      if (screen === 'clear') button('Clear player')?.click();
+      if (screen === 'riskplayer') document.querySelector('h2:nth-of-type(1)');
     }, 500);
   });
 })();
