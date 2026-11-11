@@ -55,6 +55,24 @@ describe('admin console files', () => {
       expect(response.headers['cache-control']).toBe('no-store');
     }
     expect((await app.inject({ method: 'GET', url: '/admin-ui/secrets.env' })).statusCode).toBe(404);
+    for (const url of ['/admin-ui/__proto__', '/admin-ui/constructor', '/admin-ui/Inter-OFL.txt', '/admin-ui/..%2F.env']) {
+      expect((await app.inject({ method: 'GET', url })).statusCode, url).toBe(404);
+    }
+  });
+
+  it('serves the brand fonts from our own server, cached for a week', async () => {
+    for (const name of ['Inter.ttf', 'Fredoka.ttf']) {
+      const response = await app.inject({ method: 'GET', url: `/admin-ui/${name}` });
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['content-type']).toBe('font/ttf');
+      expect(response.headers['cache-control']).toBe('public, max-age=604800');
+      expect(response.rawPayload.length).toBeGreaterThan(100_000);
+    }
+    const css = (await app.inject({ method: 'GET', url: '/admin-ui/style.css' })).payload;
+    expect(css).toMatch(/@font-face \{ font-family: 'Inter'; src: url\('\/admin-ui\/Inter\.ttf'\)/);
+    expect(css).not.toMatch(/https?:\/\//); // nothing loaded from other sites
+    const html = (await app.inject({ method: 'GET', url: '/admin-ui' })).headers['content-security-policy'];
+    expect(html).toContain("font-src 'self'");
   });
 
   it('never puts server data into the page as HTML', () => {

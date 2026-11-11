@@ -44,7 +44,10 @@ describe('sponsors (bug 1: added sponsors never showed)', () => {
   it('lists every sponsor, newest first, to viewers too', async () => {
     const name = `Sponsor ${randomUUID().slice(0, 6)}`;
     expect((await post('/admin/sponsors', { name, contact: 'ads@example.com' })).statusCode).toBe(201);
-    const list = (await get('/admin/sponsors', viewer)).json().rows;
+    // Other test files add sponsors at the same time, so look this one up by name.
+    const list = (await get(`/admin/sponsors?q=${encodeURIComponent(name)}`, viewer)).json().rows;
+    expect(list).toHaveLength(1);
+    expect((await get('/admin/sponsors', viewer)).json().rows.length).toBeGreaterThanOrEqual(1);
     expect(list[0]).toMatchObject({ name, contact: 'ads@example.com', campaigns: 0, prize_pools: 0, paid_kobo: 0 });
   });
 

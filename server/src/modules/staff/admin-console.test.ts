@@ -140,7 +140,7 @@ describe('bug 3: buttons', () => {
     expect(rows[1]!.querySelector('button')!.textContent).toBe('Replace');
   });
 
-  it('approving a withdrawal twice quickly sends one request', async () => {
+  it('approving asks first, and a double tap on the confirm sends one request', async () => {
     let posts = 0;
     const ui = await openConsole(server({
       'GET /admin/withdrawals': [200, { rows: [{ id: 'w1', user_id: '43850643-d587-40aa-8ce5-8e022e57796e', method: 'airtime', amount_rp: 400, amount_kobo: 40000, status: 'in_review', reason: null, hold_until: null, created_at: '2026-11-10T21:31:59Z', account_last4: '2347' }], total: 1, page: 1, page_size: 25 }],
@@ -150,9 +150,13 @@ describe('bug 3: buttons', () => {
         return [200, { id: 'w1', status: 'approved' }];
       },
     }), { hash: '#withdrawals' });
-    const approve = ui.button('Approve')!;
-    approve.click();
-    approve.click();
+    await ui.click(ui.button('Approve'));
+    const dialog = ui.document.querySelector('.dialog')!;
+    expect(dialog.textContent).toContain('Approve 400 RP (₦400.00)?');
+    expect(dialog.textContent).toContain('the sign-up phone ••2347');
+    const confirm = ui.button('Approve', dialog)!;
+    confirm.click();
+    confirm.click();
     await ui.settle();
     await new Promise((resolve) => setTimeout(resolve, 10));
     await ui.settle();
@@ -370,7 +374,7 @@ describe('step 4: detail pages and idle sign-out', () => {
     expect(text).toContain('•••• 2347');
     expect(text).toContain('Called the player.');
     expect(text).toContain('Checking activity');
-    expect(text).toContain('1 of these devices were also used by other accounts');
+    expect(text).toContain('1 of these devices was also used by other accounts');
     expect(text).toContain('-400');
     expect(ui.calls.some((c) => c.path === `/admin/users/${PLAYER}/ledger`)).toBe(true);
     ui.fill('textarea[name="body"]', '  Confirmed the payout account.  ');
@@ -474,3 +478,35 @@ describe('step 5: exports', () => {
 });
 
 const ADMIN_ME_BASE = { id: '00000000-0000-4000-8000-000000000001', email: 'admin@test.globerush', csrf: 'csrf' };
+
+describe('step 6: phone width and confirmations', () => {
+  it('the menu button opens and closes the page list, and closes after choosing a page', async () => {
+    const ui = await openConsole(server({ 'GET /admin/overview': [500, null], 'GET /admin/withdrawals': [200, { rows: [], total: 0, page: 1, page_size: 25 }] }));
+    const menu = ui.document.getElementById('menu')!;
+    const navEl = ui.document.getElementById('nav')!;
+    expect(menu.hidden).toBe(false);
+    await ui.click(menu);
+    expect(navEl.classList.contains('open')).toBe(true);
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+    await ui.go('#withdrawals');
+    expect(navEl.classList.contains('open')).toBe(false);
+    expect(menu.textContent).toBe('Menu');
+  });
+
+  it('the menu button is hidden on the sign-in screen', async () => {
+    const ui = await openConsole(async () => [401, { error: 'unauthorized' }], { me: undefined });
+    ui.window.eval('showLogin()');
+    await ui.settle();
+    expect(ui.document.getElementById('menu')!.hidden).toBe(true);
+  });
+
+  it('Cancel in a confirmation box sends nothing', async () => {
+    const ui = await openConsole(server({
+      'GET /admin/withdrawals': [200, { rows: [{ id: 'w1', user_id: '43850643-d587-40aa-8ce5-8e022e57796e', method: 'airtime', amount_rp: 400, amount_kobo: 40000, status: 'in_review', reason: null, hold_until: null, created_at: '2026-11-10T21:31:59Z', account_last4: '2347' }], total: 1, page: 1, page_size: 25 }],
+    }), { hash: '#withdrawals' });
+    await ui.click(ui.button('Approve'));
+    await ui.click(ui.button('Cancel', ui.document.querySelector('.dialog')!));
+    expect(ui.document.querySelector('.dialog')).toBeNull();
+    expect(ui.calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+});

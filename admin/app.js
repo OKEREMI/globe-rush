@@ -10,6 +10,7 @@ function showLogin(why) {
   state.me = null;
   if (typeof closeIdleWarning === 'function') closeIdleWarning();
   nav().hidden = true;
+  document.getElementById('menu').hidden = true;
   document.getElementById('who').textContent = '';
   if (why === 'idle') toast(ERRORS.session_idle, false);
   const form = h('form', {},
@@ -66,7 +67,32 @@ const pages = {
   staff: { title: 'Staff', role: 'admin', render: staffPage },
 };
 
+/** The menu button at phone width opens and closes the page list. */
+function setupMenu() {
+  const button = document.getElementById('menu');
+  if (!button || button.dataset.ready) return;
+  button.dataset.ready = 'yes';
+  button.addEventListener('click', () => {
+    const open = !nav().classList.contains('open');
+    nav().classList.toggle('open', open);
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Close' : 'Menu';
+  });
+}
+
+function closeMenu() {
+  const button = document.getElementById('menu');
+  nav().classList.remove('open');
+  if (button) {
+    button.setAttribute('aria-expanded', 'false');
+    button.textContent = 'Menu';
+  }
+}
+
 function drawNav(current) {
+  setupMenu();
+  closeMenu();
+  document.getElementById('menu').hidden = false;
   nav().hidden = false;
   nav().replaceChildren(
     ...Object.entries(pages)
@@ -165,7 +191,11 @@ async function overviewPage() {
 async function withdrawalsPage(_arg, params) {
   const review = async (button, row, action) => {
     let reason;
-    if (action !== 'approve') {
+    if (action === 'approve') {
+      const to = row.method === 'bank' ? `${row.bank_name} ••${row.account_last4}` : `the sign-up phone ••${row.account_last4}`;
+      const ok = await confirmBox({ title: `Approve ${num(row.amount_rp)} RP (${naira(row.amount_kobo)})?`, body: `It will be sent to ${to} within a few minutes.`, confirm: 'Approve' });
+      if (!ok) return;
+    } else {
       reason = await confirmBox({
         title: action === 'reject' ? 'Reject this withdrawal?' : 'Hold this withdrawal?',
         body: action === 'reject' ? `${num(row.amount_rp)} RP go back to the player's wallet.` : 'It stays waiting until someone approves or rejects it.',
@@ -344,7 +374,7 @@ async function userRecordPage(userId, params) {
       h('td', {}, d.method === 'bank' ? 'Bank' : 'Airtime'), h('td', {}, d.bank_name ? `${d.bank_name} ••${d.account_last4}` : `Sign-up phone ••${d.account_last4 || ''}`), h('td', {}, d.resolved_name || '—'), h('td', {}, when(d.created_at)), h('td', {}, pill(d.status)))),
       'No payout accounts added.'),
     h('h2', {}, 'Devices'),
-    sharedDevices ? h('div', { class: 'msg err' }, `${sharedDevices} of these devices were also used by other accounts. Check before approving payouts.`) : '',
+    sharedDevices ? h('div', { class: 'msg err' }, `${sharedDevices === 1 ? '1 of these devices was' : `${sharedDevices} of these devices were`} also used by other accounts. Check before approving payouts.`) : '',
     table(['Device (hashed)', 'Check', 'First seen', 'Last seen', '#Other accounts'], r.devices.map((d) => h('tr', {},
       h('td', {}, h('code', {}, d.device)), h('td', {}, d.integrity_verdict || '—'), h('td', {}, when(d.first_seen)), h('td', {}, when(d.last_seen)),
       h('td', { class: 'num' }, d.other_accounts ? h('span', { class: 'pill failed' }, num(d.other_accounts)) : '0'))),

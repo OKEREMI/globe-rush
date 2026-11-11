@@ -561,12 +561,13 @@ describe('correcting ad income', () => {
 describe('withdrawals table and money days (console step 3)', () => {
   it('lists withdrawals 25 a page, finds by account last 4 and player id, filters and sorts', async () => {
     const { userId } = await newPlayer({ rp: 9000 });
-    const ending = String(1000 + Math.floor(Math.random() * 8000));
+    // 9100-9899: no other test uses these endings (they use 6789, 0000, 8888, 9999).
+    const ending = String(9100 + Math.floor(Math.random() * 800));
     const destination = (await addBank(userId, account(ending))).json().id as string;
     await withdraw(userId, destination, 2000);
     await withdraw(userId, destination, 3000);
     const list = async (query: string) => (await app.inject({ method: 'GET', url: `/admin/withdrawals?${query}`, headers: admin })).json();
-    const byLast4 = await list(`q=${ending}&sort=amount&dir=asc`);
+    const byLast4 = await list(`q=${ending}&sort=amount&dir=asc&page_size=100`);
     expect(byLast4.rows.filter((r: { user_id: string }) => r.user_id === userId).map((r: { amount_rp: number }) => r.amount_rp)).toEqual([2000, 3000]);
     const byPlayer = await list(`q=${userId.slice(0, 8)}`);
     expect(byPlayer.rows.every((r: { user_id: string; id: string }) => r.user_id.startsWith(userId.slice(0, 8)) || r.id.startsWith(userId.slice(0, 8)))).toBe(true);

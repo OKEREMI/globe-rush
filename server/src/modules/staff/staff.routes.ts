@@ -184,36 +184,40 @@ export function registerStaffRoutes(app: FastifyInstance, deps: AdminDeps, guard
   );
 }
 
-const UI_FILES: Record<string, string> = {
-  'index.html': 'text/html; charset=utf-8',
-  'core.js': 'text/javascript; charset=utf-8',
-  'table.js': 'text/javascript; charset=utf-8',
-  'app.js': 'text/javascript; charset=utf-8',
-  'style.css': 'text/css; charset=utf-8',
+const UI_FILES: Record<string, { type: string; path?: string; cache?: string }> = {
+  'index.html': { type: 'text/html; charset=utf-8' },
+  'style.css': { type: 'text/css; charset=utf-8' },
+  'core.js': { type: 'text/javascript; charset=utf-8' },
+  'table.js': { type: 'text/javascript; charset=utf-8' },
+  'app.js': { type: 'text/javascript; charset=utf-8' },
+  // The brand fonts (SIL Open Font License, see admin/fonts). They never change, so browsers keep them a week.
+  'Inter.ttf': { type: 'font/ttf', path: 'fonts/Inter.ttf', cache: 'public, max-age=604800' },
+  'Fredoka.ttf': { type: 'font/ttf', path: 'fonts/Fredoka.ttf', cache: 'public, max-age=604800' },
 };
 
 /** Serves the admin console's files (an allow-list) with strict security headers. */
 export function registerAdminUi(app: FastifyInstance, uiDir: string): void {
   const files = new Map<string, Buffer>();
-  for (const name of Object.keys(UI_FILES)) {
+  for (const [name, spec] of Object.entries(UI_FILES)) {
     try {
-      files.set(name, readFileSync(join(uiDir, name)));
+      files.set(name, readFileSync(join(uiDir, spec.path ?? name)));
     } catch {
       // Missing in this deployment: that file answers 404.
     }
   }
   const send = (name: string, reply: FastifyReply) => {
     const body = files.get(name);
-    if (!body) return reply.code(404).send({ error: 'not_found' });
+    const spec = UI_FILES[name];
+    if (!body || !spec) return reply.code(404).send({ error: 'not_found' });
     return reply
-      .header('content-type', UI_FILES[name])
-      .header('cache-control', 'no-store')
+      .header('content-type', spec.type)
+      .header('cache-control', spec.cache ?? 'no-store')
       .header('x-frame-options', 'DENY')
       .header('x-content-type-options', 'nosniff')
       .header('referrer-policy', 'no-referrer')
       .header(
         'content-security-policy',
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
       )
       .send(body);
   };
