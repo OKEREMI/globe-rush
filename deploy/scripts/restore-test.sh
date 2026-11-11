@@ -11,7 +11,13 @@ DIR=$(mktemp -d)
 export GR_CONFIG_DIR="$DIR"
 PROJECT=globe-rush-restore
 compose() { docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.local.yml "$@"; }
-cleanup() { compose down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$DIR"; }
+# Backup files belong to the container's postgres user: remove them from a
+# container, so cleanup also works where this script isn't root (CI).
+cleanup() {
+  compose down -v --remove-orphans >/dev/null 2>&1 || true
+  docker run --rm -v "$DIR:/scratch" --entrypoint sh globe-rush-postgres:17 -c 'rm -rf /scratch/* /scratch/.[!.]*' >/dev/null 2>&1 || true
+  rm -rf "$DIR" 2>/dev/null || true
+}
 trap cleanup EXIT
 pw() { openssl rand -hex 16; }
 mkdir -p "$DIR/backups" && chmod 777 "$DIR/backups"
