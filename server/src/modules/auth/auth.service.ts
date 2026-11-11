@@ -3,6 +3,7 @@ import { checkDeviceFarm } from '../risk/account-checks.js';
 import { checkNetwork, recordNetwork } from '../risk/network.js';
 import { raiseFlag } from '../risk/risk.service.js';
 import type pg from 'pg';
+import { writeAudit } from '../staff/staff.service.js';
 import { withTransaction } from '../../db/postgres.js';
 import { configForUser, getLiveConfig } from '../config/config.service.js';
 import { AuthError } from './auth.errors.js';
@@ -149,8 +150,14 @@ export function signIn(
   });
 }
 
-/** Birth month and year can be set once. Below the minimum age, nothing is stored. */
-export function setAge(
+/**
+ * Birth month and year can be set once. Below the country's minimum age
+ * (`min_age`, 18 in Nigeria for v1), nothing is stored and the account made
+ * at the code step is anonymised at once: under the NDPA a child's data needs
+ * verified parent consent, so none is kept. The refusal is sent after that
+ * clean-up is saved.
+ */
+export async function setAge(
   pool: pg.Pool,
   input: { userId: string; birthYear: number; birthMonth: number; today?: Date },
 ): Promise<UserSummary> {
@@ -158,18 +165,22 @@ export function setAge(
   if (!isValidBirthDate(input.birthYear, input.birthMonth, today)) {
     throw new AuthError('invalid_birth_date', 400);
   }
-  return withTransaction(pool, async (client) => {
-    const user = await client.query<{ country: string; birth_year: number | null }>(
-      'SELECT country, birth_year FROM users WHERE id = $1 FOR UPDATE',
+  const outcome = await withTransaction(pool, async (client) => {
+    const user = await client.query<{ country: string; birth_year: number | null; status: string }>(
+      'SELECT country, birth_year, status FROM users WHERE id = $1 FOR UPDATE',
       [input.userId],
     );
     const row = user.rows[0]!;
+    // A closed account (deleted, or refused as under age) can't be reused with
+    // an access token that has not expired yet.
+    if (row.status === 'deleted') throw new AuthError('unauthorized', 401);
     if (row.birth_year !== null) {
       throw new AuthError('age_already_set', 409);
     }
     const minAge = (await getLiveConfig(client, row.country))?.config.min_age ?? null;
     if (minAge !== null && !hasReachedAge(input.birthYear, input.birthMonth, minAge, today)) {
-      throw new AuthError('below_min_age', 403);
+      await removeUnderAgeAccount(client, input.userId, minAge);
+      return null;
     }
     await client.query(
       'UPDATE users SET birth_year = $2, birth_month = $3, adult_from = $4 WHERE id = $1',
@@ -182,6 +193,19 @@ export function setAge(
     );
     return readUserSummary(client, input.userId);
   });
+  if (!outcome) throw new AuthError('below_min_age', 403);
+  return outcome;
+}
+
+/** Clears the phone number, ends the sessions and closes the account; audited without the birth date. */
+async function removeUnderAgeAccount(client: pg.PoolClient, userId: string, minAge: number): Promise<void> {
+  await client.query(
+    `UPDATE users SET phone_encrypted = NULL, phone_hash = NULL, phone_last4 = NULL, display_name = NULL, status = 'deleted'
+     WHERE id = $1`,
+    [userId],
+  );
+  await client.query(`UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, [userId]);
+  await writeAudit(client, { actor: `user:${userId}`, action: 'below_min_age', entity: 'user', entityId: userId, after: { min_age: minAge } });
 }
 
 export async function recordConsents(

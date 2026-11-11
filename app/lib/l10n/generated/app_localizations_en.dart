@@ -179,6 +179,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Play for XP, boosts and cosmetics. Cash rewards switch on when you turn 18.';
 
   @override
+  String get ageBodyAdultsOnly =>
+      'Only your month and year. Globe Rush is for adults 18+ for now, and your age is never shown to other players.';
+
+  @override
+  String get ageMinorBodyAdultsOnly => 'Globe Rush is for adults 18+ for now.';
+
+  @override
+  String get adultsOnlyTitle => 'Globe Rush is for adults 18+ for now';
+
+  @override
+  String get adultsOnlyBody =>
+      'Thanks for wanting to play. We hope to welcome younger players later, with a parent\'s or guardian\'s permission. We haven\'t kept your phone number.';
+
+  @override
+  String get adultsOnlyOk => 'OK';
+
+  @override
   String get ageFooter => 'You can\'t change this later, so please be honest.';
 
   @override
@@ -684,11 +701,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'One puzzle for everyone in the world, new every day at 1:00 am Nigeria time. You get one scored try, and the fastest correct answers rank highest.';
 
   @override
-  String get faqAgeQ => 'Who can win cash and prizes?';
+  String get faqAgeQ => 'Who can play?';
 
   @override
   String get faqAgeA =>
-      'Cash rewards and prizes are for players aged 18 and over. Younger players play for XP and fun, and have no wallet.';
+      'Globe Rush is for adults aged 18 and over for now. Cash rewards and prizes are for adults only.';
 
   @override
   String get faqComfortQ => 'Can I make the game easier to read or calmer?';
@@ -739,7 +756,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyAgeBody =>
-      'To decide whether cash rewards and prizes are on for you. Under 18, they are always off.';
+      'Only your birth month and year, to check you are 18 or over. If you are under 18, we close the new account and don\'t keep your phone number.';
 
   @override
   String get privacyPlayTitle => 'How you play';
@@ -779,7 +796,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyAdsBody =>
-      'Google AdMob shows the ads and may use your phone\'s advertising ID. Players under 18 only get family-friendly ads that are not personalised.';
+      'Google AdMob shows the ads and may use your phone\'s advertising ID to choose them. Watching ads never earns points or cash.';
 
   @override
   String get privacyNeverTitle => 'What we never do';

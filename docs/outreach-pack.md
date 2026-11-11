@@ -170,7 +170,7 @@ Globe Rush is a free-to-play mobile puzzle game launching in Nigeria (Android). 
 - Planned: brands pay us directly to show their videos, and watching credits Reward Points (switched off until you advise).
 - Reward Points can be withdrawn as bank transfer (including OPay and PalmPay accounts) or airtime through a licensed payment provider (Flutterwave), above a minimum amount, after a review window.
 - One-level referral bonus, paid only after the new player is verified and active, never tied to anyone paying.
-- Under-18s can play for XP and cosmetic items only and never receive cash. A later kids mode would route any money through a guardian account.
+- v1 is for adults only (18+): an under-18 answer at sign-up closes the new account and keeps no phone number. The app also has an XP-only mode for under-18s (no cash ever), switched off; we would only switch it on with your approval. A later kids mode would route any money through a guardian account.
 - We collect phone numbers, device IDs, gameplay data and payout details.
 ```
 
@@ -184,11 +184,11 @@ Globe Rush is a free-to-play mobile puzzle game launching in Nigeria (Android). 
 6. Are offerwall earnings that convert to cash allowed, and do they change our status? The same for videos a brand pays us to show directly, where watching credits Reward Points (decision E8), and for small capped points earned from play, streaks and challenges.
 7. Is a one-level referral bonus with no payment requirement safe from pyramid or referral-scheme rules?
 8. What do we need to comply with the Nigeria Data Protection Act for this data, including consent, storage location and appointing a data protection officer?
-9. How should we handle under-18 users: age gate only, or stronger checks? What would a guardian-linked kids mode require?
+9. We launch adults only (18+) with a self-declared birth month and year. Is a self-declared age gate enough under the NDPA, or are stronger checks needed? What would a guardian-linked kids mode require?
 10. Tax: do we withhold or report anything on player prizes, and how is our own revenue taxed?
 11. Which company structure and registrations do we need before launch?
 12. Which terms of service, prize rules and privacy policy clauses should we have, and can you draft them?
-13. What minimum age should we set for creating an account, and is a guardian's consent needed at any age? Under-18s play for XP and cosmetic items only, and we never record Reward Points for them.
+13. v1 requires players to be 18 or over, because under the NDPA a child's data needs verified parent or guardian consent. When an under-18 answers the age question we close the new account straight away and keep no phone number (only an audit entry with the account id and the age limit). Is that the right handling? If we later want 13–17-year-olds to play for XP only (no cash, no Reward Points ever), what consent and checks would we need?
 14. Ad-earned boosts: a rewarded ad can give +10 seconds or a hint, but a round using one earns XP only, with no Reward Points and no prize rank. A "streak save" boost keeps a streak alive but pays no streak bonus for that day. Does this keep cash rewards legally separate from ad viewing and purely skill based, or is more needed?
 15. Airtime payouts go only to the player's own verified sign-up phone number, with no name match (bank payouts do have a name match). Is that a sufficient check for airtime, and above what amount would more be required?
 16. Points earned before a Game Over count; after watching a video to continue, the rest of the round earns XP only. Does this keep rewards separate from ad viewing?
@@ -230,8 +230,8 @@ A: Yes. Quick Rounds work offline. Your XP shows straight away, and anything els
 Q: What is the Daily Puzzle?
 A: One puzzle for everyone in the world, new every day at 1:00 am Nigeria time. You get one scored try, and the fastest correct answers rank highest.
 
-Q: Who can win cash and prizes?
-A: Cash rewards and prizes are for players aged 18 and over. Younger players play for XP and fun, and have no wallet.
+Q: Who can play?
+A: Globe Rush is for adults aged 18 and over for now. Cash rewards and prizes are for adults only.
 
 Q: Can I make the game easier to read or calmer?
 A: Yes. In Profile, turn on Large text for bigger words and buttons, or Calm mode to practise without a timer, with softer effects and fewer ads.
@@ -245,12 +245,12 @@ A short, plain summary of what Globe Rush keeps about you, and why.
 
 What we keep:
 - Your phone number: To sign you in with a code by SMS, and to send airtime only to you.
-- Your age: To decide whether cash rewards and prizes are on for you. Under 18, they are always off.
+- Your age: Only your birth month and year, to check you are 18 or over. If you are under 18, we close the new account and don't keep your phone number.
 - How you play: Your rounds, answers and timings, so our server can score them and keep the game fair.
 - Fair-play checks: A scrambled code for your phone and for your internet address, so one person can't run many accounts. Address codes are deleted after 90 days.
 - Payout details: Only when you add a bank account. We check the account name with your bank, and the app shows only the last 4 digits.
 - Simple counts: A few events, like "round finished", sent only to our own server, with no names or phone numbers. We use no other analytics companies.
-- Ads: Google AdMob shows the ads and may use your phone's advertising ID. Players under 18 only get family-friendly ads that are not personalised.
+- Ads: Google AdMob shows the ads and may use your phone's advertising ID to choose them. Watching ads never earns points or cash.
 
 What we never do:
 - We never sell your data.
@@ -264,4 +264,4 @@ Your choices:
 This is a short summary. The full Privacy Policy will be added here before launch.
 ```
 
-When the answers come back, update rows S1, S2, E2, E4 and E8 and `TBD_MIN_AGE` in `decisions.md` and `CLAUDE.md`, and the Regulation risk in `prd.md`.
+When the answers come back, update rows S1, S2, E2, E4 and E8 and the minimum age in `decisions.md` and `CLAUDE.md`, and the Regulation risk in `prd.md`.

@@ -394,6 +394,36 @@ abstract class AppLocalizations {
   /// **'Play for XP, boosts and cosmetics. Cash rewards switch on when you turn 18.'**
   String get ageMinorBody;
 
+  /// No description provided for @ageBodyAdultsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only your month and year. Globe Rush is for adults 18+ for now, and your age is never shown to other players.'**
+  String get ageBodyAdultsOnly;
+
+  /// No description provided for @ageMinorBodyAdultsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe Rush is for adults 18+ for now.'**
+  String get ageMinorBodyAdultsOnly;
+
+  /// No description provided for @adultsOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe Rush is for adults 18+ for now'**
+  String get adultsOnlyTitle;
+
+  /// No description provided for @adultsOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for wanting to play. We hope to welcome younger players later, with a parent\'s or guardian\'s permission. We haven\'t kept your phone number.'**
+  String get adultsOnlyBody;
+
+  /// No description provided for @adultsOnlyOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get adultsOnlyOk;
+
   /// No description provided for @ageFooter.
   ///
   /// In en, this message translates to:
@@ -1249,13 +1279,13 @@ abstract class AppLocalizations {
   /// No description provided for @faqAgeQ.
   ///
   /// In en, this message translates to:
-  /// **'Who can win cash and prizes?'**
+  /// **'Who can play?'**
   String get faqAgeQ;
 
   /// No description provided for @faqAgeA.
   ///
   /// In en, this message translates to:
-  /// **'Cash rewards and prizes are for players aged 18 and over. Younger players play for XP and fun, and have no wallet.'**
+  /// **'Globe Rush is for adults aged 18 and over for now. Cash rewards and prizes are for adults only.'**
   String get faqAgeA;
 
   /// No description provided for @faqComfortQ.
@@ -1345,7 +1375,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyAgeBody.
   ///
   /// In en, this message translates to:
-  /// **'To decide whether cash rewards and prizes are on for you. Under 18, they are always off.'**
+  /// **'Only your birth month and year, to check you are 18 or over. If you are under 18, we close the new account and don\'t keep your phone number.'**
   String get privacyAgeBody;
 
   /// No description provided for @privacyPlayTitle.
@@ -1411,7 +1441,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyAdsBody.
   ///
   /// In en, this message translates to:
-  /// **'Google AdMob shows the ads and may use your phone\'s advertising ID. Players under 18 only get family-friendly ads that are not personalised.'**
+  /// **'Google AdMob shows the ads and may use your phone\'s advertising ID to choose them. Watching ads never earns points or cash.'**
   String get privacyAdsBody;
 
   /// No description provided for @privacyNeverTitle.

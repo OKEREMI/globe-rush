@@ -230,7 +230,7 @@ void main() {
   group('Privacy and data (M7b step 2)', () {
     testWidgets('says what we keep, with the retention days from config', (tester) async {
       final services = await m7bServices(tester);
-      await pumpApp(tester, PrivacyScreen(services: services), height: 2600);
+      await pumpApp(tester, PrivacyScreen(services: services), height: 3200);
       expect(find.text(l10n.privacyPhoneTitle), findsOneWidget);
       expect(find.text(l10n.privacyChecksBody(90)), findsOneWidget);
       expect(find.text(l10n.privacyPayoutTitle), findsOneWidget);
@@ -240,14 +240,14 @@ void main() {
 
     testWidgets('under 18: no payout details row', (tester) async {
       final services = await m7bServices(tester, adult: false);
-      await pumpApp(tester, PrivacyScreen(services: services), height: 2600);
+      await pumpApp(tester, PrivacyScreen(services: services), height: 3200);
       expect(find.text(l10n.privacyPayoutTitle), findsNothing);
       expect(find.text(l10n.privacyAgeTitle), findsOneWidget);
     });
 
     testWidgets('without the retention days in config, says "a short time"', (tester) async {
       final services = await m7bServices(tester, config: {'support': publicConfig()['support']});
-      await pumpApp(tester, PrivacyScreen(services: services), height: 2600);
+      await pumpApp(tester, PrivacyScreen(services: services), height: 3200);
       expect(find.text(l10n.privacyChecksBodyNoDays), findsOneWidget);
     });
 
@@ -278,7 +278,7 @@ void main() {
       }
       expect(l10n.privacyNeverPermissions, contains('contacts'));
       expect(l10n.privacyEventsBody, contains('only to our own server'));
-      expect(l10n.privacyAdsBody, contains('not personalised'));
+      expect(l10n.privacyAdsBody, contains('never earns points or cash'));
     });
   });
 
