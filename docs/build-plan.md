@@ -116,9 +116,11 @@ This phone does not prove the 2 GB target; the real 2 GB test is on the checklis
 All boxes ticked before the first real payout.
 
 - [ ] Gate 1 passed: ad network confirmed in writing; Flutterwave onboarding complete
+- [ ] Test the invite link through a Play internal testing install before invites go live (needs Play Console)
 - [ ] Retest all of M5 before the pilot (Gate 2): every NOT TESTED item in the M5 device test record, plus the real Flutterwave sandbox check
 - [ ] Gate 2 passed: lawyer's written answers received; terms, prize rules and privacy policy live in the app
 - [ ] Privacy policy covers the legal name collected at the first bank withdrawal (decision S12) and account deletion (S11)
+- [ ] Privacy policy covers fair-play checks: keyed hashes of network addresses kept 90 days, device and play-pattern checks, and that a person reviews every hold (decisions S14–S17)
 - [ ] All `TBD_` values replaced in production config (RP rate, minimum payouts)
 - [ ] First sponsor signed and prize pool funded in the payout balance
 - [ ] Working capital set aside for at least 60 days of payouts
