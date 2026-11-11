@@ -46,10 +46,14 @@ PostgreSQL holds everything. The ledger is the source of truth for XP and RP; ba
 | prize_awards | id, pool_id, user_id, rank, rp_amount | Unique (pool_id, user_id) |
 | sponsors | id, name, logo_url, contact, notes | |
 | offer_events | id, user_id, provider, provider_txn_id (unique), payout_usd_micros, rp_amount, status (credited, reversed) | |
-| referrals | referrer_id, referred_id (unique), status (pending, qualified, paid, blocked) | |
 | ledger_entries | id, user_id, currency (XP, RP), amount (signed), reason, ref_type, ref_id, reversal_of, available_at, created_at | Append-only: no row ever changes. Unique (currency, reason, ref_type, ref_id) |
-| withdrawals | id, user_id, method (bank, airtime; mobile_money in later countries), amount_rp, amount_kobo, destination (encrypted), provider, provider_ref, status (requested, in_review, approved, sent, paid, failed, reversed), created_at | |
-| payout_destinations | id, user_id, method, details_hash, verified_name | details_hash unique across users. Airtime destinations are only the user's verified sign-up phone, so `verified_name` stays empty |
+| withdrawals | id, user_id, idempotency_key (unique per user), method (bank, airtime; mobile_money later), destination_id, amount_rp, amount_kobo, fee_kobo, rate_rp, rate_kobo, payout_reference (unique, made once), provider, provider_transfer_id, status (in_review, held, approved, sending, sent, paid, failed, rejected, cancelled), hold_until, reviewer_id, reason, timestamps | Debit written at request with `available_at = now()`; failed, rejected and cancelled withdrawals get a reversal entry |
+| payout_destinations | id, user_id, method, bank_code, account_number (encrypted), account_last4, details_hash, resolved_name, name_match, verified_at, status | details_hash unique across users. Airtime destinations are only the user's verified sign-up phone, with no name |
+| user_identity | user_id, legal_name (encrypted), id_check_status, id_checked_at | Legal name collected at the first bank withdrawal (S12); BVN/NIN hook above `identity_check_min_kobo` |
+| staff_users, staff_sessions | email, password_hash, totp_secret (encrypted), role (viewer, reviewer, admin); session token hash, totp_passed, expiry | T13 |
+| referral_codes, referrals | user_id, code; referrer_id, referred_id (unique), source, status (joined, verified, qualified, paid, blocked), play_days, block_reason | E10, behind the `referrals` flag |
+| ad_revenue_daily, sponsor_payments | day, network, amount_usd_micros, usd_to_kobo, entered_by; sponsor_id, amount_kobo, received_on, reference | Income side of the 40% payout limit |
+| adjustment_requests | user_id, amount, reason, requested_by, approved_by | Large manual adjustments need a second admin |
 | risk_flags | id, user_id, signal, score, details (jsonb), resolved_by, resolved_at | |
 | country_config | country, version, config (jsonb), changed_by, changed_at | Versioned; latest version is live |
 | audit_log | id, actor, action, entity, entity_id, before, after, at | Every admin and money action |

@@ -3,24 +3,29 @@ import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { buildApp } from '../../app.js';
 import { appPool } from '../../test/db.js';
+import { staffHeaders, TEST_STAFF_KEY } from '../../test/staff.js';
 import type { CountryConfig } from './config.schema.js';
 import { getLiveConfig, publishConfig, toCreditPolicy } from './config.service.js';
 
-const TOKEN = 'test-admin-token';
-const auth = { authorization: `Bearer ${TOKEN}` };
 const up = async () => {};
+let auth: Record<string, string>;
 
 let pool: pg.Pool;
 let app: FastifyInstance;
 let nigeria: CountryConfig;
 
-function build(adminToken?: string): FastifyInstance {
-  return buildApp({ checks: { postgres: up, redis: up }, config: { pool, adminToken } });
+function build(withAdmin = true): FastifyInstance {
+  return buildApp({
+    checks: { postgres: up, redis: up },
+    config: { pool },
+    ...(withAdmin ? { admin: { pool, staffKey: TEST_STAFF_KEY, secureCookies: false } } : {}),
+  });
 }
 
 beforeAll(async () => {
   pool = appPool();
-  app = build(TOKEN);
+  app = build();
+  auth = await staffHeaders(pool, 'admin');
   nigeria = (await getLiveConfig(pool, 'NG'))!.config;
 });
 
@@ -113,13 +118,12 @@ describe('publishing config', () => {
     await publish('XB', nigeria);
     await publish('XB', { ...nigeria, daily_rp_cap: 200 });
 
-    const versions = await pool.query(
+    const versions = await pool.query<{ changed_by: string }>(
       `SELECT changed_by FROM country_config WHERE country = 'XB'`,
     );
-    expect(versions.rows).toEqual([
-      { changed_by: 'bootstrap-admin' },
-      { changed_by: 'bootstrap-admin' },
-    ]);
+    // The signed-in staff member, never a shared name.
+    expect(versions.rows).toHaveLength(2);
+    for (const row of versions.rows) expect(row.changed_by).toMatch(/^staff:admin-.*@test\.globerush$/);
     const audit = await pool.query<{ before: CountryConfig; after: CountryConfig }>(
       `SELECT before, after FROM audit_log WHERE entity_id = 'XB:2'`,
     );
@@ -152,16 +156,23 @@ describe('publishing config', () => {
 
 describe('admin access', () => {
   it.each([
-    ['no token', {}],
-    ['a wrong token', { authorization: 'Bearer wrong' }],
+    ['no session', {}],
+    ['a wrong session', { cookie: 'gr_staff=wrong' }],
   ])('rejects %s', async (_label, headers) => {
     expect((await publish('XE', nigeria, headers)).statusCode).toBe(401);
     const read = await app.inject({ method: 'GET', url: '/admin/config/NG', headers });
     expect(read.statusCode).toBe(401);
   });
 
-  it('switches the admin endpoints off when no token is set', async () => {
-    const closed = build(undefined);
+  it('only an admin may publish; a viewer can read', async () => {
+    const viewer = await staffHeaders(pool, 'viewer');
+    expect((await publish('XE', nigeria, viewer)).statusCode).toBe(403);
+    const read = await app.inject({ method: 'GET', url: '/admin/config/NG', headers: viewer });
+    expect(read.statusCode).toBe(200);
+  });
+
+  it('switches the admin endpoints off without staff logins', async () => {
+    const closed = build(false);
     const response = await closed.inject({ method: 'GET', url: '/admin/config/NG', headers: auth });
     expect(response.statusCode).toBe(404);
     await closed.close();

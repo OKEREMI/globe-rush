@@ -262,6 +262,124 @@ abstract final class AppIcons {
     );
   }
 
+  /// Search (bank picker).
+  static void search(Canvas c, Paint p) {
+    c.drawCircle(const Offset(11, 11), 7, p);
+    _line(c, p, 16.5, 16.5, 21, 21);
+  }
+
+  /// The invite sheet's gift (Referral.png).
+  static void gift(Canvas c, Paint p) {
+    _roundRect(c, p, 3, 8, 18, 4, 1);
+    _roundRect(c, p, 5, 12, 14, 9, 1);
+    _line(c, p, 12, 8, 12, 21);
+    c.drawPath(
+      Path()
+        ..moveTo(12, 8)
+        ..cubicTo(9, 8, 6.5, 6.2, 8, 4.4)
+        ..cubicTo(9.6, 2.6, 12, 4.8, 12, 8)
+        ..cubicTo(12, 4.8, 14.4, 2.6, 16, 4.4)
+        ..cubicTo(17.5, 6.2, 15, 8, 12, 8),
+      p,
+    );
+  }
+
+  /// A friend joining (Referral.png).
+  static void userPlus(Canvas c, Paint p) {
+    c.drawCircle(const Offset(9, 7.5), 4, p);
+    c.drawPath(
+      Path()
+        ..moveTo(2.5, 21)
+        ..lineTo(2.5, 19)
+        ..arcToPoint(const Offset(6.5, 15), radius: const Radius.circular(4))
+        ..lineTo(11.5, 15)
+        ..arcToPoint(const Offset(15.5, 19), radius: const Radius.circular(4))
+        ..lineTo(15.5, 21),
+      p,
+    );
+    _line(c, p, 19, 8, 19, 14);
+    _line(c, p, 16, 11, 22, 11);
+  }
+
+  static void chat(Canvas c, Paint p) {
+    c.drawPath(
+      Path()
+        ..moveTo(21, 15)
+        ..arcToPoint(const Offset(19, 17), radius: const Radius.circular(2))
+        ..lineTo(7, 17)
+        ..lineTo(3, 21)
+        ..lineTo(3, 5)
+        ..arcToPoint(const Offset(5, 3), radius: const Radius.circular(2))
+        ..lineTo(19, 3)
+        ..arcToPoint(const Offset(21, 5), radius: const Radius.circular(2))
+        ..close(),
+      p,
+    );
+  }
+
+  /// A speech bubble with a handset, for "Share on WhatsApp".
+  static void whatsapp(Canvas c, Paint p) {
+    c.drawPath(
+      Path()
+        ..moveTo(4.6, 17.6)
+        ..arcToPoint(const Offset(7.2, 19.9), radius: const Radius.circular(9), largeArc: true)
+        ..lineTo(3, 21)
+        ..close(),
+      p,
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(9, 8.5)
+        ..cubicTo(9, 11.8, 12, 15, 15.5, 15)
+        ..lineTo(16.4, 13.6)
+        ..lineTo(14.4, 12.6)
+        ..lineTo(13.5, 13.5)
+        ..cubicTo(12.4, 13, 11, 11.6, 10.5, 10.5)
+        ..lineTo(11.4, 9.6)
+        ..lineTo(10.4, 7.6)
+        ..close(),
+      p,
+    );
+  }
+
+  static void instagram(Canvas c, Paint p) {
+    _roundRect(c, p, 3, 3, 18, 18, 5);
+    c.drawCircle(const Offset(12, 12), 4, p);
+    c.drawCircle(const Offset(17.5, 6.5), 0.6, p);
+  }
+
+  /// Bank transfer (Withdraw.png).
+  static void bank(Canvas c, Paint p) {
+    _polyline(c, p, const [Offset(2, 9.5), Offset(12, 3.5), Offset(22, 9.5)], close: true);
+    _line(c, p, 3, 21, 21, 21);
+    for (final x in const [5.0, 9.7, 14.3, 19.0]) {
+      _line(c, p, x, 12, x, 18);
+    }
+  }
+
+  /// Airtime (Withdraw.png).
+  static void phone(Canvas c, Paint p) {
+    _roundRect(c, p, 6.5, 2, 11, 20, 2.5);
+    _line(c, p, 11, 18, 13, 18);
+  }
+
+  /// "Checked for safety" (Withdraw.png).
+  static void shield(Canvas c, Paint p) {
+    c.drawPath(
+      Path()
+        ..moveTo(12, 22)
+        ..cubicTo(12, 22, 20, 18, 20, 12)
+        ..lineTo(20, 5)
+        ..lineTo(12, 2)
+        ..lineTo(4, 5)
+        ..lineTo(4, 12)
+        ..cubicTo(4, 18, 12, 22, 12, 22)
+        ..close(),
+      p,
+    );
+    _polyline(c, p, const [Offset(9, 12), Offset(11, 14), Offset(15, 10)]);
+  }
+
   /// A life in Quick Rounds. Lost lives show as an outline (shape, not colour).
   static void heart(Canvas c, Paint p) {
     c.drawPath(

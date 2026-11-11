@@ -16,6 +16,11 @@ import 'package:app/features/auth/auth_controller.dart';
 import 'package:app/features/boosts/boost_store.dart';
 import 'package:app/features/daily/daily_repository.dart';
 import 'package:app/features/home/home_store.dart';
+import 'package:app/features/home/notices_store.dart';
+import 'package:app/features/prizes/prize_store.dart';
+import 'package:app/features/referrals/referral_store.dart';
+import 'package:app/features/wallet/wallet_store.dart';
+import 'package:app/core/platform/install_referrer.dart';
 import 'package:app/features/rounds/round_repository.dart';
 import 'package:app/features/rounds/round_store.dart';
 import 'package:app/features/rounds/round_sync.dart';
@@ -80,6 +85,7 @@ Future<(AppServices, InMemoryTokenStore)> buildServices(
   FakeServer server, {
   AdProvider? ads,
   NetworkType? network,
+  InstallReferrer? installReferrer,
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final api = ApiClient(server.client, baseUrl: 'http://test');
@@ -119,6 +125,10 @@ Future<(AppServices, InMemoryTokenStore)> buildServices(
         pollEvery: Duration.zero,
       ),
       boosts: BoostStore(auth),
+      wallet: WalletStore(auth),
+      referrals: ReferralStore(auth, prefs, installReferrer ?? NoInstallReferrer()),
+      prizes: PrizeStore(auth),
+      notices: NoticesStore(auth, prefs),
     ),
     store,
   );

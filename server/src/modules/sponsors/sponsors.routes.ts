@@ -1,12 +1,17 @@
+import { listSchema, type ListQuery } from '../staff/listing.js';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { authenticatedUserId } from '../auth/auth.routes.js';
-import { adminGuard } from '../config/config.routes.js';
+import { actorOf } from '../staff/staff.service.js';
+import type { StaffGuard } from '../staff/staff.routes.js';
 import {
   campaignReport,
   completeSponsoredVideo,
   createCampaign,
   createSponsor,
+  listSponsors,
+  sponsorDetails,
+  SPONSOR_SORTABLE,
   nextSponsoredVideo,
   setCampaignStatus,
   type NewCampaign,
@@ -15,7 +20,7 @@ import {
 export interface SponsorRouteDeps {
   pool: pg.Pool;
   jwtSecret: Uint8Array;
-  adminToken?: string;
+  guard?: StaffGuard;
   now?: () => number;
 }
 
@@ -38,8 +43,9 @@ export function registerSponsorRoutes(app: FastifyInstance, deps: SponsorRouteDe
     }),
   );
 
-  if (!deps.adminToken) return;
-  const preHandler = adminGuard(deps.adminToken);
+  const guard = deps.guard;
+  if (!guard) return;
+  const preHandler = guard('admin');
 
   app.post<{ Body: { name: string; logo_url?: string; contact?: string } }>(
     '/admin/sponsors',
@@ -54,10 +60,22 @@ export function registerSponsorRoutes(app: FastifyInstance, deps: SponsorRouteDe
         },
       },
     },
-    async (request, reply) => reply.code(201).send(await createSponsor(pool, request.body)),
+    async (request, reply) => reply.code(201).send(await createSponsor(pool, request.body, actorOf(request.staff!))),
   );
 
-  app.get('/admin/sponsor-campaigns', { preHandler }, () => campaignReport(pool));
+  app.get<{ Querystring: ListQuery }>(
+    '/admin/sponsors',
+    { preHandler: guard('viewer'), schema: { querystring: listSchema(SPONSOR_SORTABLE) } },
+    (request) => listSponsors(pool, request.query),
+  );
+
+  app.get<{ Params: { id: string } }>(
+    '/admin/sponsors/:id',
+    { preHandler: guard('viewer'), schema: { params: { type: 'object', properties: { id: { type: 'string', format: 'uuid' } } } } },
+    (request) => sponsorDetails(pool, request.params.id),
+  );
+
+  app.get('/admin/sponsor-campaigns', { preHandler: guard('viewer') }, () => campaignReport(pool));
 
   app.post<{ Body: NewCampaign }>(
     '/admin/sponsor-campaigns',
@@ -86,7 +104,7 @@ export function registerSponsorRoutes(app: FastifyInstance, deps: SponsorRouteDe
         },
       },
     },
-    async (request, reply) => reply.code(201).send(await createCampaign(pool, request.body)),
+    async (request, reply) => reply.code(201).send(await createCampaign(pool, request.body, actorOf(request.staff!))),
   );
 
   app.post<{ Params: { id: string }; Body: { status: 'live' | 'paused' | 'ended' } }>(
@@ -103,6 +121,6 @@ export function registerSponsorRoutes(app: FastifyInstance, deps: SponsorRouteDe
         },
       },
     },
-    async (request) => setCampaignStatus(pool, request.params.id, request.body.status),
+    async (request) => setCampaignStatus(pool, request.params.id, request.body.status, actorOf(request.staff!)),
   );
 }

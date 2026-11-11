@@ -4,6 +4,7 @@ import { AuthError } from '../auth/auth.errors.js';
 import { configForUser, toCreditPolicy } from '../config/config.service.js';
 import { canEarnRp } from '../puzzles/challenges.service.js';
 import { creditInTransaction } from '../ledger/ledger.service.js';
+import { orderBy, paging, Where, type ListQuery } from '../staff/listing.js';
 import { pickCampaign, startView, type Placement } from './campaigns.js';
 
 // Direct sponsor videos (decision E8, flag off). Only an `rp_offer` view may
@@ -136,26 +137,101 @@ export interface NewCampaign {
   budget_rp: number;
 }
 
-async function audit(client: pg.PoolClient, action: string, entity: string, id: string, after: unknown) {
+async function audit(
+  client: pg.PoolClient,
+  actor: string,
+  action: string,
+  entity: string,
+  id: string,
+  after: unknown,
+) {
   await client.query(
-    `INSERT INTO audit_log (actor, action, entity, entity_id, after) VALUES ('bootstrap-admin', $1, $2, $3, $4)`,
-    [action, entity, id, JSON.stringify(after)],
+    `INSERT INTO audit_log (actor, action, entity, entity_id, after) VALUES ($1, $2, $3, $4, $5)`,
+    [actor, action, entity, id, JSON.stringify(after)],
   );
 }
 
-export function createSponsor(pool: pg.Pool, input: { name: string; logo_url?: string; contact?: string }) {
+export const SPONSOR_SORTABLE = ['added', 'name', 'paid', 'pools'] as const;
+
+/** Every sponsor, newest first, 25 a page, with how much is attached to each. */
+export async function listSponsors(pool: pg.Pool, query: ListQuery = {}) {
+  const where = new Where();
+  const q = query.q?.trim() ?? '';
+  if (q) {
+    const text = where.param(`%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+    where.add(`(s.name ILIKE ${text} OR s.contact ILIKE ${text})`);
+  }
+  where.dateRange('s.created_at', query);
+  const { page, pageSize, offset } = paging(query);
+  const total = await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM sponsors s ${where.sql()}`, where.params);
+  const rows = await pool.query(
+    `SELECT * FROM (
+       SELECT s.id, s.name, s.contact, s.created_at,
+         (SELECT count(*)::int FROM sponsor_campaigns c WHERE c.sponsor_id = s.id) AS campaigns,
+         (SELECT count(*)::int FROM prize_pools p WHERE p.sponsor_id = s.id) AS prize_pools,
+         (SELECT COALESCE(SUM(amount_kobo), 0)::bigint FROM sponsor_payments m WHERE m.sponsor_id = s.id) AS paid_kobo
+       FROM sponsors s ${where.sql()}
+     ) s ${orderBy(query, { added: 's.created_at', name: 'lower(s.name)', paid: 's.paid_kobo', pools: 's.prize_pools' }, { sort: 'added', dir: 'desc' }, 's.id')}
+     LIMIT ${pageSize} OFFSET ${offset}`,
+    where.params,
+  );
+  return { rows: rows.rows.map((row) => ({ ...row, paid_kobo: Number(row.paid_kobo) })), total: total.rows[0]!.n, page, page_size: pageSize };
+}
+
+/** One sponsor with its campaigns, the payments received and its prize pools. */
+export async function sponsorDetails(pool: pg.Pool, id: string) {
+  const sponsor = await pool.query('SELECT id, name, contact, notes, created_at FROM sponsors WHERE id = $1', [id]);
+  if (!sponsor.rows[0]) throw new AuthError('unknown_sponsor', 404);
+  const [campaigns, payments, pools] = await Promise.all([
+    pool.query(
+      `SELECT id, placement, status, budget_views, views_used, rp_per_view, price_per_view_kobo, created_at
+       FROM sponsor_campaigns WHERE sponsor_id = $1 ORDER BY created_at DESC`,
+      [id],
+    ),
+    pool.query(
+      `SELECT p.id, p.amount_kobo::bigint AS amount_kobo, p.received_on, p.reference, s.email AS entered_by, p.entered_at
+       FROM sponsor_payments p LEFT JOIN staff_users s ON s.id = p.entered_by
+       WHERE p.sponsor_id = $1 ORDER BY p.received_on DESC, p.entered_at DESC`,
+      [id],
+    ),
+    pool.query(
+      `SELECT id, title, mode, status, total_rp, period_start, period_end FROM prize_pools WHERE sponsor_id = $1 ORDER BY period_end DESC`,
+      [id],
+    ),
+  ]);
+  const paymentRows = payments.rows.map((row) => ({ ...row, amount_kobo: Number(row.amount_kobo) }));
+  return {
+    sponsor: sponsor.rows[0],
+    campaigns: campaigns.rows,
+    payments: paymentRows,
+    paid_kobo: paymentRows.reduce((sum, row) => sum + row.amount_kobo, 0),
+    pools: pools.rows,
+  };
+}
+
+export function createSponsor(
+  pool: pg.Pool,
+  input: { name: string; logo_url?: string; contact?: string },
+  actor: string,
+) {
+  const name = input.name.trim();
+  if (name.length < 2) throw new AuthError('name_too_short', 400);
   return withTransaction(pool, async (client) => {
+    // One sponsor per name (found in the M5 test: a double tap made two).
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('sponsors'))`);
+    const same = await client.query('SELECT 1 FROM sponsors WHERE lower(name) = lower($1)', [name]);
+    if (same.rowCount) throw new AuthError('sponsor_exists', 409);
     const result = await client.query<{ id: string }>(
       `INSERT INTO sponsors (name, logo_url, contact) VALUES ($1, $2, $3) RETURNING id`,
-      [input.name, input.logo_url ?? null, input.contact ?? null],
+      [name, input.logo_url ?? null, input.contact?.trim() || null],
     );
     const id = result.rows[0]!.id;
-    await audit(client, 'create', 'sponsor', id, input);
+    await audit(client, actor, 'create', 'sponsor', id, input);
     return { id };
   });
 }
 
-export function createCampaign(pool: pg.Pool, input: NewCampaign) {
+export function createCampaign(pool: pg.Pool, input: NewCampaign, actor: string) {
   if (input.placement === 'continue' && input.rp_per_view !== 0) {
     throw new AuthError('continue_videos_pay_no_rp', 400);
   }
@@ -172,16 +248,21 @@ export function createCampaign(pool: pg.Pool, input: NewCampaign) {
       ],
     );
     const id = result.rows[0]!.id;
-    await audit(client, 'create', 'sponsor_campaign', id, input);
+    await audit(client, actor, 'create', 'sponsor_campaign', id, input);
     return { id, status: 'draft' };
   });
 }
 
-export function setCampaignStatus(pool: pg.Pool, id: string, status: 'live' | 'paused' | 'ended') {
+export function setCampaignStatus(
+  pool: pg.Pool,
+  id: string,
+  status: 'live' | 'paused' | 'ended',
+  actor: string,
+) {
   return withTransaction(pool, async (client) => {
     const result = await client.query('UPDATE sponsor_campaigns SET status = $2 WHERE id = $1', [id, status]);
     if (!result.rowCount) throw new AuthError('unknown_campaign', 404);
-    await audit(client, 'set_status', 'sponsor_campaign', id, { status });
+    await audit(client, actor, 'set_status', 'sponsor_campaign', id, { status });
     return { id, status };
   });
 }

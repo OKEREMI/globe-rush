@@ -780,4 +780,467 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get boostGone => 'That boost isn\'t available any more.';
+
+  @override
+  String get walletAvailableToWithdraw => 'Available to withdraw';
+
+  @override
+  String nairaValue(String value) {
+    return '≈ ₦$value';
+  }
+
+  @override
+  String get nairaRateTbd => 'Naira value shows once the Nigeria rate is set';
+
+  @override
+  String get withdraw => 'Withdraw';
+
+  @override
+  String get payoutsNotYet => 'Withdrawals open once the Nigeria rate is set.';
+
+  @override
+  String todayRp(String earned, String cap) {
+    return 'Today: $earned of $cap RP';
+  }
+
+  @override
+  String todayRpNote(String cap) {
+    return 'Play, streaks and challenges add up to $cap RP a day. Prizes and invites don\'t count.';
+  }
+
+  @override
+  String nextPayout(String date) {
+    return 'Next payout: $date';
+  }
+
+  @override
+  String get sponsorPrizes => 'Sponsor prizes';
+
+  @override
+  String prizePoolLine(String sponsor, String total, String date) {
+    return '$sponsor · $total RP · ends $date';
+  }
+
+  @override
+  String get recentActivity => 'Recent activity';
+
+  @override
+  String get noActivity => 'Your points will show here.';
+
+  @override
+  String get activityRound => 'Quick Round';
+
+  @override
+  String get activityStreak => 'Streak bonus';
+
+  @override
+  String get activityChallenge => 'Daily challenge';
+
+  @override
+  String get activityPrize => 'Prize';
+
+  @override
+  String get activityReferral => 'Invite reward';
+
+  @override
+  String get activityWithdrawal => 'Withdrawal';
+
+  @override
+  String get activityReversal => 'Returned to your wallet';
+
+  @override
+  String get activityAdjustment => 'Correction';
+
+  @override
+  String get activitySponsor => 'Sponsor video';
+
+  @override
+  String get activityOffer => 'Offer';
+
+  @override
+  String activityPending(String time) {
+    return '$time · pending';
+  }
+
+  @override
+  String get statusInReview => 'In review';
+
+  @override
+  String get statusPaid => 'Paid';
+
+  @override
+  String get statusFailed => 'Failed';
+
+  @override
+  String get statusSent => 'Sent';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get statusRejected => 'Not approved';
+
+  @override
+  String get inviteFriends => 'Invite friends';
+
+  @override
+  String inviteFriendsBody(String amount, int days) {
+    return 'Earn ₦$amount for each friend who plays on $days days';
+  }
+
+  @override
+  String get sendTo => 'Send to';
+
+  @override
+  String get airtime => 'Airtime';
+
+  @override
+  String get airtimeBody => 'Your verified number only · fastest';
+
+  @override
+  String get bankTransfer => 'Bank transfer';
+
+  @override
+  String get bankBody => 'Any Nigerian bank, incl. OPay and PalmPay';
+
+  @override
+  String get amountLabel => 'Amount';
+
+  @override
+  String allAmount(String amount) {
+    return 'All · $amount';
+  }
+
+  @override
+  String get youReceive => 'You receive';
+
+  @override
+  String get fee => 'Fee';
+
+  @override
+  String get feeFree => 'Free';
+
+  @override
+  String get toLabel => 'To';
+
+  @override
+  String yourNumber(String number) {
+    return '$number (your number)';
+  }
+
+  @override
+  String get safetyNote =>
+      'Every withdrawal is checked for safety before it is sent. This usually takes up to 24 hours.';
+
+  @override
+  String get firstHoldNote =>
+      'Your first withdrawal waits 72 hours, to keep accounts safe.';
+
+  @override
+  String get confirmWithdrawal => 'Confirm withdrawal';
+
+  @override
+  String minimumAmount(String amount) {
+    return 'Minimum ₦$amount';
+  }
+
+  @override
+  String get addBankAccount => 'Add a bank account';
+
+  @override
+  String get errBelowMinimum => 'That\'s below the minimum for this method.';
+
+  @override
+  String get errInsufficient => 'You don\'t have that many points available.';
+
+  @override
+  String get errWalletFrozen =>
+      'Your wallet is paused for a check. We\'ll let you know.';
+
+  @override
+  String get errPayoutsNotAvailable => 'Withdrawals aren\'t open yet.';
+
+  @override
+  String get errIdCheck =>
+      'A larger withdrawal needs an extra identity check. Try a smaller amount for now.';
+
+  @override
+  String get addAccountTitle => 'Add bank account';
+
+  @override
+  String get bank => 'Bank';
+
+  @override
+  String get chooseBank => 'Choose your bank';
+
+  @override
+  String get bankSearchHint => 'Search for your bank';
+
+  @override
+  String get mostUsedBanks => 'Most used';
+
+  @override
+  String get allBanks => 'All banks';
+
+  @override
+  String noBankMatch(String query) {
+    return 'No bank matches “$query”. Check the spelling, or try a shorter name.';
+  }
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get banksUnavailable =>
+      'The bank list couldn\'t load. Check your connection and try again.';
+
+  @override
+  String get accountNumber => 'Account number';
+
+  @override
+  String get legalName => 'Your full name, as on your bank account';
+
+  @override
+  String get legalNameNote =>
+      'We check it matches the bank\'s name. Asked once and kept private.';
+
+  @override
+  String get checkAccount => 'Check and add';
+
+  @override
+  String get errAccountNotFound =>
+      'We couldn\'t find that account. Check the number and bank.';
+
+  @override
+  String get errNameMismatch =>
+      'The name on this account doesn\'t match your name.';
+
+  @override
+  String get errDestinationInUse =>
+      'This account is already used by another Globe Rush player.';
+
+  @override
+  String get errAlreadyAdded => 'You\'ve already added this account.';
+
+  @override
+  String get withdrawalTitle => 'Withdrawal';
+
+  @override
+  String get stepRequested => 'Requested';
+
+  @override
+  String get stepReview => 'Safety check';
+
+  @override
+  String get stepSent => 'Sent';
+
+  @override
+  String get stepPaid => 'Paid';
+
+  @override
+  String waitsUntil(String date) {
+    return 'Waits until $date';
+  }
+
+  @override
+  String get withdrawalFailedBody =>
+      'It wasn\'t sent. Your points are back in your wallet.';
+
+  @override
+  String get withdrawalRejectedBody =>
+      'It wasn\'t approved. Your points are back in your wallet.';
+
+  @override
+  String get withdrawalCancelledBody =>
+      'It was cancelled. Your points are back in your wallet.';
+
+  @override
+  String get backToWallet => 'Back to wallet';
+
+  @override
+  String get prizeTitle => 'Prize';
+
+  @override
+  String prizePoolTotal(String total) {
+    return '$total RP prize pool';
+  }
+
+  @override
+  String prizeEnds(String date) {
+    return 'Ends $date';
+  }
+
+  @override
+  String get prizesTitle => 'Prizes';
+
+  @override
+  String prizePlace(int place) {
+    return '#$place';
+  }
+
+  @override
+  String prizeYourPlace(String rank, String count) {
+    return 'You\'re #$rank of $count';
+  }
+
+  @override
+  String get prizeNotRanked => 'Play a round to get a place.';
+
+  @override
+  String get prizeAdultsOnly => 'Prizes are for adults only.';
+
+  @override
+  String get rulesTitle => 'Rules';
+
+  @override
+  String get topTen => 'Top 10';
+
+  @override
+  String prizeCardTitle(String title, String rank) {
+    return '$title: you\'re #$rank';
+  }
+
+  @override
+  String prizeCardBody(int winners, String sponsor, String date) {
+    return 'Top $winners share the $sponsor prize pool · ends $date';
+  }
+
+  @override
+  String get prizeYou => 'You';
+
+  @override
+  String get inviteTitlePrefix => 'Invite friends,\nearn ';
+
+  @override
+  String inviteAmount(String amount) {
+    return '₦$amount';
+  }
+
+  @override
+  String inviteBody(int days) {
+    return 'When a friend joins and plays on $days days, you both get a reward.';
+  }
+
+  @override
+  String get shareInvite => 'Share invite';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get inviteFinePrint => 'Adults 18+. Paid after review. Limits apply.';
+
+  @override
+  String inviteShareText(String code, String link) {
+    return 'Play Globe Rush with me: quick puzzles, no words needed. My invite code is $code. $link';
+  }
+
+  @override
+  String get shareWhatsApp => 'Share on WhatsApp';
+
+  @override
+  String get shareX => 'Share on X';
+
+  @override
+  String get shareInstagram => 'Share on Instagram';
+
+  @override
+  String get shareSms => 'Share by SMS';
+
+  @override
+  String get copyLink => 'Copy link';
+
+  @override
+  String get linkCopied => 'Link copied';
+
+  @override
+  String get yourCode => 'Your code';
+
+  @override
+  String get friendJoined => 'Joined';
+
+  @override
+  String friendPlaying(int days, int needed) {
+    return 'Playing · $days of $needed days';
+  }
+
+  @override
+  String get friendPaid => 'Reward paid';
+
+  @override
+  String get friendQualified => 'Reward on its way';
+
+  @override
+  String get friendBlocked => 'Didn\'t count';
+
+  @override
+  String inviteMonthly(int count, int cap) {
+    return '$count of $cap rewards this month';
+  }
+
+  @override
+  String get noFriendsYet => 'No friends yet. Share your link to start.';
+
+  @override
+  String get haveInviteCode => 'Have an invite code?';
+
+  @override
+  String get inviteCode => 'Invite code';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteTitle => 'Delete your account?';
+
+  @override
+  String deleteBalance(String rp) {
+    return 'You have $rp RP.';
+  }
+
+  @override
+  String get withdrawFirst => 'Withdraw first';
+
+  @override
+  String deleteForfeit(String rp) {
+    return 'If you delete now, your $rp RP will be lost. This can\'t be undone.';
+  }
+
+  @override
+  String get deleteNoBalance =>
+      'Your account and personal details will be deleted. This can\'t be undone.';
+
+  @override
+  String get deleteAcknowledge => 'I understand my points will be lost';
+
+  @override
+  String get deleteConfirm => 'Delete my account';
+
+  @override
+  String get deleteWaitPayout =>
+      'A withdrawal is on its way. You can delete your account once it\'s paid or fails.';
+
+  @override
+  String get accountDeleted => 'Your account was deleted.';
+
+  @override
+  String noticePrize(String rp, String title, int rank) {
+    return 'You won $rp RP in $title (#$rank).';
+  }
+
+  @override
+  String noticePaid(String rp) {
+    return 'Your withdrawal of $rp RP was paid.';
+  }
+
+  @override
+  String get noticeFailed =>
+      'A withdrawal didn\'t go through. Your points are back.';
+
+  @override
+  String get noticeRejected =>
+      'A withdrawal wasn\'t approved. Your points are back.';
+
+  @override
+  String get dismiss => 'Dismiss';
 }

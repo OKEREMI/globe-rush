@@ -89,6 +89,9 @@ class AdsController {
 
   bool get adult => _adult;
 
+  /// True right after a rewarded video: no interstitial and no invite pop-up next.
+  bool get justWatchedVideo => _justWatched;
+
   /// Preloads only on Wi-Fi (decision G8). On mobile data a video loads when tapped.
   Future<void> preloadIfWifi() async {
     if (_values['preload_ads_on_wifi_only'] == false || await _network.onWifi()) {

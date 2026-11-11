@@ -34,6 +34,7 @@ class HomeData {
       available = (json['wallet'] as Json?)?['available'] as int?,
       pending = (json['wallet'] as Json?)?['pending'] as int?,
       rankToday = json['rank_today'] as int?,
+      joinedAt = json['joined_at'] == null ? null : DateTime.parse(json['joined_at'] as String),
       perType = (json['per_type'] as List)
           .cast<Json>()
           .map(
@@ -59,6 +60,9 @@ class HomeData {
   final int? available;
   final int? pending;
   final int? rankToday;
+
+  /// When the account was made: the invite pop-up waits a few days (E10).
+  final DateTime? joinedAt;
   final List<TypeStats> perType;
 
   bool get isFrozen => status == 'frozen' || walletFrozen;

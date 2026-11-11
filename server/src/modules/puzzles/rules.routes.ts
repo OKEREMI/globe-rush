@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
-import { adminGuard } from '../config/config.routes.js';
+import { actorOf } from '../staff/staff.service.js';
+import type { StaffGuard } from '../staff/staff.routes.js';
 import {
   InvalidRulesError,
   SUPPORTED_GENERATOR,
@@ -9,26 +10,22 @@ import {
 } from './rules.service.js';
 import type { PuzzleRules } from './rules.types.js';
 
-// Real staff accounts arrive in M5; until then there is one shared token.
-const BOOTSTRAP_ACTOR = 'bootstrap-admin';
-
 export function registerPuzzleRulesRoutes(
   app: FastifyInstance,
   pool: pg.Pool,
-  token: string,
+  guard: StaffGuard,
 ): void {
-  const preHandler = adminGuard(token);
 
-  app.get('/admin/puzzle-rules', { preHandler }, () => latestRules(pool, SUPPORTED_GENERATOR));
+  app.get('/admin/puzzle-rules', { preHandler: guard('viewer') }, () => latestRules(pool, SUPPORTED_GENERATOR));
 
   app.post<{ Body: PuzzleRules }>(
     '/admin/puzzle-rules',
-    { preHandler, schema: { body: { type: 'object', required: ['generator', 'levels', 'scoring'] } } },
+    { preHandler: guard('admin'), schema: { body: { type: 'object', required: ['generator', 'levels', 'scoring'] } } },
     async (request, reply) => {
       try {
         const published = await publishRules(pool, {
           rules: request.body,
-          actor: BOOTSTRAP_ACTOR,
+          actor: actorOf(request.staff!),
         });
         return await reply.code(201).send(published);
       } catch (error) {

@@ -1,7 +1,15 @@
+import { registerExportRoutes } from './modules/staff/exports.routes.js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAdsRoutes, type AdsRouteDeps } from './modules/ads/ads.routes.js';
 import { AuthError } from './modules/auth/auth.errors.js';
+import { registerAdminUi, registerStaffRoutes, staffGuard, type AdminDeps } from './modules/staff/staff.routes.js';
+import { StaffAuthError } from './modules/staff/staff.service.js';
 import { registerSponsorRoutes, type SponsorRouteDeps } from './modules/sponsors/sponsors.routes.js';
+import { registerPayoutRoutes, type PayoutRouteDeps } from './modules/payouts/payouts.routes.js';
+import { registerPrizeRoutes, type PrizeRouteDeps } from './modules/prizes/prizes.routes.js';
+import { registerReferralRoutes, type ReferralRouteDeps } from './modules/referrals/referrals.routes.js';
+import { registerAccountRoutes, type AccountRouteDeps } from './modules/account/account.routes.js';
+import { registerStaffToolRoutes } from './modules/staff/users.routes.js';
 import { registerAuthRoutes, type AuthRouteDeps } from './modules/auth/auth.routes.js';
 import { registerConfigRoutes, type ConfigRouteDeps } from './modules/config/config.routes.js';
 import { registerHealthRoutes, type HealthChecks } from './modules/health/health.routes.js';
@@ -18,6 +26,18 @@ export interface AppOptions {
   rounds?: RoundRouteDeps;
   ads?: AdsRouteDeps;
   sponsors?: SponsorRouteDeps;
+  payouts?: Omit<PayoutRouteDeps, 'guard'>;
+  prizes?: Omit<PrizeRouteDeps, 'guard'>;
+  referrals?: ReferralRouteDeps;
+  account?: AccountRouteDeps;
+  /** Staff logins and every admin endpoint (decision T13). */
+  admin?: AdminDeps;
+}
+
+interface ValidationIssue {
+  keyword: string;
+  instancePath?: string;
+  params?: { missingProperty?: string; limit?: number };
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
@@ -27,20 +47,42 @@ export function buildApp(options: AppOptions): FastifyInstance {
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false, allowUnionTypes: true } },
   });
   app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof StaffAuthError) {
+      return reply.code(error.statusCode).send({ error: error.code });
+    }
     if (error instanceof AuthError) {
       return reply
         .code(error.statusCode)
         .send({ error: error.code, retry_after: error.retryAfterSeconds });
     }
+    const validation = (error as { validation?: ValidationIssue[]; validationContext?: string }).validation;
+    if (validation?.length) {
+      // Form errors as field + rule, so the console can say them in plain words.
+      const issue = validation[0]!;
+      const field = (issue.instancePath || '').replace(/^\//, '').split('/')[0] || issue.params?.missingProperty || '';
+      return reply.code(400).send({
+        error: 'invalid_input',
+        field: issue.params?.missingProperty ?? field,
+        rule: issue.keyword,
+        limit: issue.params?.limit ?? null,
+      });
+    }
     return reply.send(error);
   });
   registerHealthRoutes(app, options.checks, options.healthTimeoutMs);
-  if (options.config) {
-    registerConfigRoutes(app, options.config);
-    if (options.config.adminToken) {
-      registerPuzzleRulesRoutes(app, options.config.pool, options.config.adminToken);
-      registerDailyAdminRoutes(app, options.config.pool, options.config.adminToken);
+  const guard = options.admin ? staffGuard(options.admin) : undefined;
+  if (options.admin && guard) {
+    registerStaffRoutes(app, options.admin, guard);
+    registerPuzzleRulesRoutes(app, options.admin.pool, guard);
+    registerDailyAdminRoutes(app, options.admin.pool, guard);
+    if (options.admin.uiDir) registerAdminUi(app, options.admin.uiDir);
+    if (options.admin.phoneHashKey) {
+      registerStaffToolRoutes(app, { pool: options.admin.pool, phoneHashKey: options.admin.phoneHashKey, guard });
+      registerExportRoutes(app, { pool: options.admin.pool, phoneHashKey: options.admin.phoneHashKey, guard, now: options.admin.now });
     }
+  }
+  if (options.config) {
+    registerConfigRoutes(app, { ...options.config, guard });
   }
   if (options.rounds) {
     registerRoundRoutes(app, options.rounds);
@@ -52,7 +94,19 @@ export function buildApp(options: AppOptions): FastifyInstance {
     registerAdsRoutes(app, options.ads);
   }
   if (options.sponsors) {
-    registerSponsorRoutes(app, options.sponsors);
+    registerSponsorRoutes(app, { ...options.sponsors, guard });
+  }
+  if (options.payouts) {
+    registerPayoutRoutes(app, { ...options.payouts, guard });
+  }
+  if (options.prizes) {
+    registerPrizeRoutes(app, { ...options.prizes, guard });
+  }
+  if (options.referrals) {
+    registerReferralRoutes(app, options.referrals);
+  }
+  if (options.account) {
+    registerAccountRoutes(app, options.account);
   }
   return app;
 }

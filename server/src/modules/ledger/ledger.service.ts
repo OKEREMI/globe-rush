@@ -215,7 +215,13 @@ export function getBalance(
 /** Takes RP from the available balance at once. XP can never be debited. */
 export function debitRp(pool: pg.Pool, input: DebitInput): Promise<DebitResult> {
   assertPositiveInteger(input.amount);
-  return withTransaction(pool, async (client) => {
+  return withTransaction(pool, (client) => debitRpInTransaction(client, input));
+}
+
+/** For callers whose debit must commit or fail with their own changes (withdrawals). */
+export async function debitRpInTransaction(client: pg.PoolClient, input: DebitInput): Promise<DebitResult> {
+  assertPositiveInteger(input.amount);
+  {
     await lockUser(client, input.userId);
     if (await entryExists(client, { ...input, currency: 'RP' })) {
       return { outcome: 'duplicate' };
@@ -232,7 +238,35 @@ export function debitRp(pool: pg.Pool, input: DebitInput): Promise<DebitResult> 
       [input.userId, -input.amount, input.reason, input.refType, input.refId],
     );
     return { outcome: 'debited', entryId: result.rows[0]!.id };
-  });
+  }
+}
+
+/**
+ * Account deletion below the minimum payout (decision S11): the remaining RP
+ * is forfeited with adjustment rows, never by editing or deleting rows. The
+ * pending part is cancelled when it would have become available.
+ */
+export async function forfeitRpInTransaction(client: pg.PoolClient, userId: string): Promise<number> {
+  await lockUser(client, userId);
+  const { available, pending } = await readBalance(client, userId, 'RP');
+  if (available > 0) {
+    await client.query(
+      `INSERT INTO ledger_entries (user_id, currency, amount, reason, ref_type, ref_id, available_at)
+       VALUES ($1, 'RP', $2, 'adjustment', 'adjustment', $3, clock_timestamp())
+       ON CONFLICT DO NOTHING`,
+      [userId, -available, `forfeit:${userId}:available`],
+    );
+  }
+  if (pending > 0) {
+    await client.query(
+      `INSERT INTO ledger_entries (user_id, currency, amount, reason, ref_type, ref_id, available_at)
+       SELECT $1, 'RP', $2, 'adjustment', 'adjustment', $3, MAX(available_at)
+       FROM ledger_entries WHERE user_id = $1 AND currency = 'RP' AND available_at > clock_timestamp()
+       ON CONFLICT DO NOTHING`,
+      [userId, -pending, `forfeit:${userId}:pending`],
+    );
+  }
+  return Math.max(available, 0) + Math.max(pending, 0);
 }
 
 interface OriginalEntry {
@@ -241,8 +275,8 @@ interface OriginalEntry {
   reason: string;
 }
 
-async function readEntry(pool: pg.Pool, entryId: string): Promise<OriginalEntry> {
-  const result = await pool.query<OriginalEntry>(
+async function readEntry(db: pg.Pool | pg.PoolClient, entryId: string): Promise<OriginalEntry> {
+  const result = await db.query<OriginalEntry>(
     'SELECT user_id, currency, reason FROM ledger_entries WHERE id = $1',
     [entryId],
   );
@@ -258,8 +292,17 @@ async function readEntry(pool: pg.Pool, entryId: string): Promise<OriginalEntry>
 
 /** Corrects an entry with a new row. The original never changes. */
 export async function reverseEntry(pool: pg.Pool, entryId: string): Promise<ReversalResult> {
-  const original = await readEntry(pool, entryId);
-  return withTransaction(pool, async (client) => {
+  await readEntry(pool, entryId);
+  return withTransaction(pool, (client) => reverseEntryInTransaction(client, entryId));
+}
+
+/** For callers whose reversal must commit with their own changes (failed payouts). */
+export async function reverseEntryInTransaction(
+  client: pg.PoolClient,
+  entryId: string,
+): Promise<ReversalResult> {
+  const original = await readEntry(client, entryId);
+  {
     await lockUser(client, original.user_id);
     const key = {
       currency: original.currency,
@@ -279,5 +322,5 @@ export async function reverseEntry(pool: pg.Pool, entryId: string): Promise<Reve
       [entryId],
     );
     return { outcome: 'reversed', entryId: result.rows[0]!.id };
-  });
+  }
 }

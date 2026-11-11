@@ -27,9 +27,9 @@ async function findOrCreateUser(
 ): Promise<UserRow> {
   const phoneHash = keyedHash(secrets.phoneHashKey, 'phone', phone);
   await client.query(
-    `INSERT INTO users (phone_encrypted, phone_hash, country) VALUES ($1, $2, $3)
+    `INSERT INTO users (phone_encrypted, phone_hash, phone_last4, country) VALUES ($1, $2, $3, $4)
      ON CONFLICT (phone_hash) DO NOTHING`,
-    [encryptPhone(secrets.phoneEncryptionKey, phone), phoneHash, COUNTRY_FOR_PLUS_234],
+    [encryptPhone(secrets.phoneEncryptionKey, phone), phoneHash, phone.slice(-4), COUNTRY_FOR_PLUS_234],
   );
   const result = await client.query<UserRow>(
     'SELECT id, status, country FROM users WHERE phone_hash = $1 FOR UPDATE',

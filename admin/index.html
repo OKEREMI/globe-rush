@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Globe Rush admin</title>
+  <link rel="stylesheet" href="/admin-ui/style.css">
+</head>
+<body>
+  <header class="top">
+    <span class="brand">Globe Rush <span class="accent">admin</span></span>
+    <button id="menu" type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+    <span id="who" class="who"></span>
+  </header>
+  <div class="layout">
+    <nav id="nav" class="nav" hidden></nav>
+    <main id="main" class="main" tabindex="-1"></main>
+  </div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="/admin-ui/core.js"></script>
+  <script src="/admin-ui/table.js"></script>
+  <script src="/admin-ui/app.js"></script>
+</body>
+</html>

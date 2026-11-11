@@ -7,7 +7,12 @@ export interface Config {
   jwtSecret: Uint8Array;
   phoneEncryptionKey: Buffer;
   phoneHashKey: Buffer;
-  adminApiToken?: string;
+  /** Encrypts staff authenticator secrets. */
+  staffSecretKey: Buffer;
+  /** Encrypts bank account numbers and legal names. */
+  payoutEncryptionKey: Buffer;
+  /** Flutterwave sandbox; payouts use the mock provider when unset. */
+  flutterwave?: { secretKey: string; secretHash: string };
   smsProvider: 'dev';
   /** Our AdMob ad unit ids; empty means accept any (development only). */
   admobAdUnitIds: string[];
@@ -84,7 +89,12 @@ export function loadConfig(env: Env = process.env): Config {
     jwtSecret: base64Key(env, 'JWT_SECRET'),
     phoneEncryptionKey: base64Key(env, 'PHONE_ENCRYPTION_KEY'),
     phoneHashKey: base64Key(env, 'PHONE_HASH_KEY'),
-    adminApiToken: env.ADMIN_API_TOKEN || undefined,
+    staffSecretKey: base64Key(env, 'STAFF_SECRET_KEY'),
+    payoutEncryptionKey: base64Key(env, 'PAYOUT_ENCRYPTION_KEY'),
+    flutterwave:
+      env.FLW_SECRET_KEY && env.FLW_SECRET_HASH
+        ? { secretKey: env.FLW_SECRET_KEY, secretHash: env.FLW_SECRET_HASH }
+        : undefined,
     smsProvider: parseSmsProvider(env, appEnv),
     ...parseAdmob(env, appEnv),
   };

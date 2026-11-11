@@ -1,8 +1,9 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { SUPPORTED_GENERATOR, latestRules } from '../puzzles/rules.service.js';
 import { countryConfigSchema, type CountryConfig } from './config.schema.js';
+import { actorOf } from '../staff/staff.service.js';
+import type { StaffGuard } from '../staff/staff.routes.js';
 import {
   InvalidConfigError,
   getLiveConfig,
@@ -12,34 +13,15 @@ import {
 
 export interface ConfigRouteDeps {
   pool: pg.Pool;
-  /** Admin endpoints exist only when this is set. */
-  adminToken?: string;
+  /** Admin endpoints exist only with staff logins (decision T13). */
+  guard?: StaffGuard;
 }
-
-// Real staff accounts arrive in M5; until then there is one shared token.
-const BOOTSTRAP_ACTOR = 'bootstrap-admin';
 
 const countryParams = {
   type: 'object',
   required: ['country'],
   properties: { country: { type: 'string', pattern: '^[A-Z]{2}$' } },
 } as const;
-
-function sha256(value: string): Buffer {
-  return createHash('sha256').update(value).digest();
-}
-
-function isAuthorized(header: string | undefined, token: string): boolean {
-  return timingSafeEqual(sha256(header ?? ''), sha256(`Bearer ${token}`));
-}
-
-export function adminGuard(token: string) {
-  return async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!isAuthorized(request.headers.authorization, token)) {
-      return reply.code(401).send({ error: 'unauthorized' });
-    }
-  };
-}
 
 function registerPublicRoute(app: FastifyInstance, pool: pg.Pool): void {
   app.get<{ Querystring: { country?: string } }>(
@@ -72,12 +54,10 @@ function registerPublicRoute(app: FastifyInstance, pool: pg.Pool): void {
   );
 }
 
-function registerAdminRoutes(app: FastifyInstance, pool: pg.Pool, token: string): void {
-  const requireAdmin = adminGuard(token);
-
+function registerAdminRoutes(app: FastifyInstance, pool: pg.Pool, guard: StaffGuard): void {
   app.get<{ Params: { country: string } }>(
     '/admin/config/:country',
-    { preHandler: requireAdmin, schema: { params: countryParams } },
+    { preHandler: guard('viewer'), schema: { params: countryParams } },
     async (request, reply) => {
       const live = await getLiveConfig(pool, request.params.country);
       return live ?? reply.code(404).send({ error: 'country_not_found' });
@@ -86,13 +66,13 @@ function registerAdminRoutes(app: FastifyInstance, pool: pg.Pool, token: string)
 
   app.post<{ Params: { country: string }; Body: CountryConfig }>(
     '/admin/config/:country',
-    { preHandler: requireAdmin, schema: { params: countryParams, body: countryConfigSchema } },
+    { preHandler: guard('admin'), schema: { params: countryParams, body: countryConfigSchema } },
     async (request, reply) => {
       try {
         const published = await publishConfig(pool, {
           country: request.params.country,
           config: request.body,
-          actor: BOOTSTRAP_ACTOR,
+          actor: actorOf(request.staff!),
         });
         return reply.code(201).send(published);
       } catch (error) {
@@ -107,7 +87,7 @@ function registerAdminRoutes(app: FastifyInstance, pool: pg.Pool, token: string)
 
 export function registerConfigRoutes(app: FastifyInstance, deps: ConfigRouteDeps): void {
   registerPublicRoute(app, deps.pool);
-  if (deps.adminToken) {
-    registerAdminRoutes(app, deps.pool, deps.adminToken);
+  if (deps.guard) {
+    registerAdminRoutes(app, deps.pool, deps.guard);
   }
 }

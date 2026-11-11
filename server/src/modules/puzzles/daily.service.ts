@@ -12,6 +12,7 @@ import { dailyRankOf, utcDateOf } from './leaderboards.service.js';
 import { SUPPORTED_GENERATOR, latestRules, rulesByVersion } from './rules.service.js';
 import type { PuzzleRules } from './rules.types.js';
 import { configForUser } from './rounds.service.js';
+import { advanceReferral } from '../referrals/referrals.service.js';
 
 type Db = pg.Pool | pg.PoolClient;
 
@@ -355,6 +356,7 @@ async function acceptAttempt(
       finishedDaily: true,
     },
   });
+  await advanceReferral(client, userId, input.nowMs);
   return streak;
 }
 

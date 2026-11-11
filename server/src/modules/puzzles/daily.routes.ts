@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { authenticatedUserId } from '../auth/auth.routes.js';
-import { adminGuard } from '../config/config.routes.js';
+import { actorOf } from '../staff/staff.service.js';
+import type { StaffGuard } from '../staff/staff.routes.js';
 import { challengesForUser } from './challenges.service.js';
 import {
   getToday,
@@ -15,7 +16,6 @@ import { dailyBoard, weeklyBoard, type Region } from './leaderboards.service.js'
 import { configForUser } from './rounds.service.js';
 import { moveSchema, type RoundRouteDeps } from './rounds.routes.js';
 
-const BOOTSTRAP_ACTOR = 'bootstrap-admin';
 
 export function registerDailyRoutes(app: FastifyInstance, deps: RoundRouteDeps): void {
   const { pool, redis, jwtSecret } = deps;
@@ -109,16 +109,14 @@ export function registerDailyRoutes(app: FastifyInstance, deps: RoundRouteDeps):
 export function registerDailyAdminRoutes(
   app: FastifyInstance,
   pool: pg.Pool,
-  token: string,
+  guard: StaffGuard,
 ): void {
-  const preHandler = adminGuard(token);
-
-  app.get('/admin/daily-puzzles', { preHandler }, () => upcomingPuzzles(pool, Date.now()));
+  app.get('/admin/daily-puzzles', { preHandler: guard('viewer') }, () => upcomingPuzzles(pool, Date.now()));
 
   app.post<{ Params: { date: string } }>(
     '/admin/daily-puzzles/:date/replace',
     {
-      preHandler,
+      preHandler: guard('admin'),
       schema: {
         params: {
           type: 'object',
@@ -130,7 +128,7 @@ export function registerDailyAdminRoutes(
     (request) =>
       replaceDailyPuzzle(pool, {
         date: request.params.date,
-        actor: BOOTSTRAP_ACTOR,
+        actor: actorOf(request.staff!),
         nowMs: Date.now(),
       }),
   );

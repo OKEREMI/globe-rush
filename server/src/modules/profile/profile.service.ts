@@ -8,6 +8,8 @@ import { latestRules, SUPPORTED_GENERATOR } from '../puzzles/rules.service.js';
 import { PUZZLE_TYPES } from '../puzzles/rules.types.js';
 import { levelForRating } from '../puzzles/scoring.js';
 import { configForUser } from '../puzzles/rounds.service.js';
+import { openWithdrawals, toKobo } from '../payouts/withdrawals.service.js';
+import { livePools } from '../prizes/prizes.service.js';
 import { cleanName, isAcceptableName } from './display-name.js';
 import { levelFor } from './level.js';
 
@@ -18,6 +20,7 @@ interface UserRow {
   wallet_frozen: boolean;
   is_adult: boolean;
   age_set: boolean;
+  created_at: Date;
 }
 
 async function readUser(pool: pg.Pool, userId: string, nowMs: number): Promise<UserRow> {
@@ -25,7 +28,7 @@ async function readUser(pool: pg.Pool, userId: string, nowMs: number): Promise<U
     `SELECT COALESCE(display_name, 'Player ' || (1000 + abs(hashtext(id::text)) % 9000)) AS name,
             phone_encrypted, status, wallet_frozen_at IS NOT NULL AS wallet_frozen,
             COALESCE(adult_from <= $2::date, false) AS is_adult,
-            birth_year IS NOT NULL AS age_set
+            birth_year IS NOT NULL AS age_set, created_at
      FROM users WHERE id = $1`,
     [userId, utcDateOf(nowMs)],
   );
@@ -90,6 +93,8 @@ export async function homeFor(
     status: user.status,
     wallet_frozen: user.wallet_frozen,
     local_hour: localHour(nowMs, config.timezone),
+    /** For the invite pop-up's "not in the first 2 days" rule (E10). */
+    joined_at: user.created_at,
     xp_total: xp.available + xp.pending,
     ...progress,
     streak: visibleStreak(await streakFor(pool, userId), utcDateOf(nowMs)),
@@ -101,19 +106,69 @@ export async function homeFor(
 }
 
 /** Under-18s have no wallet, so there is nothing to return. */
+/** The capped reasons (E5) whose credits count toward today's 300 RP. */
+const CAPPED = ['round', 'streak', 'challenge', 'offer', 'sponsor_view'];
+
 export async function walletFor(pool: pg.Pool, input: { userId: string; nowMs: number }) {
   const user = await readUser(pool, input.userId, input.nowMs);
   if (!user.is_adult) throw new AuthError('not_available', 403);
+  const config = await configForUser(pool, input.userId);
   const next = await pool.query<{ next: Date | null }>(
     `SELECT MIN(available_at) AS next FROM ledger_entries
      WHERE user_id = $1 AND currency = 'RP' AND amount > 0 AND available_at > clock_timestamp()`,
     [input.userId],
   );
+  const today = await pool.query<{ earned: string | null }>(
+    `SELECT SUM(amount) AS earned FROM ledger_entries
+     WHERE user_id = $1 AND currency = 'RP' AND amount > 0 AND reason = ANY($2)
+       AND (created_at AT TIME ZONE $3)::date = (to_timestamp($4 / 1000.0) AT TIME ZONE $3)::date`,
+    [input.userId, CAPPED, config.timezone, input.nowMs],
+  );
+  const balance = await getBalance(pool, input.userId, 'RP');
+  const open = await openWithdrawals(pool, input.userId);
+  const dayMs = config.review_window_hours * 3600_000;
+  // The earliest an open withdrawal can go out: after its hold, or about a day of review.
+  const nextPayout = open
+    .map((w) => Math.max(w.hold_until?.getTime() ?? 0, w.created_at.getTime() + dayMs))
+    .sort((a, b) => a - b)[0];
   return {
-    ...(await getBalance(pool, input.userId, 'RP')),
+    ...balance,
     next_release_at: next.rows[0]!.next,
     frozen: user.wallet_frozen || user.status === 'frozen',
+    /** Null while the country's RP rate is still TBD. */
+    available_kobo: toKobo(config, balance.available),
+    today_rp: Number(today.rows[0]!.earned ?? 0),
+    daily_rp_cap: config.daily_rp_cap,
+    next_payout_at: nextPayout === undefined ? null : new Date(nextPayout),
+    open_withdrawals: open,
+    payout_methods: {
+      bank: { min_kobo: config.min_payout.bank, fee_kobo: config.payout_fees_kobo.bank },
+      airtime: { min_kobo: config.min_payout.airtime, fee_kobo: config.payout_fees_kobo.airtime },
+    },
+    rate: config.rp_to_minor_unit_rate,
+    /** Sponsor prize pools with their amounts (M5 wallet note). */
+    prize_pools: (await livePools(pool, input)).pools.map((p) => ({
+      id: p.id,
+      sponsor: p.sponsor,
+      title: p.title,
+      total_rp: p.total_rp,
+      period_end: p.period_end,
+    })),
   };
+}
+
+/** Wallet history: RP rows, newest first, with withdrawal status where there is one. */
+export async function walletActivity(pool: pg.Pool, input: { userId: string; before?: string; limit?: number }) {
+  const result = await pool.query(
+    `SELECT l.id, l.amount::int AS amount, l.reason, l.ref_type, l.created_at, l.available_at,
+            w.status AS withdrawal_status, w.method AS withdrawal_method
+     FROM ledger_entries l
+     LEFT JOIN withdrawals w ON l.ref_type = 'withdrawal' AND w.id::text = l.ref_id
+     WHERE l.user_id = $1 AND l.currency = 'RP' AND ($2::timestamptz IS NULL OR l.created_at < $2)
+     ORDER BY l.created_at DESC, l.id DESC LIMIT $3`,
+    [input.userId, input.before ?? null, Math.min(input.limit ?? 30, 100)],
+  );
+  return { items: result.rows };
 }
 
 export interface Settings {

@@ -4,6 +4,10 @@ import '../features/rounds/round_repository.dart';
 import '../features/rounds/round_sync.dart';
 import '../features/boosts/boost_store.dart';
 import '../features/home/home_store.dart';
+import '../features/home/notices_store.dart';
+import '../features/prizes/prize_store.dart';
+import '../features/referrals/referral_store.dart';
+import '../features/wallet/wallet_store.dart';
 import 'ads/ads_controller.dart';
 import 'analytics/analytics.dart';
 import 'audio/game_sounds.dart';
@@ -26,6 +30,10 @@ class AppServices {
     required this.sounds,
     required this.ads,
     required this.boosts,
+    required this.wallet,
+    required this.referrals,
+    required this.prizes,
+    required this.notices,
   });
 
   final ConfigRepository config;
@@ -40,4 +48,8 @@ class AppServices {
   final GameSounds sounds;
   final AdsController ads;
   final BoostStore boosts;
+  final WalletStore wallet;
+  final ReferralStore referrals;
+  final PrizeStore prizes;
+  final NoticesStore notices;
 }

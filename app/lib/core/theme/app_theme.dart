@@ -70,6 +70,8 @@ TextStyle _style(
       if (family == 'Inter') FontVariation('opsz', size.clamp(14, 32)),
     ],
     color: color,
+    // Fredoka has no ₦ sign, so it comes from Inter.
+    fontFamilyFallback: family == 'Inter' ? null : const ['Inter'],
   );
 }
 

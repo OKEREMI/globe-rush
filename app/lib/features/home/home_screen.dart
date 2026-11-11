@@ -40,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> with PlaysMusic {
     services.sync.start();
     services.home.load().then((_) => _setUpAds());
     services.settings.loadFromServer();
+    _setUpReferrals();
     services.analytics.track('app_open').then((_) => services.analytics.flush());
   }
 
@@ -48,6 +49,14 @@ class _HomeScreenState extends State<HomeScreen> with PlaysMusic {
     final ads = widget.services.ads;
     await ads.setAudience(adult: widget.services.home.data?.isAdult ?? false);
     await ads.preloadIfWifi();
+  }
+
+  /// A code from the Play Store link or typed at sign-up is claimed once.
+  Future<void> _setUpReferrals() async {
+    final referrals = widget.services.referrals;
+    await referrals.readInstallReferrer();
+    await referrals.load();
+    await referrals.claimPending(enabled: referrals.summary?.enabled ?? false);
   }
 
   void _select(AppTab tab) {

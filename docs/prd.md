@@ -86,7 +86,7 @@ v1 ships in Nigeria only. Everything else waits until the pilot proves retention
 | Ads preloaded on Wi-Fi, points synced when connected | Yes | — | — |
 | Sponsored videos (direct brand deals) | Behind flag | Phase 2 | Lawyer sign-off + first brand deal |
 | Ad-free pass (regional prices) | Optional | Phase 2 | Pass pricing validated per country |
-| Referrals (one level) | Optional | Phase 2 | Fraud controls proven |
+| Referrals (one level) | Built in M5, flag off until decided | — | Fraud controls proven (decision S3) |
 | Live Arena (twice daily) | No | Phase 2 | A few thousand daily players + a sponsor |
 | Family Room (up to 5) | No | Phase 2 | Retention target met |
 | Country vs country leaderboards | No | Phase 2 | 2+ markets live or a big event (AFCON, World Cup) |
@@ -158,10 +158,12 @@ Every game mode is skill based, needs no reading, and adjusts difficulty to the 
 - Served from Globe Rush's own campaign system, never through an ad network SDK, so network rules don't apply. Lawyer must confirm first (decision E8).
 - Daily cap per player; the reward is shown before the video with a clear No option.
 
-### Referrals (P1)
+### Referrals (built in M5, behind the `referrals` flag)
 
-- One level only. The bonus is paid only after the new player is verified and active.
-- Referral bonuses are never tied to anyone paying money.
+- One level only. ₦1,000 per verified friend (config `referral_reward`), plus a small welcome reward for the friend (config). Paid as pending RP with the normal review window, within a monthly cap per referrer (config, start 10). Never tied to anyone paying money (decision E10).
+- A friend counts only when: phone verified, 18+, a different device from the referrer, and played on 3 different days. Self-referral and same-device referral are rejected and flagged. Under-18 referrers get XP or a cosmetic, never RP.
+- Sharing: a personal Play Store link carrying the code (Google Play Install Referrer), with a code field at sign-up as a fallback, shared through the system share sheet.
+- The invite pop-up (`Referral.png`) appears only after a new personal best or a 3-star Result, after finishing the Daily Puzzle, or after a payout arrives. Never during play, never right after an ad, not in a player's first 2 days, at most once every 3 days, always with "Not now". A permanent "Invite friends" entry sits in Profile and on the Wallet tab, with progress (invited, joined, verified, paid).
 
 ### Ad-free pass (P2)
 

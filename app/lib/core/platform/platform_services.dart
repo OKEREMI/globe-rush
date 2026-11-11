@@ -1,11 +1,13 @@
 import 'android/admob_ad_provider.dart';
 import 'android/audioplayers_game_audio.dart';
 import 'android/connectivity_network_type.dart';
+import 'android/play_install_referrer_source.dart';
 import 'android/secure_token_store.dart';
 import 'android/share_plus_service.dart';
 import 'ad_provider.dart';
 import 'app_platform.dart';
 import 'game_audio.dart';
+import 'install_referrer.dart';
 import 'network_type.dart';
 import 'share_service.dart';
 import 'token_store.dart';
@@ -28,4 +30,8 @@ AdProvider createAdProvider() {
 
 NetworkType createNetworkType() {
   return isPhone ? ConnectivityNetworkType() : NoWifi();
+}
+
+InstallReferrer createInstallReferrer() {
+  return isPhone ? PlayInstallReferrerSource() : NoInstallReferrer();
 }

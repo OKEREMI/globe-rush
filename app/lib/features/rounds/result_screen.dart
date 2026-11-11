@@ -7,6 +7,10 @@ import 'package:intl/intl.dart';
 import '../../core/app_services.dart';
 import '../../core/perf/frame_stats.dart';
 import '../boosts/boost_offer_sheet.dart';
+import '../prizes/prize_card.dart';
+import '../prizes/prize_store.dart';
+import '../referrals/invite_sheet.dart';
+import '../referrals/referral_store.dart' show InviteMoment;
 import 'views/puzzle_views.dart' show DashedBorderPainter;
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -19,10 +23,13 @@ const _statsCardHeight = 82.0;
 const _shadowRaised = [BoxShadow(color: Color(0x1A14162B), offset: Offset(0, 6), blurRadius: 20)];
 
 class ResultScreen extends StatelessWidget {
-  const ResultScreen({required this.services, required this.outcome, super.key});
+  const ResultScreen({required this.services, required this.outcome, this.prizePools, super.key});
 
   final AppServices services;
   final RoundOutcome outcome;
+
+  /// Given in goldens instead of loading the live pools.
+  final List<PrizePool>? prizePools;
 
   /// Between rounds is the only place an interstitial may show (decision G26).
   Future<void> _betweenRounds() {
@@ -54,31 +61,38 @@ class ResultScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final note = _note(l10n);
+    final great =
+        outcome.kind == RoundOutcomeKind.verified && (outcome.newBest || outcome.stars >= 3);
     return FrameScope(
       name: 'result',
-      child: Scaffold(
-        body: CustomScrollView(
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ScoreHeader(outcome: outcome, note: note),
-                  // The stats card overlaps the header by 32 points.
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    heightFactor: (_statsCardHeight - 32) / _statsCardHeight,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5),
-                      child: _StatsCard(outcome: outcome),
+      child: InviteTrigger(
+        services: services,
+        moment: InviteMoment.greatResult,
+        when: great,
+        child: Scaffold(
+          body: CustomScrollView(
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ScoreHeader(outcome: outcome, note: note),
+                    // The stats card overlaps the header by 32 points.
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      heightFactor: (_statsCardHeight - 32) / _statsCardHeight,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5),
+                        child: _StatsCard(outcome: outcome),
+                      ),
                     ),
-                  ),
-                  Expanded(child: _lowerSection(context, l10n)),
-                ],
+                    Expanded(child: _lowerSection(context, l10n)),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -111,6 +125,8 @@ class ResultScreen extends StatelessWidget {
             const SizedBox(height: AppSpace.s4),
             BoostCard(services: services),
           ],
+          if (outcome.kind == RoundOutcomeKind.verified)
+            PrizeCard(services: services, mode: 'quick', pools: prizePools),
           const Spacer(),
           const SizedBox(height: AppSpace.s5),
           FilledButton(onPressed: withTap(() => _playAgain(context)), child: Text(l10n.playAgain)),

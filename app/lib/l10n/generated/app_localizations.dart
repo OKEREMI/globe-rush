@@ -1401,6 +1401,792 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That boost isn\'t available any more.'**
   String get boostGone;
+
+  /// No description provided for @walletAvailableToWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Available to withdraw'**
+  String get walletAvailableToWithdraw;
+
+  /// No description provided for @nairaValue.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ ₦{value}'**
+  String nairaValue(String value);
+
+  /// No description provided for @nairaRateTbd.
+  ///
+  /// In en, this message translates to:
+  /// **'Naira value shows once the Nigeria rate is set'**
+  String get nairaRateTbd;
+
+  /// No description provided for @withdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get withdraw;
+
+  /// No description provided for @payoutsNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals open once the Nigeria rate is set.'**
+  String get payoutsNotYet;
+
+  /// No description provided for @todayRp.
+  ///
+  /// In en, this message translates to:
+  /// **'Today: {earned} of {cap} RP'**
+  String todayRp(String earned, String cap);
+
+  /// No description provided for @todayRpNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Play, streaks and challenges add up to {cap} RP a day. Prizes and invites don\'t count.'**
+  String todayRpNote(String cap);
+
+  /// No description provided for @nextPayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Next payout: {date}'**
+  String nextPayout(String date);
+
+  /// No description provided for @sponsorPrizes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsor prizes'**
+  String get sponsorPrizes;
+
+  /// No description provided for @prizePoolLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{sponsor} · {total} RP · ends {date}'**
+  String prizePoolLine(String sponsor, String total, String date);
+
+  /// No description provided for @recentActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activity'**
+  String get recentActivity;
+
+  /// No description provided for @noActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Your points will show here.'**
+  String get noActivity;
+
+  /// No description provided for @activityRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Round'**
+  String get activityRound;
+
+  /// No description provided for @activityStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak bonus'**
+  String get activityStreak;
+
+  /// No description provided for @activityChallenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily challenge'**
+  String get activityChallenge;
+
+  /// No description provided for @activityPrize.
+  ///
+  /// In en, this message translates to:
+  /// **'Prize'**
+  String get activityPrize;
+
+  /// No description provided for @activityReferral.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite reward'**
+  String get activityReferral;
+
+  /// No description provided for @activityWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal'**
+  String get activityWithdrawal;
+
+  /// No description provided for @activityReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned to your wallet'**
+  String get activityReversal;
+
+  /// No description provided for @activityAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction'**
+  String get activityAdjustment;
+
+  /// No description provided for @activitySponsor.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsor video'**
+  String get activitySponsor;
+
+  /// No description provided for @activityOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer'**
+  String get activityOffer;
+
+  /// No description provided for @activityPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · pending'**
+  String activityPending(String time);
+
+  /// No description provided for @statusInReview.
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get statusInReview;
+
+  /// No description provided for @statusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get statusPaid;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get statusFailed;
+
+  /// No description provided for @statusSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get statusSent;
+
+  /// No description provided for @statusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get statusCancelled;
+
+  /// No description provided for @statusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not approved'**
+  String get statusRejected;
+
+  /// No description provided for @inviteFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get inviteFriends;
+
+  /// No description provided for @inviteFriendsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Earn ₦{amount} for each friend who plays on {days} days'**
+  String inviteFriendsBody(String amount, int days);
+
+  /// No description provided for @sendTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to'**
+  String get sendTo;
+
+  /// No description provided for @airtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Airtime'**
+  String get airtime;
+
+  /// No description provided for @airtimeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your verified number only · fastest'**
+  String get airtimeBody;
+
+  /// No description provided for @bankTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer'**
+  String get bankTransfer;
+
+  /// No description provided for @bankBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Any Nigerian bank, incl. OPay and PalmPay'**
+  String get bankBody;
+
+  /// No description provided for @amountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get amountLabel;
+
+  /// No description provided for @allAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'All · {amount}'**
+  String allAmount(String amount);
+
+  /// No description provided for @youReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'You receive'**
+  String get youReceive;
+
+  /// No description provided for @fee.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee'**
+  String get fee;
+
+  /// No description provided for @feeFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get feeFree;
+
+  /// No description provided for @toLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get toLabel;
+
+  /// No description provided for @yourNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} (your number)'**
+  String yourNumber(String number);
+
+  /// No description provided for @safetyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Every withdrawal is checked for safety before it is sent. This usually takes up to 24 hours.'**
+  String get safetyNote;
+
+  /// No description provided for @firstHoldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first withdrawal waits 72 hours, to keep accounts safe.'**
+  String get firstHoldNote;
+
+  /// No description provided for @confirmWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm withdrawal'**
+  String get confirmWithdrawal;
+
+  /// No description provided for @minimumAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum ₦{amount}'**
+  String minimumAmount(String amount);
+
+  /// No description provided for @addBankAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a bank account'**
+  String get addBankAccount;
+
+  /// No description provided for @errBelowMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s below the minimum for this method.'**
+  String get errBelowMinimum;
+
+  /// No description provided for @errInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have that many points available.'**
+  String get errInsufficient;
+
+  /// No description provided for @errWalletFrozen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet is paused for a check. We\'ll let you know.'**
+  String get errWalletFrozen;
+
+  /// No description provided for @errPayoutsNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals aren\'t open yet.'**
+  String get errPayoutsNotAvailable;
+
+  /// No description provided for @errIdCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'A larger withdrawal needs an extra identity check. Try a smaller amount for now.'**
+  String get errIdCheck;
+
+  /// No description provided for @addAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add bank account'**
+  String get addAccountTitle;
+
+  /// No description provided for @bank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get bank;
+
+  /// No description provided for @chooseBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your bank'**
+  String get chooseBank;
+
+  /// No description provided for @bankSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for your bank'**
+  String get bankSearchHint;
+
+  /// No description provided for @mostUsedBanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Most used'**
+  String get mostUsedBanks;
+
+  /// No description provided for @allBanks.
+  ///
+  /// In en, this message translates to:
+  /// **'All banks'**
+  String get allBanks;
+
+  /// No description provided for @noBankMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No bank matches “{query}”. Check the spelling, or try a shorter name.'**
+  String noBankMatch(String query);
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// No description provided for @banksUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The bank list couldn\'t load. Check your connection and try again.'**
+  String get banksUnavailable;
+
+  /// No description provided for @accountNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Account number'**
+  String get accountNumber;
+
+  /// No description provided for @legalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your full name, as on your bank account'**
+  String get legalName;
+
+  /// No description provided for @legalNameNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We check it matches the bank\'s name. Asked once and kept private.'**
+  String get legalNameNote;
+
+  /// No description provided for @checkAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Check and add'**
+  String get checkAccount;
+
+  /// No description provided for @errAccountNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find that account. Check the number and bank.'**
+  String get errAccountNotFound;
+
+  /// No description provided for @errNameMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The name on this account doesn\'t match your name.'**
+  String get errNameMismatch;
+
+  /// No description provided for @errDestinationInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is already used by another Globe Rush player.'**
+  String get errDestinationInUse;
+
+  /// No description provided for @errAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve already added this account.'**
+  String get errAlreadyAdded;
+
+  /// No description provided for @withdrawalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal'**
+  String get withdrawalTitle;
+
+  /// No description provided for @stepRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested'**
+  String get stepRequested;
+
+  /// No description provided for @stepReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety check'**
+  String get stepReview;
+
+  /// No description provided for @stepSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get stepSent;
+
+  /// No description provided for @stepPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get stepPaid;
+
+  /// No description provided for @waitsUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits until {date}'**
+  String waitsUntil(String date);
+
+  /// No description provided for @withdrawalFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It wasn\'t sent. Your points are back in your wallet.'**
+  String get withdrawalFailedBody;
+
+  /// No description provided for @withdrawalRejectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It wasn\'t approved. Your points are back in your wallet.'**
+  String get withdrawalRejectedBody;
+
+  /// No description provided for @withdrawalCancelledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It was cancelled. Your points are back in your wallet.'**
+  String get withdrawalCancelledBody;
+
+  /// No description provided for @backToWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to wallet'**
+  String get backToWallet;
+
+  /// No description provided for @prizeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prize'**
+  String get prizeTitle;
+
+  /// No description provided for @prizePoolTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} RP prize pool'**
+  String prizePoolTotal(String total);
+
+  /// No description provided for @prizeEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String prizeEnds(String date);
+
+  /// No description provided for @prizesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prizes'**
+  String get prizesTitle;
+
+  /// No description provided for @prizePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'#{place}'**
+  String prizePlace(int place);
+
+  /// No description provided for @prizeYourPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re #{rank} of {count}'**
+  String prizeYourPlace(String rank, String count);
+
+  /// No description provided for @prizeNotRanked.
+  ///
+  /// In en, this message translates to:
+  /// **'Play a round to get a place.'**
+  String get prizeNotRanked;
+
+  /// No description provided for @prizeAdultsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Prizes are for adults only.'**
+  String get prizeAdultsOnly;
+
+  /// No description provided for @rulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules'**
+  String get rulesTitle;
+
+  /// No description provided for @topTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Top 10'**
+  String get topTen;
+
+  /// No description provided for @prizeCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}: you\'re #{rank}'**
+  String prizeCardTitle(String title, String rank);
+
+  /// No description provided for @prizeCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Top {winners} share the {sponsor} prize pool · ends {date}'**
+  String prizeCardBody(int winners, String sponsor, String date);
+
+  /// No description provided for @prizeYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get prizeYou;
+
+  /// No description provided for @inviteTitlePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends,\nearn '**
+  String get inviteTitlePrefix;
+
+  /// No description provided for @inviteAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'₦{amount}'**
+  String inviteAmount(String amount);
+
+  /// No description provided for @inviteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When a friend joins and plays on {days} days, you both get a reward.'**
+  String inviteBody(int days);
+
+  /// No description provided for @shareInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Share invite'**
+  String get shareInvite;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// No description provided for @inviteFinePrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adults 18+. Paid after review. Limits apply.'**
+  String get inviteFinePrint;
+
+  /// No description provided for @inviteShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Play Globe Rush with me: quick puzzles, no words needed. My invite code is {code}. {link}'**
+  String inviteShareText(String code, String link);
+
+  /// No description provided for @shareWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on WhatsApp'**
+  String get shareWhatsApp;
+
+  /// No description provided for @shareX.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on X'**
+  String get shareX;
+
+  /// No description provided for @shareInstagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on Instagram'**
+  String get shareInstagram;
+
+  /// No description provided for @shareSms.
+  ///
+  /// In en, this message translates to:
+  /// **'Share by SMS'**
+  String get shareSms;
+
+  /// No description provided for @copyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyLink;
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get linkCopied;
+
+  /// No description provided for @yourCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Your code'**
+  String get yourCode;
+
+  /// No description provided for @friendJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get friendJoined;
+
+  /// No description provided for @friendPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing · {days} of {needed} days'**
+  String friendPlaying(int days, int needed);
+
+  /// No description provided for @friendPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Reward paid'**
+  String get friendPaid;
+
+  /// No description provided for @friendQualified.
+  ///
+  /// In en, this message translates to:
+  /// **'Reward on its way'**
+  String get friendQualified;
+
+  /// No description provided for @friendBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t count'**
+  String get friendBlocked;
+
+  /// No description provided for @inviteMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {cap} rewards this month'**
+  String inviteMonthly(int count, int cap);
+
+  /// No description provided for @noFriendsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No friends yet. Share your link to start.'**
+  String get noFriendsYet;
+
+  /// No description provided for @haveInviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Have an invite code?'**
+  String get haveInviteCode;
+
+  /// No description provided for @inviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get inviteCode;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteTitle;
+
+  /// No description provided for @deleteBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {rp} RP.'**
+  String deleteBalance(String rp);
+
+  /// No description provided for @withdrawFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw first'**
+  String get withdrawFirst;
+
+  /// No description provided for @deleteForfeit.
+  ///
+  /// In en, this message translates to:
+  /// **'If you delete now, your {rp} RP will be lost. This can\'t be undone.'**
+  String deleteForfeit(String rp);
+
+  /// No description provided for @deleteNoBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and personal details will be deleted. This can\'t be undone.'**
+  String get deleteNoBalance;
+
+  /// No description provided for @deleteAcknowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand my points will be lost'**
+  String get deleteAcknowledge;
+
+  /// No description provided for @deleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get deleteConfirm;
+
+  /// No description provided for @deleteWaitPayout.
+  ///
+  /// In en, this message translates to:
+  /// **'A withdrawal is on its way. You can delete your account once it\'s paid or fails.'**
+  String get deleteWaitPayout;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was deleted.'**
+  String get accountDeleted;
+
+  /// No description provided for @noticePrize.
+  ///
+  /// In en, this message translates to:
+  /// **'You won {rp} RP in {title} (#{rank}).'**
+  String noticePrize(String rp, String title, int rank);
+
+  /// No description provided for @noticePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your withdrawal of {rp} RP was paid.'**
+  String noticePaid(String rp);
+
+  /// No description provided for @noticeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'A withdrawal didn\'t go through. Your points are back.'**
+  String get noticeFailed;
+
+  /// No description provided for @noticeRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'A withdrawal wasn\'t approved. Your points are back.'**
+  String get noticeRejected;
+
+  /// No description provided for @dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismiss;
 }
 
 class _AppLocalizationsDelegate

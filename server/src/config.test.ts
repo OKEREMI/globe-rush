@@ -8,6 +8,8 @@ const valid = {
   JWT_SECRET: key,
   PHONE_ENCRYPTION_KEY: key,
   PHONE_HASH_KEY: key,
+  STAFF_SECRET_KEY: key,
+  PAYOUT_ENCRYPTION_KEY: key,
   SMS_PROVIDER: 'dev',
 };
 
@@ -36,7 +38,13 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...valid, SMS_PROVIDER: 'acme' })).toThrow('TBD_SMS_PROVIDER');
   });
 
-  it('treats an empty admin token as no token', () => {
-    expect(loadConfig({ ...valid, ADMIN_API_TOKEN: '' }).adminApiToken).toBeUndefined();
+  it('needs the staff and payout keys, and treats Flutterwave as optional', () => {
+    expect(loadConfig(valid).flutterwave).toBeUndefined();
+    expect(() => loadConfig({ ...valid, STAFF_SECRET_KEY: '' })).toThrow('STAFF_SECRET_KEY');
+    expect(() => loadConfig({ ...valid, PAYOUT_ENCRYPTION_KEY: 'short' })).toThrow('PAYOUT_ENCRYPTION_KEY');
+    expect(loadConfig({ ...valid, FLW_SECRET_KEY: 'k', FLW_SECRET_HASH: 'h' }).flutterwave).toEqual({
+      secretKey: 'k',
+      secretHash: 'h',
+    });
   });
 });

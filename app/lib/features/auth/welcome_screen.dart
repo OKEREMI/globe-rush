@@ -28,6 +28,8 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   final _phone = TextEditingController();
+  final _inviteCode = TextEditingController();
+  bool _showInviteCode = false;
   final _termsTap = TapGestureRecognizer();
   final _privacyTap = TapGestureRecognizer();
   bool _consented = false;
@@ -44,6 +46,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   void dispose() {
     _phone.dispose();
+    _inviteCode.dispose();
     _termsTap.dispose();
     _privacyTap.dispose();
     super.dispose();
@@ -64,6 +67,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       _busy = true;
       _error = null;
     });
+    // A typed code is a fallback to the Play Store link; claimed after sign-in.
+    await widget.services.referrals.setTypedCode(_inviteCode.text);
     try {
       await widget.services.auth.requestCode(phone);
       _openCodeScreen(phone);
@@ -160,6 +165,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             Text(l10n.phoneLabel, style: AppText.mutedLabel),
             const SizedBox(height: AppSpace.s2),
             _phoneRow(l10n),
+            if (_referralsOn) _inviteCodeRow(l10n),
             const SizedBox(height: AppSpace.s5),
             _consentRow(l10n),
             if (error != null) ...[
@@ -179,6 +185,43 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               style: AppText.fine,
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Invites are behind the `referrals` flag (off until the M6 fraud checks).
+  bool get _referralsOn {
+    final flags = widget.services.config.current?.values['flags'];
+    return flags is Map && flags['referrals'] == true;
+  }
+
+  Widget _inviteCodeRow(AppLocalizations l10n) {
+    if (!_showInviteCode) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          key: const Key('have-invite-code'),
+          style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
+          onPressed: withTap(() => setState(() => _showInviteCode = true)),
+          child: Text(l10n.haveInviteCode),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.s3),
+      child: TextField(
+        key: const Key('invite-code-field'),
+        controller: _inviteCode,
+        textCapitalization: TextCapitalization.characters,
+        style: AppText.input.copyWith(letterSpacing: 2),
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+          LengthLimitingTextInputFormatter(12),
+        ],
+        decoration: InputDecoration(
+          hintText: l10n.inviteCode,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
         ),
       ),
     );

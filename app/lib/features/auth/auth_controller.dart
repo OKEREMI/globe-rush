@@ -99,6 +99,20 @@ class AuthController {
     return _withFreshToken((token) => _api.put(path, body, token: token));
   }
 
+  Future<Map<String, dynamic>?> authorizedDelete(
+    String path,
+    Map<String, dynamic> body,
+  ) {
+    return _withFreshToken((token) => _api.delete(path, body, token: token));
+  }
+
+  /// After account deletion: the server has already ended every session.
+  Future<void> forget() async {
+    await _store.delete(_refreshTokenKey);
+    _accessToken = null;
+    user = null;
+  }
+
   /// Ends the session on the server if it can be reached, and forgets it here.
   Future<void> signOut() async {
     final token = await _store.read(_refreshTokenKey);
