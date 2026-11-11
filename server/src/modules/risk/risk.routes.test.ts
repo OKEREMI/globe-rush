@@ -68,9 +68,12 @@ describe('risk review', () => {
     const userId = await pausedPlayerWithWithheld(120);
     expect((await post(`/admin/users/${userId}/risk/clear`, { reason: 'Family on one phone' }, viewer)).statusCode).toBe(403);
     expect((await post(`/admin/users/${userId}/risk/clear`, { reason: 'no' })).json()).toMatchObject({ error: 'invalid_input', field: 'reason' });
-    const cleared = (await post(`/admin/users/${userId}/risk/clear`, { reason: 'Checked: a family on one phone.' })).json();
-    expect(cleared).toMatchObject({ flags_resolved: 2, withheld_credited_rp: 120, state: 'ok' });
-    expect(await getBalance(pool, userId, 'RP')).toEqual({ available: 0, pending: 120 });
+    const response = await post(`/admin/users/${userId}/risk/clear`, { reason: 'Checked: a family on one phone.' });
+    // If this ever fails again (seen once in 16 full runs, never alone), say exactly what came back.
+    const cleared = response.json();
+    expect(cleared, `status ${response.statusCode}: ${response.body}`).toMatchObject({ flags_resolved: 2, withheld_credited_rp: 120, state: 'ok' });
+    const balance = await getBalance(pool, userId, 'RP');
+    expect(balance, JSON.stringify({ cleared, balance })).toEqual({ available: 0, pending: 120 });
   });
 
   it('only an admin can drop withheld RP, with a reason; it never reaches the ledger', async () => {
