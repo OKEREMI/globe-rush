@@ -57,6 +57,10 @@ Built on branch m7b: Help & FAQ (screen 21) with the support contact from config
 
 - ~~Real game sounds: our own short tones for correct, wrong, round end and button taps, played through the media volume, respecting the Sound setting and calm mode. Must work even when Android touch sounds are off.~~ Moved into M7 part 1 (branch m7a) at the owner's request: sound effects, looped music, separate Sound effects and Music switches. See `docs/design/sounds.md`.
 
+## DevOps phase (AWS)
+
+On branch `devops`: one server in AWS Ireland behind Cloudflare (`docs/devops/architecture.md`), Docker images for the API and PostgreSQL 17 with pgBackRest, continuous WAL archiving plus daily encrypted dumps with a tested restore (`docs/devops/recovery.md`), deploy and rollback through GitHub Actions and SSM (`docs/devops/runbook.md`), the session check on every request (S19), the cost estimate (`docs/devops/costs.md`), AWS access and free-plan limits (`docs/devops/aws-access.md`, `docs/devops/free-plan.md`) and Cloudflare Access for the console (`docs/devops/cloudflare.md`). Creating anything on AWS waits for the owner's D0 setup and approval.
+
 ## Before you start
 
 Set these up yourself; Claude Code can write the code but cannot open accounts. Items marked "before M4" or "before M5" can wait until then.
@@ -221,6 +225,9 @@ All boxes ticked before the first real payout.
 - [ ] Infobip live: API key, base URL and the CAC-registered sender id in the production `.env`, WhatsApp AUTHENTICATION template approved, `SMS_PROVIDER=infobip` (decision T7)
 - [ ] Account-deletion web link published (a page with the support email) and added in Play Console
 - [ ] Play Integrity verifier built once the app is in Play Console (decision S17)
+- [ ] AWS account upgraded to the **paid plan**, with the owner's approval, before the pilot and at least two weeks before the free-plan credits run out (the account closes otherwise; `docs/devops/free-plan.md`)
+- [ ] Restore drill on AWS passed within the last month (`docs/devops/recovery.md`)
+- [ ] Admin console behind Cloudflare Access (owner's email, one-time PIN) and not reachable on the api host (`docs/devops/cloudflare.md`)
 - [ ] Gate 2 passed: lawyer's written answers received; terms, prize rules and privacy policy live in the app
 - [ ] Privacy policy covers the legal name collected at the first bank withdrawal (decision S12) and account deletion (S11)
 - [ ] Privacy policy covers fair-play checks: keyed hashes of network addresses kept 90 days, device and play-pattern checks, and that a person reviews every hold (decisions S14–S17)

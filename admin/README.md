@@ -132,11 +132,12 @@ screen. Hand it over in person, then delete it. The reset is audited as
 
 From `server/`:
 
-    npm run staff:create -- you@example.com admin
+    npm run staff:create -- you@example.com admin --out ~/first-admin.txt
 
-It prints a temporary password and an authenticator key once, on the
-server's screen. Run it yourself on the server, so it never passes through a
-chat. Change the password at the first sign-in.
+The temporary password and authenticator key go only into that file
+(readable only by its owner), never to the screen, so they don't end up in
+terminal or server session logs. Change the password at the first sign-in,
+then delete the file.
 
 ## Screenshots
 

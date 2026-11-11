@@ -1,0 +1,48 @@
+# Runbook: first setup, deploy, rollback, secrets, alerts
+
+Everything runs on one server (`architecture.md`). Commands on the server are run through **SSM Session Manager** (EC2 → instance → **Connect → Session Manager**); there is no SSH. Secrets are never printed: commands below write or read them from files or SSM only.
+
+## First setup (once per environment, after the owner approves D2)
+
+1. **AWS (Claude prepares, owner approves):** an S3 bucket for backups (block all public access, default encryption, lifecycle: `dumps/` expire after 35 days), an ECR repository, an SNS topic with the owner's email, an instance role (SSM core, read `/globe-rush/<env>/*` parameters, write to the backup bucket, publish to the SNS topic, pull from ECR), the GitHub OIDC deploy role (push to ECR, `ssm:SendCommand` to instances tagged `globe-rush=<env>`), and the server: **t4g.small, Amazon Linux 2023, 30 GB gp3, IMDSv2 with hop limit 2** (so containers can use the instance role), tag `globe-rush=<env>`, an Elastic IP, a security group allowing **443 from Cloudflare's ranges only** (no SSH).
+2. **Secrets into SSM** (SecureString, `/globe-rush/<env>/...`): `api.env/*` (every key from `server/.env.example` with production values; keys made with `openssl rand -base64 32`), `postgres.env/*` (three passwords), `pgbackrest.conf` (from `deploy/postgres/pgbackrest.conf.example`, with a new cipher passphrase), `dump-passphrase`, `ops.env/*` (`BACKUP_BUCKET`, `ALERT_TOPIC_ARN`, `AWS_REGION`), `tls/origin.pem`, `tls/origin.key`. Generate values straight into SSM (`aws ssm put-parameter --type SecureString --value "$(openssl rand -base64 32)"`), so they are never shown.
+3. **On the server:** install Docker and the compose plugin and git; clone the repo to `/opt/globe-rush`; run `deploy/scripts/render-config.sh <env>`; `docker compose -f deploy/docker-compose.yml build postgres`; `docker compose ... up -d postgres redis`; `docker compose ... exec -u postgres postgres pgbackrest --stanza=globerush stanza-create`; first full backup (`deploy/scripts/backup.sh full`); install the systemd units (`cp deploy/systemd/* /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now globe-rush-backup-{full,diff,dump,check}.timer`).
+4. **First deploy** from GitHub (below); then create the first admin with `docker compose ... run --rm --user root -v /root:/out api node dist/cli/staff-create.js <email> admin --out /out/first-admin.txt` (the temporary password and authenticator key go only into that root-only file, never to the screen); read it with the owner, then delete it.
+5. **Cloudflare** DNS and Access (`cloudflare.md`).
+
+## Deploy
+
+1. Merge to `main`; CI must be green.
+2. GitHub → **Actions → Deploy → Run workflow** → environment → **Run**.
+3. The workflow builds the API image (tagged with the commit), pushes it to ECR and runs `deploy/scripts/deploy.sh` on the server: pull, **migrations** (forward-only, written so the previous version keeps working), swap the API container, wait for `/health`. If the new version isn't healthy within a minute, it **goes back to the previous image by itself** and the workflow fails.
+4. Check: `https://api.playgloberush.com/health` shows `{"status":"ok",...}`; the console signs in.
+
+## Rollback
+
+- **Code:** on the server, `/opt/globe-rush/deploy/scripts/rollback.sh` puts the previous image back (seconds). Or rerun **Deploy** from an older commit.
+- **Data:** migrations don't roll back. To undo bad data, use `recovery.md` (point-in-time restore). Never edit ledger rows: corrections are reversal entries.
+
+## Rotating secrets
+
+| Secret | How | Effect |
+| --- | --- | --- |
+| Database passwords | New value into SSM → `ALTER ROLE ... PASSWORD` (from `psql` in the postgres container, reading the value from the rendered file) → `render-config.sh` → `docker compose up -d api` | None for players |
+| `JWT_SECRET` | New value into SSM → `render-config.sh` → restart api | Every player signs in again with a code |
+| `STAFF_SECRET_KEY` | Not rotatable in place (it encrypts authenticator secrets): rotate only with a re-enrolment of every staff authenticator (`staff:reset --2fa`) | Staff set up their authenticator again |
+| `PAYOUT_ENCRYPTION_KEY`, `PHONE_ENCRYPTION_KEY`, `PHONE_HASH_KEY` | **Don't rotate in place**: they protect stored data. Needs a planned re-encryption migration; ask Claude first | — |
+| Flutterwave, Infobip keys | New key in the vendor's dashboard → SSM → `render-config.sh` → restart api → revoke the old key | None |
+| pgBackRest cipher passphrase | Only with a new full backup into a new repository path; keep the old passphrase until old backups expire | None |
+| Cloudflare origin certificate | New certificate in Cloudflare → SSM `tls/*` → `render-config.sh` → `docker compose restart caddy` | None |
+| AWS access | The server and GitHub use roles (nothing to rotate). People: IAM users with MFA; no long-lived keys | — |
+
+After any rotation: check `/health`, a sign-in, and the hourly backup check.
+
+## Alerts (email through SNS)
+
+- A backup or check job fails (systemd → `alert.sh`).
+- CloudWatch alarms: `/health` failing (Route 53 isn't used; a small CloudWatch Synthetics or `curl` check from the server's timer), CPU over 80% for 15 minutes, disk over 80%, memory low (CloudWatch agent).
+- From the launch checklist: payout failures, callback rejections, payout coverage (the console's overview shows them; alerts added with the pilot).
+
+## Cloudflare ranges
+
+Every few months: `deploy/scripts/cloudflare-ips.sh`. If the list changed, update `trusted_proxies` in `deploy/caddy/Caddyfile` and the security group's rules, then `docker compose restart caddy`.
