@@ -35,6 +35,8 @@ export interface CreditInput {
 
 export type CreditResult =
   | { outcome: 'credited'; entryId: string; amount: number }
+  /** Held back while the player is paused (or a prize while on hold): never in the ledger (M6). */
+  | { outcome: 'withheld'; withheldId: string; amount: number }
   | { outcome: 'duplicate' }
   | { outcome: 'capped' };
 
@@ -85,15 +87,37 @@ function assertPositiveInteger(amount: number): void {
 }
 
 async function lockUser(client: pg.PoolClient, userId: string): Promise<string> {
-  const result = await client.query<{ status: string }>(
-    'SELECT status FROM users WHERE id = $1 FOR UPDATE',
+  return (await lockUserRisk(client, userId)).status;
+}
+
+async function lockUserRisk(client: pg.PoolClient, userId: string): Promise<{ status: string; risk_state: string }> {
+  const result = await client.query<{ status: string; risk_state: string }>(
+    'SELECT status, risk_state FROM users WHERE id = $1 FOR UPDATE',
     [userId],
   );
   const user = result.rows[0];
   if (!user) {
     throw new LedgerRejectedError(`Unknown user: ${userId}`);
   }
-  return user.status;
+  return user;
+}
+
+/**
+ * RP that waits for a person to review the player (M6): everything while
+ * paused, and prizes while on hold. Staff corrections are never held back:
+ * a person already decided them.
+ */
+function shouldWithhold(input: CreditInput, riskState: string): boolean {
+  if (input.currency !== 'RP' || input.reason === 'adjustment') return false;
+  return riskState === 'pause' || (riskState === 'hold' && input.reason === 'prize_award');
+}
+
+async function withheldExists(client: pg.PoolClient, input: CreditInput): Promise<boolean> {
+  const result = await client.query(
+    'SELECT 1 FROM withheld_credits WHERE reason = $1 AND ref_type = $2 AND ref_id = $3',
+    [input.reason, input.refType, input.refId],
+  );
+  return result.rowCount !== 0;
 }
 
 async function entryExists(
@@ -111,9 +135,16 @@ async function entryExists(
 async function capRemaining(client: pg.PoolClient, input: CreditInput): Promise<number> {
   const { userId, policy } = input;
   const result = await client.query<{ used: string }>(
-    `SELECT COALESCE(SUM(amount), 0) AS used FROM ledger_entries
-     WHERE user_id = $1 AND currency = 'RP' AND reason = ANY($2)
-       AND created_at >= date_trunc('day', now() AT TIME ZONE $3) AT TIME ZONE $3`,
+    `SELECT COALESCE(SUM(amount), 0) AS used FROM (
+       SELECT amount FROM ledger_entries
+       WHERE user_id = $1 AND currency = 'RP' AND reason = ANY($2)
+         AND created_at >= date_trunc('day', now() AT TIME ZONE $3) AT TIME ZONE $3
+       UNION ALL
+       -- RP held back today counts too, so a paused player can't build up more than the cap.
+       SELECT amount FROM withheld_credits
+       WHERE user_id = $1 AND status = 'pending' AND reason = ANY($2)
+         AND created_at >= date_trunc('day', now() AT TIME ZONE $3) AT TIME ZONE $3
+     ) today`,
     [userId, CAPPED_REASONS, policy.timezone],
   );
   return Math.max(0, policy.dailyRpCap - Number(result.rows[0]!.used));
@@ -169,19 +200,46 @@ export async function creditInTransaction(
   input: CreditInput,
 ): Promise<CreditResult> {
   assertPositiveInteger(input.amount);
-  const status = await lockUser(client, input.userId);
+  const { status, risk_state: riskState } = await lockUserRisk(client, input.userId);
   if (input.currency === 'RP' && status !== 'active') {
     throw new LedgerRejectedError(`RP cannot be earned while status is ${status}`);
   }
-  if (await entryExists(client, input)) {
+  if ((await entryExists(client, input)) || (input.currency === 'RP' && (await withheldExists(client, input)))) {
     return { outcome: 'duplicate' };
   }
   const amount = await applyCap(client, input);
   if (amount === null) {
     return { outcome: 'capped' };
   }
+  if (shouldWithhold(input, riskState)) {
+    const held = await client.query<{ id: string }>(
+      `INSERT INTO withheld_credits (user_id, amount, reason, ref_type, ref_id, review_hours, state_at_time)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [input.userId, amount, input.reason, input.refType, input.refId, input.policy.reviewWindowHours, riskState],
+    );
+    return { outcome: 'withheld', withheldId: held.rows[0]!.id, amount };
+  }
   const entryId = await insertCredit(client, input, amount);
   return { outcome: 'credited', entryId, amount };
+}
+
+/**
+ * Pays a withheld credit once, after a reviewer cleared the player: the same
+ * reference as the credit it stood in for, the normal review window, no cap
+ * (it was capped when it was earned). Null if it was somehow paid already.
+ */
+export async function creditWithheldInTransaction(
+  client: pg.PoolClient,
+  row: { user_id: string; amount: number; reason: string; ref_type: string; ref_id: string; review_hours: number },
+): Promise<string | null> {
+  const key = { currency: 'RP' as const, reason: row.reason, refType: row.ref_type, refId: row.ref_id };
+  if (await entryExists(client, key)) return null;
+  const result = await client.query<{ id: string }>(
+    `INSERT INTO ledger_entries (user_id, currency, amount, reason, ref_type, ref_id, available_at)
+     VALUES ($1, 'RP', $2, $3, $4, $5, now() + make_interval(hours => $6)) RETURNING id`,
+    [row.user_id, row.amount, row.reason, row.ref_type, row.ref_id, row.review_hours],
+  );
+  return result.rows[0]!.id;
 }
 
 /**

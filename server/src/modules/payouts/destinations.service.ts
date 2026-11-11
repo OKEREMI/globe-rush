@@ -1,3 +1,4 @@
+import { raiseFlag } from '../risk/risk.service.js';
 import { playerBanks, type BankDirectory } from './banks.js';
 import type pg from 'pg';
 import { withTransaction } from '../../db/postgres.js';
@@ -48,10 +49,12 @@ export async function legalNameOf(db: pg.Pool | pg.PoolClient, key: Buffer, user
 }
 
 async function flagShared(client: pg.PoolClient, userId: string, method: string): Promise<void> {
-  await client.query(
-    `INSERT INTO risk_flags (user_id, signal, score, details) VALUES ($1, 'shared_payout_destination', 50, $2)`,
-    [userId, JSON.stringify({ method })],
-  );
+  await raiseFlag(client, {
+    userId,
+    signal: 'shared_payout_destination',
+    reasons: [`Tried to add a ${method === 'bank' ? 'bank' : 'payout'} account that another player already uses.`],
+    details: { method },
+  });
 }
 
 /** Adds a bank account after the bank confirms it and the names match. */

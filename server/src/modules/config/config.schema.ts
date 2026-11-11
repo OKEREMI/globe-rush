@@ -41,6 +41,21 @@ export interface CountryConfig {
   identity_check_min_kobo: NullableNumber;
   risk_thresholds: Record<string, number>;
   fair_play: { min_reaction_ms: number; round_tolerance_ms: number };
+  /** Fair play (M6): thresholds and a weight per risk signal. */
+  risk: {
+    hold_score: number;
+    pause_score: number;
+    /** Signals that can add to a score but never hold or pause anyone alone (carrier NAT). */
+    network_signals: string[];
+    /** The most all network signals together can add. */
+    network_cap: number;
+    weights: Record<string, number> & { default: number };
+  };
+  rate_limits: {
+    round_submits_per_minute: number;
+    withdrawals_per_hour: number;
+    payout_checks_per_hour: number;
+  };
   ad_free_pass_price: NullableNumber;
   payout_guardrail_pct: number;
   calm_mode_interstitial_cap: NullableNumber;
@@ -156,6 +171,18 @@ export const countryConfigSchema = strictObject({
   identity_check_min_kobo: nullableCount,
   risk_thresholds: { type: 'object', additionalProperties: { type: 'number' } },
   fair_play: strictObject({ min_reaction_ms: count, round_tolerance_ms: count }),
+  risk: strictObject({
+    hold_score: { type: 'integer', minimum: 1, maximum: 100 },
+    pause_score: { type: 'integer', minimum: 1, maximum: 100 },
+    network_signals: { type: 'array', items: name },
+    network_cap: percent,
+    weights: { type: 'object', required: ['default'], additionalProperties: percent, properties: { default: percent } },
+  }),
+  rate_limits: strictObject({
+    round_submits_per_minute: { type: 'integer', minimum: 1 },
+    withdrawals_per_hour: { type: 'integer', minimum: 1 },
+    payout_checks_per_hour: { type: 'integer', minimum: 1 },
+  }),
   ad_free_pass_price: nullableCount,
   payout_guardrail_pct: percent,
   calm_mode_interstitial_cap: nullableCount,

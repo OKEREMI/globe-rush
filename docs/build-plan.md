@@ -69,6 +69,7 @@ Set these up yourself; Claude Code can write the code but cannot open accounts. 
 - [ ] Crash reporting (e.g. Firebase Crashlytics)
 - [ ] Ad network account — before M4 (after Gate 1)
 - [ ] Flutterwave business account with sandbox keys — before M5
+- [ ] Play Integrity — before the pilot: the app in Play Console, a Google Cloud project with the Play Integrity API switched on and linked to it. Then add Google's library to the app and switch on the real verdict (M6 built the check behind our own interface; in dev it reports "not available")
 - [ ] Registered company and business bank account — before real payouts
 
 ## Running a milestone with Claude Code

@@ -1,3 +1,4 @@
+import { raiseFlag } from '../risk/risk.service.js';
 import type pg from 'pg';
 import { withTransaction } from '../../db/postgres.js';
 import { getLiveConfig } from '../config/config.service.js';
@@ -38,16 +39,19 @@ async function findOrCreateUser(
   return result.rows[0]!;
 }
 
+/** What a reviewer reads for each sign-in signal (never shown to players). */
+const SIGN_IN_REASONS: Record<string, string> = {
+  multiple_accounts_on_device: 'Another account already signs in on this device.',
+  phone_reverified_after_inactivity: 'The number was verified again on a new device after a long time unused (it may have been reassigned).',
+};
+
 async function addRiskFlag(
   client: pg.PoolClient,
   userId: string,
   signal: string,
   details: object,
 ): Promise<void> {
-  await client.query(
-    'INSERT INTO risk_flags (user_id, signal, details) VALUES ($1, $2, $3)',
-    [userId, signal, details],
-  );
+  await raiseFlag(client, { userId, signal, reasons: [SIGN_IN_REASONS[signal] ?? signal], details });
 }
 
 /** C9: a number returning on a new device may have been reassigned. */

@@ -48,11 +48,21 @@ function assertValidTimezone(timezone: string): void {
   }
 }
 
-export function publishConfig(
+/**
+ * Pause can't come before hold, and network signals (shared by many people on
+ * carrier NAT) must never reach the hold score on their own (owner, M6).
+ */
+function assertValidRisk(risk: CountryConfig['risk']): void {
+  if (risk.pause_score < risk.hold_score) throw new InvalidConfigError('risk.pause_score must be at least risk.hold_score');
+  if (risk.network_cap >= risk.hold_score) throw new InvalidConfigError('risk.network_cap must be below risk.hold_score');
+}
+
+export async function publishConfig(
   pool: pg.Pool,
   input: { country: string; config: CountryConfig; actor: string },
 ): Promise<VersionedConfig> {
   assertValidTimezone(input.config.timezone);
+  assertValidRisk(input.config.risk);
   return withTransaction(pool, async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
       `country_config:${input.country}`,

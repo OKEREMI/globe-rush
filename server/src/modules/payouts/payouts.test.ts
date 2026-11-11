@@ -10,6 +10,7 @@ import { encryptPhone } from '../auth/phone.js';
 import { getLiveConfig, publishConfig } from '../config/config.service.js';
 import { credit, getBalance } from '../ledger/ledger.service.js';
 import { MockPayoutProvider } from '../../providers/payout/mock.provider.js';
+import { raiseFlag } from '../risk/risk.service.js';
 import { FlutterwaveProvider } from '../../providers/payout/flutterwave.provider.js';
 import { namesMatch } from './name-match.js';
 import { cancelUnsent, reconcilePayouts, sendNextPayout, type PayoutDeps } from './withdrawals.service.js';
@@ -291,9 +292,14 @@ describe('asking for a withdrawal', () => {
     expect((await withdraw(userId, destination, 2000)).json().error).toBe('payouts_not_available');
   });
 
-  it('an open risk flag sends it to review as held', async () => {
+  it('a risk score at the hold level sends it to review as held; a weak flag alone does not (M6)', async () => {
+    const weak = await newPlayer({ rp: 5000 });
+    await raiseFlag(pool, { userId: weak.userId, signal: 'multiple_accounts_on_device', reasons: ['test'] }); // 15 < 40
+    const weakDestination = (await addBank(weak.userId)).json().id;
+    expect((await withdraw(weak.userId, weakDestination, 2000)).json()).toMatchObject({ status: 'in_review', reason: null });
+
     const { userId } = await newPlayer({ rp: 5000 });
-    await pool.query(`INSERT INTO risk_flags (user_id, signal) VALUES ($1, 'test')`, [userId]);
+    await raiseFlag(pool, { userId, signal: 'impossible_streak', reasons: ['test'] }); // 45 >= 40
     const destination = (await addBank(userId)).json().id;
     expect((await withdraw(userId, destination, 2000)).json()).toMatchObject({ status: 'held', reason: 'risk_review' });
   });

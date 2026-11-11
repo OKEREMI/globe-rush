@@ -1,3 +1,4 @@
+import { raiseFlag } from '../risk/risk.service.js';
 import { randomInt } from 'node:crypto';
 import type pg from 'pg';
 import { withTransaction } from '../../db/postgres.js';
@@ -100,13 +101,16 @@ async function sharesPayoutAccount(db: Db, a: string, b: string): Promise<boolea
   return Boolean(result.rowCount);
 }
 
+/** What a reviewer reads for each referral signal (never shown to players). */
+const REFERRAL_REASONS: Record<string, string> = {
+  self_referral: 'Tried to use their own invite code.',
+  same_device_referral: 'Inviter and invited friend sign in on the same device.',
+  shared_payout_referral: 'Inviter and invited friend use the same payout account.',
+};
+
 async function flag(db: Db, userIds: string[], signal: string, details: object): Promise<void> {
   for (const userId of userIds) {
-    await db.query(`INSERT INTO risk_flags (user_id, signal, score, details) VALUES ($1, $2, 40, $3)`, [
-      userId,
-      signal,
-      JSON.stringify(details),
-    ]);
+    await raiseFlag(db, { userId, signal, reasons: [REFERRAL_REASONS[signal] ?? signal], details });
   }
 }
 
