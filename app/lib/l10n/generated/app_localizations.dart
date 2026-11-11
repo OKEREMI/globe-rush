@@ -1075,7 +1075,7 @@ abstract class AppLocalizations {
   /// No description provided for @languageEnglish.
   ///
   /// In en, this message translates to:
-  /// **'English'**
+  /// **'English (more languages later)'**
   String get languageEnglish;
 
   /// No description provided for @avatarsBadges.

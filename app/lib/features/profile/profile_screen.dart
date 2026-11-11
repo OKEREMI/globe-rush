@@ -25,11 +25,6 @@ class ProfileScreen extends StatelessWidget {
 
   final AppServices services;
 
-  void _comingSoon(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
-  }
-
   /// Privacy can ask to delete the account; the same flow as the button below.
   Future<void> _openPrivacy(BuildContext context) async {
     final action = await Navigator.of(context).push<PrivacyAction>(
@@ -427,21 +422,26 @@ class ProfileScreen extends StatelessWidget {
             key: const Key('replay-tutorial'),
           ),
           _divider(),
+          // English only in v1: a plain line, no picker (decision M7b).
           _link(
             AppIcons.globe,
             l10n.language,
             AppColors.tintBlue,
             AppColors.brandBlue,
-            () => _comingSoon(context),
+            null,
             subtitle: l10n.languageEnglish,
+            key: const Key('profile-language'),
           ),
           _divider(),
+          // Not built yet: said honestly, not a button that leads nowhere.
           _link(
             AppIcons.trophy,
             l10n.avatarsBadges,
             AppColors.tintOrange,
             AppColors.cashOutOrange,
-            () => _comingSoon(context),
+            null,
+            subtitle: l10n.comingSoon,
+            key: const Key('profile-avatars'),
           ),
           _divider(),
           _link(
@@ -535,25 +535,24 @@ class ProfileScreen extends StatelessWidget {
     String title,
     Color tint,
     Color color,
-    VoidCallback onTap, {
+    VoidCallback? onTap, {
     String? subtitle,
     Key? key,
   }) {
-    return InkWell(
-      key: key,
-      onTap: withTap(onTap),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            _iconTile(icon, tint, color),
-            const SizedBox(width: AppSpace.s3),
-            _rowText(title, subtitle),
-            const StrokeIcon(AppIcons.chevronRight, size: 18, color: AppColors.inkMuted),
-          ],
-        ),
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          _iconTile(icon, tint, color),
+          const SizedBox(width: AppSpace.s3),
+          _rowText(title, subtitle),
+          if (onTap != null) const StrokeIcon(AppIcons.chevronRight, size: 18, color: AppColors.inkMuted),
+        ],
       ),
     );
+    // Without an action it is a plain line of information: no chevron, not a button.
+    if (onTap == null) return MergeSemantics(key: key, child: row);
+    return InkWell(key: key, onTap: withTap(onTap), child: row);
   }
 
   Widget _signOutButton(BuildContext context, AppLocalizations l10n) {

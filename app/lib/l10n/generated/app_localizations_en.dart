@@ -582,7 +582,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get language => 'Language';
 
   @override
-  String get languageEnglish => 'English';
+  String get languageEnglish => 'English (more languages later)';
 
   @override
   String get avatarsBadges => 'Avatars and badges';
