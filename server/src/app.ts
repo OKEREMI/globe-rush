@@ -1,4 +1,5 @@
 import { registerRiskRoutes } from './modules/risk/risk.routes.js';
+import { registerMetricsRoutes } from './modules/metrics/metrics.routes.js';
 import type { RateLimiter } from './modules/risk/rate-limit.js';
 import { registerExportRoutes } from './modules/staff/exports.routes.js';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -86,6 +87,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     registerStaffRoutes(app, options.admin, guard);
     registerPuzzleRulesRoutes(app, options.admin.pool, guard);
     registerDailyAdminRoutes(app, options.admin.pool, guard);
+    registerMetricsRoutes(app, { pool: options.admin.pool, guard, now: options.admin.now });
     if (options.admin.uiDir) registerAdminUi(app, options.admin.uiDir);
     if (options.admin.phoneHashKey) {
       registerStaffToolRoutes(app, { pool: options.admin.pool, phoneHashKey: options.admin.phoneHashKey, guard });

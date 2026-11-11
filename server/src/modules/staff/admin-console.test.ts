@@ -650,3 +650,35 @@ describe('M6: risk review in the console', () => {
     expect(asAdmin.button('Drop withheld RP')).not.toBeNull();
   });
 });
+
+describe('Metrics page (M7b step 6)', () => {
+  const metrics = {
+    country: 'NG', timezone: 'Africa/Lagos', from: '2026-10-11', to: '2026-11-10',
+    totals: {
+      ad_income_kobo: 1000000, sponsor_kobo: 500000, payout_ratio_bp: 4500, payouts_kobo: 450000,
+      ad_income_per_active_day_kobo: 2500, rewarded_views_per_active_day_x100: 150, referral_qualified_bp: 2500,
+      referral_blocked_bp: 500, d1_bp: 4200, d30_bp: null, d30_never_withdrew_bp: null, ad_free_pass: 'not_in_v1',
+    },
+    days: [{ day: '2026-11-10', active_players: 42, new_players: 5, rounds: 310, rewarded_views: 63, rp_earned: 1250,
+      ad_income_kobo: 1000000, sponsor_kobo: 0, payouts_kobo: 450000, ad_income_per_active_kobo: 23810,
+      referrals_joined: 4, referrals_qualified: 1, referrals_blocked: 0 }],
+    cohorts: [{ cohort: '2026-11-01', players: 12, d1: 5, d7: 3, d30: 0, never_withdrew: 12, d30_never_withdrew: 0, d30_complete: false }],
+  };
+
+  it('shows the targets, each day and return by sign-up day, and warns over 40%', async () => {
+    const ui = await openConsole(server({ 'GET /admin/metrics': [200, metrics] }), { hash: '#metrics' });
+    const text = ui.text();
+    expect(ui.document.querySelector('h1')!.textContent).toBe('Metrics');
+    expect(text).toContain('Payout ratio (target 40% or less)45.0%');
+    expect(text).toContain('Payouts are over 40% of ad income for these days.');
+    expect(text).toContain('Ad-free passNot in v1');
+    expect(text).toContain('Day 30 return—');
+    expect(text).toContain('not yet');
+    expect(ui.calls.some((c) => c.path.startsWith('/admin/metrics?country=NG'))).toBe(true);
+  });
+
+  it('the date range goes into the request', async () => {
+    const ui = await openConsole(server({ 'GET /admin/metrics': [200, metrics] }), { hash: '#metrics?from=2026-11-01&to=2026-11-10' });
+    expect(ui.calls.some((c) => c.path.includes('from=2026-11-01') && c.path.includes('to=2026-11-10'))).toBe(true);
+  });
+});

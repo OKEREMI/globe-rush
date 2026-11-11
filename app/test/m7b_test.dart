@@ -522,4 +522,50 @@ void main() {
       expect(text, contains('support@playgloberush.com'));
     });
   });
+
+  group('First-party analytics (M7b step 6)', () {
+    test('no analytics or tracking SDK in the app: events go only to our server', () {
+      final pubspec = File('pubspec.yaml').readAsStringSync().toLowerCase();
+      for (final sdk in [
+        'firebase',
+        'analytics',
+        'amplitude',
+        'mixpanel',
+        'segment',
+        'appsflyer',
+        'adjust_sdk',
+        'branch',
+        'facebook',
+        'sentry',
+        'clevertap',
+        'onesignal',
+      ]) {
+        expect(pubspec, isNot(contains(sdk)), reason: '$sdk would send data outside Globe Rush');
+      }
+    });
+
+    test('a batch the server refuses as invalid is dropped; a network failure keeps it', () async {
+      SharedPreferences.setMockInitialValues({});
+      var reply = 'invalid';
+      final server = FakeServer((path, body) {
+        if (path != '/v1/events') return errorResponse('not_found', 404);
+        if (reply == 'offline') throw http.ClientException('offline');
+        return reply == 'invalid' ? errorResponse('invalid_input', 400) : http.Response('', 204);
+      });
+      final (services, _) = await buildServices(server);
+      await services.analytics.track('app_open');
+      reply = 'offline';
+      await services.analytics.flush();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('analytics_queue'), contains('app_open'));
+      reply = 'invalid';
+      await services.analytics.flush();
+      expect(prefs.getString('analytics_queue'), '[]');
+      await services.analytics.track('share');
+      reply = 'ok';
+      await services.analytics.flush();
+      expect(prefs.getString('analytics_queue'), '[]');
+      expect(server.requests.where((p) => p == '/v1/events'), hasLength(3));
+    });
+  });
 }

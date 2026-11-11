@@ -13,7 +13,8 @@ import {
   type Settings,
 } from './profile.service.js';
 
-const EVENT_NAMES = [
+/** The only events the app may send: product events, never money (docs/analytics-plan.md). */
+export const EVENT_NAMES = [
   'app_open',
   'round_finish',
   'daily_finish',
@@ -116,7 +117,10 @@ export function registerProfileRoutes(
                     type: 'object',
                     additionalProperties: false,
                     properties: {
-                      type: { type: 'string', maxLength: 30 },
+                      // A short code such as a puzzle type, "greatResult" or
+                      // "home:p90": it starts with a letter and has no spaces or
+                      // "@", so a phone number, full name or email cannot be sent.
+                      type: { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9_:.-]{0,39}$' },
                       value: { type: 'integer' },
                     },
                   },
