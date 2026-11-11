@@ -63,3 +63,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Crash reports (Firebase Crashlytics). google-services.json is kept out of
+// git; without it the app still builds and crash reporting stays off.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}

@@ -38,6 +38,7 @@ class PrivacyScreen extends StatelessWidget {
       ),
       if (adult) (AppIcons.bank, l10n.privacyPayoutTitle, l10n.privacyPayoutBody),
       (AppIcons.bars, l10n.privacyEventsTitle, l10n.privacyEventsBody),
+      (AppIcons.info, l10n.privacyCrashTitle, l10n.privacyCrashBody),
       (AppIcons.image, l10n.privacyAdsTitle, l10n.privacyAdsBody),
     ];
     final never = [l10n.privacyNeverSell, l10n.privacyNeverPermissions, l10n.privacyNeverShare];

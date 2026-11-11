@@ -799,6 +799,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'A few events, like \"round finished\", sent only to our own server, with no names or phone numbers. We use no other analytics companies.';
 
   @override
+  String get privacyCrashTitle => 'Crash reports';
+
+  @override
+  String get privacyCrashBody =>
+      'If the app crashes after you sign in, a report with your phone model and what went wrong goes to Google Firebase Crashlytics, with no name or phone number, so we can fix it.';
+
+  @override
   String get privacyAdsTitle => 'Ads';
 
   @override

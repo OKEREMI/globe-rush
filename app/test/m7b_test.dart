@@ -257,6 +257,8 @@ void main() {
       await tester.tap(find.byKey(const Key('profile-privacy')));
       await tester.pumpAndSettle();
       expect(find.byType(PrivacyScreen), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('privacy-delete')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('privacy-delete')));
       await tester.pumpAndSettle();
       expect(find.byType(PrivacyScreen), findsNothing);
@@ -525,9 +527,16 @@ void main() {
 
   group('First-party analytics (M7b step 6)', () {
     test('no analytics or tracking SDK in the app: events go only to our server', () {
+      // The only outside services allowed: Firebase Crashlytics for crash
+      // reports (owner-approved in M8, Google Analytics off).
+      const allowedFirebase = {'firebase_core', 'firebase_crashlytics'};
       final pubspec = File('pubspec.yaml').readAsStringSync().toLowerCase();
+      final dependencies = pubspec.split(RegExp(r'^dev_dependencies:', multiLine: true)).first;
+      final names = RegExp(r'^  ([a-z0-9_]+):', multiLine: true).allMatches(dependencies).map((m) => m.group(1)!).toSet();
+      for (final name in names.where((n) => n.contains('firebase'))) {
+        expect(allowedFirebase, contains(name), reason: '$name is not an approved Firebase package');
+      }
       for (final sdk in [
-        'firebase',
         'analytics',
         'amplitude',
         'mixpanel',
@@ -540,8 +549,22 @@ void main() {
         'clevertap',
         'onesignal',
       ]) {
-        expect(pubspec, isNot(contains(sdk)), reason: '$sdk would send data outside Globe Rush');
+        expect(names.where((n) => n.contains(sdk)), isEmpty, reason: '$sdk would send data outside Globe Rush');
       }
+    });
+
+    test('Crashlytics sends crash reports only: Analytics and the advertising id are off', () {
+      final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      for (final setting in [
+        'android:name="firebase_crashlytics_collection_enabled" android:value="false"',
+        'android:name="firebase_analytics_collection_deactivated" android:value="true"',
+        'android:name="google_analytics_adid_collection_enabled" android:value="false"',
+      ]) {
+        expect(manifest, contains(setting));
+      }
+      final reporter = File('lib/core/platform/android/firebase_crash_reporter.dart').readAsStringSync();
+      expect(reporter, isNot(contains('setUserIdentifier')), reason: 'crash reports carry no player id');
+      expect(File('../.gitignore').readAsStringSync(), contains('app/android/app/google-services.json'));
     });
 
     test('a batch the server refuses as invalid is dropped; a network failure keeps it', () async {

@@ -56,6 +56,7 @@ class _AgeScreenState extends State<AgeScreen> {
       } else if (error.code == 'below_min_age') {
         // The server has already closed the new account and kept no phone number.
         await widget.services.auth.forget();
+        await widget.services.crash.setEnabled(false);
         _replaceWith(AdultsOnlyScreen(services: widget.services));
       } else if (mounted) {
         setState(() => _error = authErrorMessage(l10n, error));

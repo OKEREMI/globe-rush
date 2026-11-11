@@ -1444,6 +1444,18 @@ abstract class AppLocalizations {
   /// **'A few events, like \"round finished\", sent only to our own server, with no names or phone numbers. We use no other analytics companies.'**
   String get privacyEventsBody;
 
+  /// No description provided for @privacyCrashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports'**
+  String get privacyCrashTitle;
+
+  /// No description provided for @privacyCrashBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If the app crashes after you sign in, a report with your phone model and what went wrong goes to Google Firebase Crashlytics, with no name or phone number, so we can fix it.'**
+  String get privacyCrashBody;
+
   /// No description provided for @privacyAdsTitle.
   ///
   /// In en, this message translates to:

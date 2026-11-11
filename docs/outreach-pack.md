@@ -250,6 +250,7 @@ What we keep:
 - Fair-play checks: A scrambled code for your phone and for your internet address, so one person can't run many accounts. Address codes are deleted after 90 days.
 - Payout details: Only when you add a bank account. We check the account name with your bank, and the app shows only the last 4 digits.
 - Simple counts: A few events, like "round finished", sent only to our own server, with no names or phone numbers. We use no other analytics companies.
+- Crash reports: If the app crashes after you sign in, a report with your phone model and what went wrong goes to Google Firebase Crashlytics, with no name or phone number, so we can fix it.
 - Ads: Google AdMob shows the ads and may use your phone's advertising ID to choose them. Watching ads never earns points or cash.
 
 What we never do:

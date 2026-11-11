@@ -30,6 +30,8 @@ import 'l10n/generated/app_localizations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final crash = createCrashReporter();
+  await crash.start();
   final prefs = await SharedPreferences.getInstance();
   final api = ApiClient(http.Client());
   final config = ConfigRepository(api, prefs);
@@ -57,6 +59,7 @@ Future<void> main() async {
         daily: DailyRepository(auth, prefs),
         share: createShareService(),
         links: createLinkOpener(),
+        crash: crash,
         settings: settings,
         home: home,
         analytics: analytics,

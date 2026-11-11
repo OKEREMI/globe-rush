@@ -4,7 +4,7 @@ Prompt 20. How Globe Rush measures retention, ad income, payouts and referrals.
 
 ## Rules
 
-1. **First-party only.** Events go to our own server (`POST /v1/events`) and nowhere else. The app has no analytics or tracking SDK, and none may be added without a decision.
+1. **First-party only.** Events go to our own server (`POST /v1/events`) and nowhere else. The app has no analytics or tracking SDK, and none may be added without a decision. The one outside service is **Firebase Crashlytics, for crash reports only** (owner-approved in M8): Google Analytics and the advertising id are off in the manifest, reports carry no player id, and collection is on only while a signed-in player (who accepted the Privacy Policy) is present. A test allows only `firebase_core` and `firebase_crashlytics`.
 2. **No personal data in events.** An event is a name from a fixed list, a time and two optional properties: `type`, a short code that must start with a letter and contain no spaces or `@`, and `value`, a whole number. The server refuses anything else, so a phone number, name or email can't be sent.
 3. **Consent.** Events are stored only for players who accepted the Privacy Policy at sign-up (`user_consents`, document `privacy`). Others are accepted and dropped.
 4. **Money never comes from the app.** Ad rewards, Reward Points, prizes, payouts and ad income are read only from server records: verified ad callbacks, the ledger, withdrawals and the ad income staff enter. A test refuses money-sounding event names from the app.

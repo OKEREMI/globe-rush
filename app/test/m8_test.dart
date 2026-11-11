@@ -1,10 +1,14 @@
+import 'package:app/core/platform/crash_reporter.dart';
 import 'package:app/core/platform/link_opener.dart';
 import 'package:app/features/auth/splash_screen.dart';
+import 'package:app/features/auth/welcome_screen.dart';
 import 'package:app/l10n/generated/app_localizations_en.dart';
 import 'package:app/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:http/http.dart' as http;
 
 import 'support/test_app.dart';
 
@@ -20,6 +24,17 @@ class RecordingLinks implements LinkOpener {
     opened.add(url);
     return result;
   }
+}
+
+/// Remembers whether crash collection was switched on or off.
+class RecordingCrash implements CrashReporter {
+  final changes = <bool>[];
+
+  @override
+  Future<void> start() async {}
+
+  @override
+  Future<void> setEnabled(bool enabled) async => changes.add(enabled);
 }
 
 void main() {
@@ -62,6 +77,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(links.opened.single, endsWith('&hl=en'));
       expect(find.text(l10n.storeNotOpened), findsOneWidget);
+    });
+  });
+
+  group('Crash reports (M8 step 4)', () {
+    Future<RecordingCrash> startWith(WidgetTester tester, Handler handler) async {
+      final crash = RecordingCrash();
+      final (services, _) = await buildServices(FakeServer(handler), crash: crash);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(GlobeRushApp(services: services));
+      await tester.pumpAndSettle();
+      return crash;
+    }
+
+    testWidgets('stay off before sign-in (no accepted Privacy Policy yet)', (tester) async {
+      final crash = await startWith(tester, (path, body) => path == '/v1/config' ? jsonResponse(configBody) : errorResponse('not_found', 404));
+      expect(crash.changes, [false]);
+    });
+
+    testWidgets('switch on once the player signs in with a code (Terms and Privacy accepted)', (tester) async {
+      final crash = await startWith(tester, (path, body) => switch (path) {
+        '/v1/config' => jsonResponse(configBody),
+        '/v1/auth/otp/request' => jsonResponse({'status': 'sent'}, status: 202),
+        '/v1/auth/otp/verify' => jsonResponse(session()),
+        '/v1/consents' => http.Response('', 204),
+        _ => errorResponse('not_found', 404),
+      });
+      await tester.enterText(find.byType(TextField), '801 234 5678');
+      await tester.tap(find.byKey(consentCheckboxKey));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Send code'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '123456');
+      await tester.pumpAndSettle();
+      expect(crash.changes.last, isTrue);
     });
   });
 }

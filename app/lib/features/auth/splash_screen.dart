@@ -81,6 +81,8 @@ class _SplashScreenState extends State<SplashScreen> {
 
   void _open(StartupState state) {
     final services = widget.services;
+    // A saved session means the player accepted the Privacy Policy at sign-up.
+    services.crash.setEnabled(state == StartupState.signedIn || state == StartupState.needsAge);
     final Widget next = switch (state) {
       StartupState.needsAge => AgeScreen(services: services),
       StartupState.signedIn => HomeScreen(services: services),

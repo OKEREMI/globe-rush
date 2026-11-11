@@ -13,6 +13,7 @@ import 'analytics/analytics.dart';
 import 'audio/game_sounds.dart';
 import 'config/config_repository.dart';
 import 'settings/app_settings.dart';
+import 'platform/crash_reporter.dart';
 import 'platform/link_opener.dart';
 import 'platform/share_service.dart';
 
@@ -36,6 +37,7 @@ class AppServices {
     required this.prizes,
     required this.notices,
     this.links = const NoLinkOpener(),
+    this.crash = const NoCrashReporter(),
   });
 
   final ConfigRepository config;
@@ -57,4 +59,7 @@ class AppServices {
 
   /// Opens the Play Store or a web page outside the app.
   final LinkOpener links;
+
+  /// Crash reports; on only while a signed-in player is present.
+  final CrashReporter crash;
 }
