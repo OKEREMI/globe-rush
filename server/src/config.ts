@@ -1,3 +1,5 @@
+import type { InfobipSettings } from './providers/sms/infobip.provider.js';
+
 export interface Config {
   appEnv: string;
   host: string;
@@ -13,7 +15,9 @@ export interface Config {
   payoutEncryptionKey: Buffer;
   /** Flutterwave sandbox; payouts use the mock provider when unset. */
   flutterwave?: { secretKey: string; secretHash: string };
-  smsProvider: 'dev';
+  smsProvider: 'dev' | 'infobip';
+  /** Login codes by WhatsApp, then SMS (SMS_PROVIDER=infobip). */
+  infobip?: InfobipSettings;
   /** Our AdMob ad unit ids; empty means accept any (development only). */
   admobAdUnitIds: string[];
   /** Development only: PEM private key for simulated AdMob callbacks. */
@@ -46,15 +50,44 @@ function base64Key(env: Env, name: string): Buffer {
   return key;
 }
 
-function parseSmsProvider(env: Env, appEnv: string): 'dev' {
+export function parseSmsProvider(env: Env, appEnv: string): Pick<Config, 'smsProvider' | 'infobip'> {
   const provider = required(env, 'SMS_PROVIDER');
-  if (provider !== 'dev') {
-    throw new Error(`SMS_PROVIDER "${provider}" is not available yet (TBD_SMS_PROVIDER)`);
+  if (provider === 'dev') {
+    if (appEnv === 'production') {
+      throw new Error('The dev SMS provider prints codes in the log and cannot run in production');
+    }
+    return { smsProvider: 'dev' };
   }
-  if (appEnv === 'production') {
-    throw new Error('The dev SMS provider prints codes in the log and cannot run in production');
+  if (provider !== 'infobip') {
+    throw new Error(`SMS_PROVIDER must be "dev" or "infobip", got "${provider}"`);
   }
-  return provider;
+  return { smsProvider: 'infobip', infobip: parseInfobip(env) };
+}
+
+/** Infobip settings from server/.env; the values are never printed, only which one is wrong. */
+function parseInfobip(env: Env): InfobipSettings {
+  const baseUrl = required(env, 'INFOBIP_BASE_URL').replace(/\/+$/, '');
+  if (!/^https:\/\/[a-z0-9-]+\.api\.infobip\.com$/.test(baseUrl)) {
+    throw new Error('INFOBIP_BASE_URL must look like https://<your-account>.api.infobip.com');
+  }
+  const smsSender = required(env, 'INFOBIP_SMS_SENDER');
+  if (!/^[A-Za-z0-9 ]{1,11}$|^[0-9]{3,15}$/.test(smsSender)) {
+    throw new Error('INFOBIP_SMS_SENDER must be up to 11 letters or digits (the registered sender id)');
+  }
+  const sender = env.INFOBIP_WHATSAPP_SENDER;
+  const template = env.INFOBIP_WHATSAPP_TEMPLATE;
+  if (Boolean(sender) !== Boolean(template)) {
+    throw new Error('Set both INFOBIP_WHATSAPP_SENDER and INFOBIP_WHATSAPP_TEMPLATE, or neither (SMS only)');
+  }
+  if (sender && !/^[0-9]{8,15}$/.test(sender)) {
+    throw new Error('INFOBIP_WHATSAPP_SENDER must be the WhatsApp number in international form without "+"');
+  }
+  return {
+    baseUrl,
+    apiKey: required(env, 'INFOBIP_API_KEY'),
+    smsSender,
+    whatsapp: sender && template ? { sender, template, language: env.INFOBIP_WHATSAPP_LANGUAGE || 'en' } : undefined,
+  };
 }
 
 export function parseAdmob(env: Env, appEnv: string): Pick<Config, 'admobAdUnitIds' | 'admobSsvDevKey'> {
@@ -95,7 +128,7 @@ export function loadConfig(env: Env = process.env): Config {
       env.FLW_SECRET_KEY && env.FLW_SECRET_HASH
         ? { secretKey: env.FLW_SECRET_KEY, secretHash: env.FLW_SECRET_HASH }
         : undefined,
-    smsProvider: parseSmsProvider(env, appEnv),
+    ...parseSmsProvider(env, appEnv),
     ...parseAdmob(env, appEnv),
   };
 }

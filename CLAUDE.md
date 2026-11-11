@@ -69,7 +69,7 @@ Reward rates differ by country (sometimes tenfold). The wallet must say so plain
 - `TBD_RP_RATE_NG` — RP-to-naira rate.
 - `TBD_MIN_PAYOUT_NG` — minimum payout per method.
 - Minimum signup age — **v1 is adults only (18+)**, set by `min_age` in config (decision S1). The XP-only under-18 code stays behind that setting; lowering it needs the lawyer's approval.
-- `TBD_SMS_PROVIDER` — production SMS provider. Build behind an `SmsProvider` interface, with a dev version that prints the OTP in the server log.
+- SMS provider — **Infobip** (owner, M8): login codes by WhatsApp first, SMS as the backup, behind the `SmsProvider` interface (decision T7). Until the API key and the CAC-based sender id exist, the dev version prints codes in the server log.
 - `sponsored_videos` flag — stays off until the lawyer confirms direct sponsor videos may credit RP (decision E8).
 - Identity checks before payout (lawyer pending). Implement phone verification + payout account name match now; leave a hook for BVN/NIN checks above a configurable amount.
 

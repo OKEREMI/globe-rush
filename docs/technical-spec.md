@@ -261,7 +261,7 @@ The Daily Puzzle resets at 00:00 UTC, and streaks count on that UTC day. Daily R
 - Play Integrity check at signup and before each withdrawal; emulators and rooted devices flagged.
 - Rate limits per user, device and IP in Redis (OTP, round submits, token requests).
 - Signatures verified on every callback; tokens single-use and short-lived.
-- SMS goes through `SmsProvider` (`TBD_SMS_PROVIDER`). The dev version prints the OTP in the server log; it must be switched on by a setting and refuse to run in production.
+- Login codes go through `SmsProvider`: Infobip (WhatsApp first, then SMS; decision T7) when `SMS_PROVIDER=infobip`. The dev version prints the OTP in the server log; it must be switched on by a setting and refuse to run in production.
 - Payout destinations encrypted at rest; only hashes used for matching.
 - Admin access by role (viewer, reviewer, admin) with 2FA; every action in `audit_log`.
 - Minimal personal data, consent at signup, and data protection steps from the lawyer's answers.

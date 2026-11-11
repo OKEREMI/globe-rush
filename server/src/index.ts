@@ -5,6 +5,7 @@ import { createRedis, pingRedis } from './db/redis.js';
 import { ensureDailyPuzzles } from './modules/puzzles/daily.service.js';
 import { AdmobKeyStore, DevSsvSigner, fetchAdmobKeys } from './modules/ads/ssv.js';
 import { DevSmsProvider } from './providers/sms/sms.provider.js';
+import { InfobipSmsProvider } from './providers/sms/infobip.provider.js';
 import { FlutterwaveProvider } from './providers/payout/flutterwave.provider.js';
 import { MockPayoutProvider } from './providers/payout/mock.provider.js';
 import type { PayoutProvider } from './providers/payout/payout.provider.js';
@@ -78,7 +79,10 @@ const app = buildApp({
   auth: {
     pool,
     redis,
-    sms: new DevSmsProvider(),
+    // Infobip once its keys and sender id exist; until then codes go to the log.
+    sms: config.infobip ? new InfobipSmsProvider(config.infobip) : new DevSmsProvider(),
+    // WhatsApp (up to 4 s) then SMS (up to 5 s) need longer than the dev log.
+    smsTimeoutMs: config.infobip ? 10_000 : undefined,
     secrets: {
       jwtSecret: config.jwtSecret,
       phoneEncryptionKey: config.phoneEncryptionKey,

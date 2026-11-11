@@ -1,4 +1,4 @@
-/** Production implementation waits on TBD_SMS_PROVIDER. */
+/** Login codes. Production: Infobip (infobip.provider.ts); development: the log. */
 export interface SmsProvider {
   sendOtp(phone: string, code: string): Promise<void>;
 }
