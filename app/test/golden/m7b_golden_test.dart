@@ -30,7 +30,7 @@ void main() {
         tester,
         HelpScreen(services: services, openFirst: true),
         scale,
-        height: scale == 1 ? 1500 : 1800,
+        height: scale == 1 ? 1700 : 2050,
       );
       await expectGolden('m7b_help$suffix');
     });

@@ -215,6 +215,12 @@ A: No. Watching a video gives you a boost, like +10 seconds or a hint, or a new 
 Q: How do I cash out?
 A: Open Wallet and tap Cash out. You can get a bank transfer (OPay and PalmPay count as banks) or airtime. Airtime only goes to the phone number you signed up with. Bank transfer has a higher minimum.
 
+Q: What is the smallest amount I can withdraw?
+A: The minimum amounts will show here before withdrawals start. Bank transfers will have a higher minimum than airtime. (Once set: "₦[amount] for airtime and ₦[amount] for a bank transfer. Bank transfers have a higher minimum because of the bank's charges; we pay the airtime charges for you.")
+
+Q: How long does a withdrawal take?
+A: Every withdrawal is checked for safety first, usually within 24 hours (your very first one waits a little longer). After that, airtime usually arrives within minutes and bank transfers within a day. You can follow each step in Wallet.
+
 Q: My withdrawal was returned. What now?
 A: If a payment can't be completed, your RP goes back to your wallet by itself. Check your account details and try again.
 
@@ -235,6 +241,9 @@ A: Globe Rush is for adults aged 18 and over for now. Cash rewards and prizes ar
 
 Q: Can I make the game easier to read or calmer?
 A: Yes. In Profile, turn on Large text for bigger words and buttons, or Calm mode to practise without a timer, with softer effects and fewer ads.
+
+Q: How do I report a problem?
+A: Email us at the address below. Tell us the last 4 digits of your phone number and what happened; a screenshot helps. We will never ask for your PIN, password or SMS code.
 
 Still need help? Email us and we'll reply as soon as we can. Tell us the last 4 digits of your phone number so we can find your account. (support@playgloberush.com)
 We will never ask for your PIN, password or SMS code. Never share them with anyone.

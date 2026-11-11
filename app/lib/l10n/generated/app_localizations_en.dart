@@ -672,6 +672,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Open Wallet and tap Cash out. You can get a bank transfer (OPay and PalmPay count as banks) or airtime. Airtime only goes to the phone number you signed up with. Bank transfer has a higher minimum.';
 
   @override
+  String get faqMinimumQ => 'What is the smallest amount I can withdraw?';
+
+  @override
+  String faqMinimumA(String airtime, String bank) {
+    return '₦$airtime for airtime and ₦$bank for a bank transfer. Bank transfers have a higher minimum because of the bank\'s charges; we pay the airtime charges for you.';
+  }
+
+  @override
+  String get faqMinimumANotSet =>
+      'The minimum amounts will show here before withdrawals start. Bank transfers will have a higher minimum than airtime.';
+
+  @override
+  String get faqWithdrawTimeQ => 'How long does a withdrawal take?';
+
+  @override
+  String get faqWithdrawTimeA =>
+      'Every withdrawal is checked for safety first, usually within 24 hours (your very first one waits a little longer). After that, airtime usually arrives within minutes and bank transfers within a day. You can follow each step in Wallet.';
+
+  @override
   String get faqReturnedQ => 'My withdrawal was returned. What now?';
 
   @override
@@ -720,6 +739,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get faqComfortA =>
       'Yes. In Profile, turn on Large text for bigger words and buttons, or Calm mode to practise without a timer, with softer effects and fewer ads.';
+
+  @override
+  String get faqReportQ => 'How do I report a problem?';
+
+  @override
+  String get faqReportA =>
+      'Email us at the address below. Tell us the last 4 digits of your phone number and what happened; a screenshot helps. We will never ask for your PIN, password or SMS code.';
 
   @override
   String get helpContactBody =>

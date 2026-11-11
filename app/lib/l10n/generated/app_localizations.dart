@@ -1228,6 +1228,36 @@ abstract class AppLocalizations {
   /// **'Open Wallet and tap Cash out. You can get a bank transfer (OPay and PalmPay count as banks) or airtime. Airtime only goes to the phone number you signed up with. Bank transfer has a higher minimum.'**
   String get faqCashOutA;
 
+  /// No description provided for @faqMinimumQ.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the smallest amount I can withdraw?'**
+  String get faqMinimumQ;
+
+  /// No description provided for @faqMinimumA.
+  ///
+  /// In en, this message translates to:
+  /// **'₦{airtime} for airtime and ₦{bank} for a bank transfer. Bank transfers have a higher minimum because of the bank\'s charges; we pay the airtime charges for you.'**
+  String faqMinimumA(String airtime, String bank);
+
+  /// No description provided for @faqMinimumANotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'The minimum amounts will show here before withdrawals start. Bank transfers will have a higher minimum than airtime.'**
+  String get faqMinimumANotSet;
+
+  /// No description provided for @faqWithdrawTimeQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How long does a withdrawal take?'**
+  String get faqWithdrawTimeQ;
+
+  /// No description provided for @faqWithdrawTimeA.
+  ///
+  /// In en, this message translates to:
+  /// **'Every withdrawal is checked for safety first, usually within 24 hours (your very first one waits a little longer). After that, airtime usually arrives within minutes and bank transfers within a day. You can follow each step in Wallet.'**
+  String get faqWithdrawTimeA;
+
   /// No description provided for @faqReturnedQ.
   ///
   /// In en, this message translates to:
@@ -1311,6 +1341,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yes. In Profile, turn on Large text for bigger words and buttons, or Calm mode to practise without a timer, with softer effects and fewer ads.'**
   String get faqComfortA;
+
+  /// No description provided for @faqReportQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I report a problem?'**
+  String get faqReportQ;
+
+  /// No description provided for @faqReportA.
+  ///
+  /// In en, this message translates to:
+  /// **'Email us at the address below. Tell us the last 4 digits of your phone number and what happened; a screenshot helps. We will never ask for your PIN, password or SMS code.'**
+  String get faqReportA;
 
   /// No description provided for @helpContactBody.
   ///

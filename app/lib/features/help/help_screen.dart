@@ -6,6 +6,7 @@ import '../../core/audio/game_sounds.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../wallet/money.dart' show formatNaira;
 import '../wallet/money_widgets.dart';
 import 'support_contact.dart';
 
@@ -66,6 +67,8 @@ class HelpScreen extends StatelessWidget {
       ),
       (l10n.faqVideosQ, l10n.faqVideosA),
       (l10n.faqCashOutQ, l10n.faqCashOutA),
+      (l10n.faqMinimumQ, _minimumAnswer(l10n, values)),
+      (l10n.faqWithdrawTimeQ, l10n.faqWithdrawTimeA),
       (l10n.faqReturnedQ, l10n.faqReturnedA),
       (l10n.faqRatesQ, l10n.faqRatesA),
       (l10n.faqReviewQ, l10n.faqReviewA),
@@ -77,7 +80,18 @@ class HelpScreen extends StatelessWidget {
     (l10n.faqDailyQ, l10n.faqDailyA),
     (l10n.faqAgeQ, l10n.faqAgeA),
     (l10n.faqComfortQ, l10n.faqComfortA),
+    (l10n.faqReportQ, l10n.faqReportA),
   ];
+
+  /// The minimum payouts from config (`min_payout`, in kobo); still to be set
+  /// (`TBD_MIN_PAYOUT_NG`) means the answer says so honestly.
+  String _minimumAnswer(AppLocalizations l10n, Map<String, dynamic>? values) {
+    final minimum = values?['min_payout'];
+    final airtime = minimum is Map ? minimum['airtime'] : null;
+    final bank = minimum is Map ? minimum['bank'] : null;
+    if (airtime is! int || bank is! int) return l10n.faqMinimumANotSet;
+    return l10n.faqMinimumA(formatNaira(airtime), formatNaira(bank));
+  }
 
   static int? _int(Map<String, dynamic>? values, String key) {
     final value = values?[key];

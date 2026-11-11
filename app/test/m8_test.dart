@@ -2,6 +2,7 @@ import 'package:app/core/platform/crash_reporter.dart';
 import 'package:app/core/platform/link_opener.dart';
 import 'package:app/features/auth/splash_screen.dart';
 import 'package:app/features/auth/welcome_screen.dart';
+import 'package:app/features/help/help_screen.dart';
 import 'package:app/l10n/generated/app_localizations_en.dart';
 import 'package:app/main.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:http/http.dart' as http;
 
+import 'm7a_test.dart' show pumpApp;
+import 'm7b_test.dart' show m7bServices, publicConfig;
 import 'support/test_app.dart';
 
 /// Remembers the links the app asked to open.
@@ -113,6 +116,37 @@ void main() {
       await tester.enterText(find.byType(TextField), '123456');
       await tester.pumpAndSettle();
       expect(crash.changes.last, isTrue);
+    });
+  });
+
+  group('Pilot FAQ (M8, prompt 24)', () {
+    Future<void> openQuestion(WidgetTester tester, String question) async {
+      await tester.ensureVisible(find.text(question));
+      await tester.tap(find.text(question));
+      await tester.pump();
+    }
+
+    testWidgets('minimum payouts come from config, honestly "not set" until then', (tester) async {
+      final services = await m7bServices(tester);
+      await pumpApp(tester, HelpScreen(services: services), height: 3000);
+      await openQuestion(tester, l10n.faqMinimumQ);
+      expect(find.text(l10n.faqMinimumANotSet), findsOneWidget);
+    });
+
+    testWidgets('with minimums set: the naira amounts for airtime and bank', (tester) async {
+      final services = await m7bServices(tester, config: {...publicConfig(), 'min_payout': {'airtime': 50000, 'bank': 200000}});
+      await pumpApp(tester, HelpScreen(services: services), height: 3000);
+      await openQuestion(tester, l10n.faqMinimumQ);
+      expect(find.text(l10n.faqMinimumA('500', '2,000')), findsOneWidget);
+    });
+
+    testWidgets('how long withdrawals take, and how to report a problem', (tester) async {
+      final services = await m7bServices(tester);
+      await pumpApp(tester, HelpScreen(services: services), height: 3000);
+      await openQuestion(tester, l10n.faqWithdrawTimeQ);
+      expect(find.text(l10n.faqWithdrawTimeA), findsOneWidget);
+      await openQuestion(tester, l10n.faqReportQ);
+      expect(find.text(l10n.faqReportA), findsOneWidget);
     });
   });
 }
