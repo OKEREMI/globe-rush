@@ -1,0 +1,10 @@
+[Unit]
+Description=Globe Rush backup: daily differential (01:00 UTC, Monday to Saturday)
+
+[Timer]
+OnCalendar=Mon..Sat *-*-* 01:00:00
+Persistent=true
+Unit=globe-rush-backup@diff.service
+
+[Install]
+WantedBy=timers.target

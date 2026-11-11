@@ -1,0 +1,10 @@
+[Unit]
+Description=Globe Rush backup: hourly archive and freshness check
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+Unit=globe-rush-backup@check.service
+
+[Install]
+WantedBy=timers.target
