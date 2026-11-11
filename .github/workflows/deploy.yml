@@ -1,0 +1,55 @@
+name: Deploy
+
+# Manual only (Actions → Deploy → Run workflow). Builds the API image, pushes
+# it to ECR and deploys it on the server through SSM Run Command: no stored
+# AWS keys (GitHub OIDC role) and no SSH port. See docs/devops/runbook.md.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging]
+        default: staging
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      AWS_REGION: eu-west-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-west-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push the API image
+        id: image
+        run: |
+          image="${{ steps.ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}:${GITHUB_SHA::12}"
+          docker build -f server/Dockerfile -t "$image" .
+          docker push "$image"
+          echo "uri=$image" >> "$GITHUB_OUTPUT"
+      - name: Deploy on the server (SSM Run Command)
+        run: |
+          id=$(aws ssm send-command \
+            --targets "Key=tag:globe-rush,Values=${{ inputs.environment }}" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy ${GITHUB_SHA::12}" \
+            --parameters "commands=['cd /opt/globe-rush && git fetch --quiet origin && git checkout --quiet ${GITHUB_SHA} && deploy/scripts/deploy.sh ${{ steps.image.outputs.uri }}']" \
+            --query Command.CommandId --output text)
+          aws ssm wait command-executed --command-id "$id" --instance-id "${{ vars.INSTANCE_ID }}" || true
+          aws ssm get-command-invocation --command-id "$id" --instance-id "${{ vars.INSTANCE_ID }}" \
+            --query '{status:Status,output:StandardOutputContent,errors:StandardErrorContent}' --output json
+          test "$(aws ssm get-command-invocation --command-id "$id" --instance-id "${{ vars.INSTANCE_ID }}" --query Status --output text)" = Success
