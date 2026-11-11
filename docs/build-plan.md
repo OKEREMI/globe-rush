@@ -108,8 +108,61 @@ The ads SDK adds about 2.6 MB per chip type. Play delivers only the phone's own 
 | M7a sounds | 2026-11-09 | Same phone | Profile APK with game sounds, through a temporary tunnel | Passed (reported by the owner), with Android touch sounds off: tap, correct, wrong, round end, level up, home and round music, Sound effects and Music switches, calm mode, pause in background and during a call. Server received the sign-up and two Quick Rounds; no switch changes reached the server during this test, so check that the Music switch saves to the server in the next phone test. After the test, all volumes were lowered 20% (effects 64%, music 20%) and the wrong-answer sound was made easier to hear (E5 to C5); these changes get checked on the phone in the next milestone's test |
 | M4 | 2026-11-10 | Same phone | Profile APK with Google test ads, simulated signed AdMob callbacks, through a temporary tunnel | Passed after fixes (reported by the owner, checked in the database): hearts and Game Over with the puzzle hidden; +2 lives continue (two rounds continued, each video verified by a signed callback; ranked_score 169 of 476 and 0 of 1,427); No thanks; +10 s (timer 1:10) and hint; interstitial after the 3rd plain round and never right after a video; streak save (yesterday saved, streak kept at 5, no points); Music switch saves to the server (left over from M7a); 7 callbacks, all accepted; no RP on any ad-assisted round. Found and fixed during the test: (1) a combo built after a continue completed a daily challenge that paid 5 RP (Rule 1 leak, test data only; challenges now see only moves that can earn RP); (2) streak save failed because an unfinished video and an abandoned Game Over offer filled the 2-open-offer limit (offers are now reused, continue offers don't count and expire with their round); (3) sound effects played late because every tap built a new player (now preloaded low-latency players); (4) lag from duplicate reloads and the sound bug. Recheck: streak save, instant sounds and smoother feel all confirmed. Frame times on Home (2,394 frames): 3% over the 16.7 ms budget, 90th percentile 0.8 ms to build and 11.8 ms to draw, worst 155 ms |
 | M5 | 2026-11-10 to 2026-11-11 | Same phone, and the admin console in a desktop browser | Profile APK and console through a temporary tunnel, mock payout provider, test rates in the dev database only | **Partly tested; merged at the owner's request with the rest NOT TESTED.** Tested and checked in the database: Wallet (3,000 test RP, naira value, Withdraw, today's RP, activity); airtime withdrawal of 400 RP held at the 40% limit, then approved and paid after ad income was entered, shown as paid on Wallet and Home; bank name check refused a wrong name; console sign-in with authenticator code, approve and hold, ad income entry, staff create and disable, config, payout provider and audit log pages; the forced password change after a temporary password (it needed Ctrl+Shift+R because the browser kept the old console files; cache-busting added). **NOT TESTED** on a phone or in the console: failed bank withdrawal and points returned; prize pool settle and the win notice; Players page (search, notes, freeze); adjustments; ad income edit; exports; idle sign-out; the console at phone width; the bank picker at large text; the real Flutterwave sandbox check |
+| M6 | 2026-11-11 | None | Not run | **Merged at the owner's request, NOT TESTED** on a phone or in the console (screenshots and golden images only briefly looked at). Automated tests pass, including the six sample cheats. **NOT TESTED:** the wallet on-hold note; withheld RP; Clear and Drop in the console; the Risk review page; the invite pop-up; the typed invite code; the invite progress screen; large text on these screens; the rate-limit message ("Please wait a moment"); the invite link through Play Install Referrer (needs a Play internal testing install) |
 
 This phone does not prove the 2 GB target; the real 2 GB test is on the checklist below.
+
+## Pre-pilot test week
+
+One full pass on real phones before Gate 2. **Invite no pilot players until every step passes.** Use two phones: the **2 GB RAM phone** and a **newer phone**. Use a profile build through the test server, test values in the dev database only (decision S13), and record each result in the device test record above.
+
+**Before you start**
+
+1. Put the real Flutterwave **test secret key** (`FLWSECK_TEST-…`) in `server/.env`, start the server *without* the mock, and set the webhook URL and secret hash in the Flutterwave dashboard.
+2. Install the app on both phones from a **Play internal testing** track (needed for the invite link in step 22).
+3. Sign in to the admin console with your own password and authenticator code.
+
+**Money (M5)**
+
+4. Wallet: balance, naira value, today's RP against the 300 cap, recent activity, sponsor prizes.
+5. Airtime withdrawal through **real Flutterwave sandbox**: requested → in review → approved in the console → paid; Wallet and Home show it as paid.
+6. Bank withdrawal through Flutterwave sandbox to a test account: the bank list loads with OPay, PalmPay and the other pinned banks first; search works; the name check refuses a wrong name and accepts the right one; requested → approved → paid.
+7. A bank whose name appears twice in Flutterwave's list works with the 6-digit code we keep.
+8. A failed transfer returns the points, and Home shows a notice.
+9. The Flutterwave webhook arrives and is logged (one accepted, one with a wrong secret hash rejected); every step is in the audit log.
+10. Prize pool: create (sponsor from the list, Lagos times), publish, play a round without boosts, see "you're #…" on Result, settle, see the win notice on Home.
+11. Delete account screen: balance shown, "Withdraw first" offered at or above the minimum, Delete greyed out until the box is ticked (then **Not now**).
+12. Bank picker and wallet at **large text**.
+
+**Admin console (M5)**
+
+13. Players: search by full phone, last 4 digits, player id and name; add a note; freeze and unfreeze with reasons (Freeze history updates).
+14. Adjustments: a small one applies at once; a large one waits for a different admin.
+15. Money: edit a day's ad income with a reason; the audit log shows the old and new figures.
+16. Exports: CSV and Excel on Withdrawals, Players, Prize pools, Audit log and Money; open them in Excel; phone and account numbers show only the last 4 digits; each export is in the audit log.
+17. Idle sign-out: a warning after about 14 minutes untouched, signed out at 15.
+18. The console on a **phone browser**: Menu button, tables scroll sideways, confirmation boxes work.
+
+**Fair play (M6)**
+
+19. With a dev-only test flag on a test player: the wallet shows the calm on-hold note (no reasons, never "cheat"); RP earned while paused is withheld, XP still counts.
+20. Console Risk review: the player is listed with score and signals; the player page shows the breakdown and reasons; **Clear** pays the withheld RP once (pending 24 hours); **Drop** (admin) discards it with a reason; both audited.
+21. The rate-limit message: starting rounds quickly enough to hit the limit shows "Please wait a moment, then try again", and a round upload refused this way syncs later.
+
+**Invites (M6, dev config only)**
+
+22. The invite link: share it from one phone, install from the Play link on the other, sign up, and check the invite was claimed (Play Install Referrer).
+23. The invite pop-up after a new best, 3 stars or a finished Daily Puzzle; "Not now" keeps it away for 3 days.
+24. The typed invite code at sign-up ("Have an invite code?").
+25. The invite progress screen (Profile → Invite friends), and all invite screens at large text.
+
+**Performance**
+
+26. On the 2 GB phone: 60-second Quick Rounds stay smooth (check the frame stats), sounds on time, no crashes through the whole week.
+
+**Finish**
+
+27. Record every result in the device test record, fix anything that failed and retest it, then tick "Pre-pilot test week passed" in the pilot launch checklist.
 
 ## Pilot launch checklist
 
@@ -117,7 +170,7 @@ All boxes ticked before the first real payout.
 
 - [ ] Gate 1 passed: ad network confirmed in writing; Flutterwave onboarding complete
 - [ ] Test the invite link through a Play internal testing install before invites go live (needs Play Console)
-- [ ] Retest all of M5 before the pilot (Gate 2): every NOT TESTED item in the M5 device test record, plus the real Flutterwave sandbox check
+- [ ] Pre-pilot test week passed (section above): every NOT TESTED item from M5 and M6 plus the real Flutterwave sandbox check, on the 2 GB phone and a newer phone. No pilot players are invited before this
 - [ ] Gate 2 passed: lawyer's written answers received; terms, prize rules and privacy policy live in the app
 - [ ] Privacy policy covers the legal name collected at the first bank withdrawal (decision S12) and account deletion (S11)
 - [ ] Privacy policy covers fair-play checks: keyed hashes of network addresses kept 90 days, device and play-pattern checks, and that a person reviews every hold (decisions S14–S17)

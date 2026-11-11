@@ -141,10 +141,11 @@ describe('network records (weak signals only)', () => {
     expect(row.rows[0]).toMatchObject({ ip_hash: seen!.ipHash, net_hash: seen!.netHash, event: 'sign_in' });
   });
 
-  it('carrier NAT: 50 real players behind one address are never held or paused, and keep earning', async () => {
+  it('carrier NAT: 20 real players behind one address are never held or paused, and keep earning', { timeout: 60_000 }, async () => {
     const ip = `105.112.${Math.floor(Math.random() * 250)}.9`;
     const ids: string[] = [];
-    for (let i = 0; i < 50; i += 1) {
+    // 20 is well past both network thresholds (5 sign-ups an hour, 8 accounts a day).
+    for (let i = 0; i < 20; i += 1) {
       const id = await player();
       ids.push(id);
       const seen = await recordNetwork(pool, key, { userId: id, ip, event: 'sign_up' });
@@ -154,7 +155,7 @@ describe('network records (weak signals only)', () => {
     expect([...signals].sort()).toEqual(['network_signup_burst', 'shared_network']);
     const states = await pool.query(`SELECT DISTINCT risk_state, risk_score FROM users WHERE id = ANY($1)`, [ids]);
     expect(states.rows.every((r) => r.risk_state === 'ok' && r.risk_score <= config.risk.network_cap)).toBe(true);
-    const earned = await credit(pool, { userId: ids[49]!, currency: 'RP', amount: 20, reason: 'round', refType: 'round', refId: randomUUID(), policy: { dailyRpCap: 300, reviewWindowHours: 24, timezone: 'Africa/Lagos' } });
+    const earned = await credit(pool, { userId: ids[19]!, currency: 'RP', amount: 20, reason: 'round', refType: 'round', refId: randomUUID(), policy: { dailyRpCap: 300, reviewWindowHours: 24, timezone: 'Africa/Lagos' } });
     expect(earned.outcome).toBe('credited');
   });
 

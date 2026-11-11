@@ -570,7 +570,8 @@ describe('withdrawals table and money days (console step 3)', () => {
     const { userId } = await newPlayer({ rp: 9000 });
     // 9100-9899: no other test uses these endings (they use 6789, 0000, 8888, 9999).
     const ending = String(9100 + Math.floor(Math.random() * 800));
-    const destination = (await addBank(userId, account(ending))).json().id as string;
+    const number = account(ending);
+    const destination = (await addBank(userId, number)).json().id as string;
     await withdraw(userId, destination, 2000);
     await withdraw(userId, destination, 3000);
     const list = async (query: string) => (await app.inject({ method: 'GET', url: `/admin/withdrawals?${query}`, headers: admin })).json();
@@ -581,7 +582,8 @@ describe('withdrawals table and money days (console step 3)', () => {
     expect(byPlayer.total).toBeGreaterThanOrEqual(2);
     const reviewing = await list(`q=${userId}&status=in_review`);
     expect(reviewing.rows.every((r: { status: string }) => r.status === 'in_review')).toBe(true);
-    expect(JSON.stringify(byLast4)).not.toMatch(/\d{10}/); // never a full account number
+    // Never the full account number (random ids can contain 10 digits, so check the number itself).
+    expect(JSON.stringify(byLast4)).not.toContain(number);
     expect((await list('page_size=500')).page_size).toBe(100); // capped
     expect((await app.inject({ method: 'GET', url: '/admin/withdrawals?page_size=5000', headers: admin })).statusCode).toBe(400);
   });
