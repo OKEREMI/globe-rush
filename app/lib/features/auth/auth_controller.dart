@@ -1,3 +1,4 @@
+import '../../core/platform/integrity.dart';
 import 'dart:math';
 
 import '../../core/network/api_client.dart';
@@ -32,10 +33,12 @@ String? internationalPhone(String input) {
 }
 
 class AuthController {
-  AuthController(this._api, this._store);
+  AuthController(this._api, this._store, {this.integrity = const NoIntegrity()});
 
   final ApiClient _api;
   final TokenStore _store;
+  /// Play Integrity (M6): no token until Google's library is added.
+  final IntegrityChecker integrity;
 
   String? _accessToken;
   bool _consentsPending = false;
@@ -64,10 +67,12 @@ class AuthController {
 
   /// Signs in, and records the consent given on the Welcome screen.
   Future<void> verifyCode(String phone, String code) async {
+    final integrityToken = await integrity.token();
     final body = await _api.post('/v1/auth/otp/verify', {
       'phone': phone,
       'code': code,
       'device_id': await _deviceId(),
+      'integrity_token': ?integrityToken,
     });
     await _acceptTokens(body!);
     _consentsPending = true;

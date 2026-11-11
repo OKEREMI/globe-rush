@@ -10,6 +10,7 @@ at `/admin-ui` and calling the `/admin/*` JSON endpoints. Prompt 14, decision T1
 - Every change, export and sign-in is written to the audit log. Passwords and
   authenticator keys never are.
 - Staff are signed out after 15 minutes without activity.
+- The risk score only holds or pauses; a person always decides (see below).
 
 ## Files
 
@@ -22,6 +23,47 @@ at `/admin-ui` and calling the `/admin/*` JSON endpoints. Prompt 14, decision T1
 | `style.css` | Globe Rush colours and fonts (from `docs/design/tokens.json`) |
 | `fonts/` | Fredoka and Inter, SIL Open Font License (licence files alongside) |
 | `tools/` | Screenshot harness only; never served |
+
+## Reviewing risk (fair play)
+
+The server gives each player a **risk score** (0–100) from their open flags
+(device farms, robotic timing, impossible scores, shared payout accounts, ad
+bursts, referral rings, and weak network signals). It only ever does two
+things by itself:
+
+- **On hold** (score 40+): withdrawals and prize places wait for a person.
+- **Earning paused** (score 70+): RP is held back; the player keeps playing
+  and earning XP.
+
+Nobody is banned automatically. Players never see the reasons: their wallet
+just says some points are on hold while we check, and a withdrawal says it is
+being reviewed.
+
+**Network signals are weak.** Many people in Nigeria share one mobile network
+address, so those flags add at most 15 and can never hold or pause anyone on
+their own.
+
+How to review (Menu → *Risk review*, highest score first):
+
+1. Open the player. The Risk section shows the score, how it was built, every
+   flag with its reasons, and any withheld RP.
+2. Check the evidence: their devices (and other accounts on them), payout
+   accounts, withdrawals, ledger, notes, and their play history.
+3. Decide:
+   - **Clear player** (reviewer or admin) when it was a false alarm, for
+     example a family sharing one phone. All open flags are resolved and any
+     withheld RP is credited to them once (pending 24 hours). Say what you
+     checked: it goes in the audit log.
+   - **Drop withheld RP** (admin only) when the points should not be paid,
+     for example a confirmed device farm. They never reach the ledger. Give
+     the reason.
+   - **Freeze wallet** stays a separate, manual step for serious cases.
+   - **Resolve** a single flag when only that one was wrong; withheld RP still
+     waits for Clear or Drop.
+4. Add a staff note explaining the decision, so the next reviewer knows.
+
+The weights and thresholds are in Country config (`risk`), and the rate
+limits in `rate_limits`.
 
 ## Passwords
 

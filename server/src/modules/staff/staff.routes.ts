@@ -1,3 +1,5 @@
+import { enforceLimit } from '../risk/rate-limit.js';
+import { getLiveConfig } from '../config/config.service.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -100,6 +102,9 @@ export function registerStaffRoutes(app: FastifyInstance, deps: AdminDeps, guard
     '/admin/auth/login',
     { schema: { body: credentials } },
     async (request, reply) => {
+      // Per address, on top of the per-login lock after 5 wrong passwords.
+      const limits = (await getLiveConfig(pool, 'NG'))?.config.rate_limits;
+      if (limits) await enforceLimit(request, { name: 'staff-login', subject: request.ip, max: limits.staff_logins_per_15_minutes, windowSeconds: 900 });
       const { token, csrf } = await login(pool, { ...request.body, nowMs: now() });
       void reply.setCookie(STAFF_COOKIE, token, {
         httpOnly: true,

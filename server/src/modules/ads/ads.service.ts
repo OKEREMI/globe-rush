@@ -1,3 +1,4 @@
+import { checkAdBurst } from '../risk/account-checks.js';
 import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { withTransaction } from '../../db/postgres.js';
@@ -352,6 +353,8 @@ export async function handleAdmobCallback(
     if (!params.customData) throw new Rejected('rejected', 'unknown_token');
     const granted = await grant(pool, deps, params, nowMs);
     adViewId = granted.adViewId;
+    // Fair play (M6): a burst of rewards is flagged for review; the reward stands.
+    if (!granted.rejected && params.userId) await checkAdBurst(pool, params.userId, nowMs);
     result = granted.rejected
       ? { httpStatus: 200, outcome: 'rejected', reason: granted.rejected }
       : { httpStatus: 200, outcome: 'accepted', reason: null };

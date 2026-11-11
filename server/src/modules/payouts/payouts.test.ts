@@ -10,6 +10,8 @@ import { encryptPhone } from '../auth/phone.js';
 import { getLiveConfig, publishConfig } from '../config/config.service.js';
 import { credit, getBalance } from '../ledger/ledger.service.js';
 import { MockPayoutProvider } from '../../providers/payout/mock.provider.js';
+import { raiseFlag } from '../risk/risk.service.js';
+import { MemoryLimiter } from '../risk/rate-limit.js';
 import { FlutterwaveProvider } from '../../providers/payout/flutterwave.provider.js';
 import { namesMatch } from './name-match.js';
 import { cancelUnsent, reconcilePayouts, sendNextPayout, type PayoutDeps } from './withdrawals.service.js';
@@ -291,9 +293,14 @@ describe('asking for a withdrawal', () => {
     expect((await withdraw(userId, destination, 2000)).json().error).toBe('payouts_not_available');
   });
 
-  it('an open risk flag sends it to review as held', async () => {
+  it('a risk score at the hold level sends it to review as held; a weak flag alone does not (M6)', async () => {
+    const weak = await newPlayer({ rp: 5000 });
+    await raiseFlag(pool, { userId: weak.userId, signal: 'multiple_accounts_on_device', reasons: ['test'] }); // 15 < 40
+    const weakDestination = (await addBank(weak.userId)).json().id;
+    expect((await withdraw(weak.userId, weakDestination, 2000)).json()).toMatchObject({ status: 'in_review', reason: null });
+
     const { userId } = await newPlayer({ rp: 5000 });
-    await pool.query(`INSERT INTO risk_flags (user_id, signal) VALUES ($1, 'test')`, [userId]);
+    await raiseFlag(pool, { userId, signal: 'impossible_streak', reasons: ['test'] }); // 45 >= 40
     const destination = (await addBank(userId)).json().id;
     expect((await withdraw(userId, destination, 2000)).json()).toMatchObject({ status: 'held', reason: 'risk_review' });
   });
@@ -563,7 +570,8 @@ describe('withdrawals table and money days (console step 3)', () => {
     const { userId } = await newPlayer({ rp: 9000 });
     // 9100-9899: no other test uses these endings (they use 6789, 0000, 8888, 9999).
     const ending = String(9100 + Math.floor(Math.random() * 800));
-    const destination = (await addBank(userId, account(ending))).json().id as string;
+    const number = account(ending);
+    const destination = (await addBank(userId, number)).json().id as string;
     await withdraw(userId, destination, 2000);
     await withdraw(userId, destination, 3000);
     const list = async (query: string) => (await app.inject({ method: 'GET', url: `/admin/withdrawals?${query}`, headers: admin })).json();
@@ -574,7 +582,8 @@ describe('withdrawals table and money days (console step 3)', () => {
     expect(byPlayer.total).toBeGreaterThanOrEqual(2);
     const reviewing = await list(`q=${userId}&status=in_review`);
     expect(reviewing.rows.every((r: { status: string }) => r.status === 'in_review')).toBe(true);
-    expect(JSON.stringify(byLast4)).not.toMatch(/\d{10}/); // never a full account number
+    // Never the full account number (random ids can contain 10 digits, so check the number itself).
+    expect(JSON.stringify(byLast4)).not.toContain(number);
     expect((await list('page_size=500')).page_size).toBe(100); // capped
     expect((await app.inject({ method: 'GET', url: '/admin/withdrawals?page_size=5000', headers: admin })).statusCode).toBe(400);
   });
@@ -588,5 +597,74 @@ describe('withdrawals table and money days (console step 3)', () => {
     expect(range.days).toHaveLength(10);
     expect((await summary('&from=2024-01-01&to=2026-10-10')).days).toHaveLength(366);
     expect((await summary('&from=2026-10-10&to=2026-10-01')).error).toBe('bad_period');
+  });
+});
+
+describe('rate limits (M6 step 4)', () => {
+  let limited: FastifyInstance;
+  beforeAll(async () => {
+    limited = buildApp({
+      checks: { postgres: up, redis: up },
+      limiter: new MemoryLimiter(),
+      payouts: { pool, jwtSecret: secret, payouts: deps, now: () => nowMs },
+    });
+  });
+  afterAll(async () => {
+    await limited.close();
+  });
+  const call = async (userId: string, url: string, payload: object) =>
+    limited.inject({ method: 'POST', url, headers: await auth(userId), payload });
+
+  it('bank-account checks: 3 an hour, then a calm 429 with a retry time; airtime is not limited', async () => {
+    const { userId } = await newPlayer({ rp: 1000 });
+    for (let i = 0; i < 3; i += 1) {
+      const r = await call(userId, '/v1/payout-destinations', { method: 'bank', bank_code: '044', account_number: account(), legal_name: 'Ada Okafor' });
+      expect(r.statusCode, `try ${i + 1}`).not.toBe(429);
+    }
+    const fourth = await call(userId, '/v1/payout-destinations', { method: 'bank', bank_code: '044', account_number: account(), legal_name: 'Ada Okafor' });
+    expect(fourth.statusCode).toBe(429);
+    expect(fourth.json()).toMatchObject({ error: 'rate_limited' });
+    expect(Number(fourth.headers['retry-after'])).toBeGreaterThan(0);
+    expect((await call(userId, '/v1/payout-destinations', { method: 'airtime' })).statusCode).not.toBe(429);
+  });
+
+  it('withdrawals: 5 an hour per player', async () => {
+    const { userId } = await newPlayer({ rp: 50000 });
+    const destination = (await addBank(userId)).json().id as string;
+    for (let i = 0; i < 5; i += 1) {
+      expect((await call(userId, '/v1/withdrawals', { idempotency_key: randomUUID(), destination_id: destination, amount_rp: 1000 })).statusCode).not.toBe(429);
+    }
+    const sixth = await call(userId, '/v1/withdrawals', { idempotency_key: randomUUID(), destination_id: destination, amount_rp: 1000 });
+    expect(sixth.json().error).toBe('rate_limited');
+    // Someone else is not affected.
+    const other = await newPlayer({ rp: 5000 });
+    const theirs = (await addBank(other.userId)).json().id as string;
+    expect((await call(other.userId, '/v1/withdrawals', { idempotency_key: randomUUID(), destination_id: theirs, amount_rp: 1000 })).statusCode).not.toBe(429);
+  });
+});
+
+describe('Sample cheat: one payout account shared by 20 players (M6 done-when)', () => {
+  it('only the first player can add it; the 19 others are refused and flagged; the holder is flagged and held', async () => {
+    const number = account('4747');
+    const holder = await newPlayer({ rp: 5000 });
+    expect((await addBank(holder.userId, number)).statusCode).toBe(200);
+    const others: string[] = [];
+    for (let i = 0; i < 19; i += 1) {
+      const other = await newPlayer();
+      const refused = await addBank(other.userId, number);
+      expect(refused.json().error).toBe('destination_in_use');
+      others.push(other.userId);
+    }
+    const flagged = await pool.query<{ n: number }>(
+      `SELECT count(DISTINCT user_id)::int AS n FROM risk_flags WHERE signal = 'shared_payout_destination' AND user_id = ANY($1)`,
+      [others],
+    );
+    expect(flagged.rows[0]!.n).toBe(19);
+    const holderFlags = await pool.query<{ reasons: string[] }>(`SELECT reasons FROM risk_flags WHERE user_id = $1`, [holder.userId]);
+    expect(holderFlags.rows.map((r) => r.reasons[0])).toEqual(["3 other players tried to add this player's payout account."]);
+    const destination = (await pool.query<{ id: string }>(`SELECT id FROM payout_destinations WHERE user_id = $1`, [holder.userId])).rows[0]!.id;
+    expect((await withdraw(holder.userId, destination, 2000)).json()).toMatchObject({ status: 'held', reason: 'risk_review' });
+    const json = JSON.stringify((await pool.query('SELECT details FROM risk_flags WHERE user_id = ANY($1)', [[holder.userId, ...others]])).rows);
+    expect(json).not.toContain(number); // never the account number
   });
 });

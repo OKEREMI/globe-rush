@@ -14,6 +14,7 @@ String _message(AppLocalizations l10n, String reason) {
     'update_required' => l10n.updateRequired,
     'no_rounds_cached' => l10n.noRoundsCached,
     'no_boost' => l10n.boostGone,
+    'rate_limited' => l10n.waitAMoment,
     _ => l10n.genericError,
   };
 }

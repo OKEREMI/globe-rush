@@ -61,6 +61,21 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .pill.approved, .pill.sending, .pill.sent, .pill.live { background: var(--tint-blue); color: var(--blue-deep); }
 .pill.paid, .pill.settled, .pill.applied, .pill.active { background: var(--success-tint); color: var(--success); }
 .pill.failed, .pill.rejected, .pill.cancelled, .pill.disabled, .pill.blocked { background: var(--danger-tint); color: var(--danger); }
+.pill.on_hold, .pill.pending { background: #FFF1E3; color: var(--orange-deep); }
+.pill.paused, .pill.dropped { background: var(--danger-tint); color: var(--danger); }
+.pill.no_action, .pill.credited { background: var(--success-tint); color: var(--success); }
+.pill.weak { background: var(--ground); color: var(--muted); margin-left: 6px; }
+.score { font-weight: 700; }
+.score.hold { color: var(--orange-deep); }
+.score.pause { color: var(--danger); }
+.card.risk { border-left: 4px solid var(--success); }
+.card.risk.hold { border-left-color: var(--orange); }
+.card.risk.pause { border-left-color: var(--danger); }
+.risk-head { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.risk-head .k { color: var(--muted); font-size: 12px; }
+.risk-head .v { font-size: 18px; font-weight: 700; }
+.risk-score { font-family: Fredoka, Inter, sans-serif; font-size: 34px; font-weight: 600; line-height: 1.1; }
+h3 { font-size: 15px; margin: 18px 0 8px; }
 .msg { padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; }
 /* Messages sit outside the page, so a redraw never wipes them. */
 .toasts { position: fixed; top: 58px; right: 16px; z-index: 50; display: flex; flex-direction: column; gap: 8px; max-width: min(440px, calc(100vw - 32px)); }

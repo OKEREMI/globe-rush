@@ -1,3 +1,4 @@
+import { playerReview } from '../risk/risk.service.js';
 import type pg from 'pg';
 import { AuthError } from '../auth/auth.errors.js';
 import { decryptPhone } from '../auth/phone.js';
@@ -146,6 +147,8 @@ export async function walletFor(pool: pg.Pool, input: { userId: string; nowMs: n
       airtime: { min_kobo: config.min_payout.airtime, fee_kobo: config.payout_fees_kobo.airtime },
     },
     rate: config.rp_to_minor_unit_rate,
+    /** Only whether something is being reviewed and how much RP waits, never why (M6). */
+    review: await playerReview(pool, input.userId),
     /** Sponsor prize pools with their amounts (M5 wallet note). */
     prize_pools: (await livePools(pool, input)).pools.map((p) => ({
       id: p.id,

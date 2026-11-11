@@ -5,6 +5,7 @@ import type pg from 'pg';
 import { buildApp } from '../../app.js';
 import { appPool } from '../../test/db.js';
 import { TEST_STAFF_KEY } from '../../test/staff.js';
+import { MemoryLimiter } from '../risk/rate-limit.js';
 import { createStaff } from './staff.service.js';
 import { matchingStep, totpCode, totpStep, verifyPassword, hashPassword } from './totp.js';
 
@@ -341,5 +342,20 @@ describe('roles and CSRF', () => {
       const row = await pool.query('SELECT must_change_password FROM staff_users WHERE id = $1', [staff.id]);
       expect(row.rows[0].must_change_password).toBe(true);
     });
+  });
+
+  it('console sign-ins: at most 20 tries per address in 15 minutes (on top of the per-login lock)', async () => {
+    const limited = buildApp({
+      checks: { postgres: async () => {}, redis: async () => {} },
+      limiter: new MemoryLimiter(),
+      admin: { pool, staffKey: TEST_STAFF_KEY, secureCookies: false, now: () => nowMs },
+    });
+    const tryOnce = () =>
+      limited.inject({ method: 'POST', url: '/admin/auth/login', remoteAddress: '203.0.113.7', payload: { email: `nobody-${randomUUID()}@x.test`, password: 'wrong' } });
+    for (let i = 0; i < 20; i += 1) expect((await tryOnce()).statusCode).toBe(401);
+    expect((await tryOnce()).json()).toMatchObject({ error: 'rate_limited' });
+    const elsewhere = await limited.inject({ method: 'POST', url: '/admin/auth/login', remoteAddress: '203.0.113.8', payload: { email: 'a@b.test', password: 'x' } });
+    expect(elsewhere.statusCode).toBe(401);
+    await limited.close();
   });
 });

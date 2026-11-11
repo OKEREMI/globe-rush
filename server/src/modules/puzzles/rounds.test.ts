@@ -26,6 +26,7 @@ import {
 } from './rounds.service.js';
 import { replayRound, updatedRating, levelForRating } from './scoring.js';
 import type { Submission } from './verify.js';
+import { MemoryLimiter } from '../risk/rate-limit.js';
 
 const fileRules = JSON.parse(
   readFileSync('../shared/puzzle-rules/v1.json', 'utf8'),
@@ -100,6 +101,8 @@ interface PlayOptions {
   wrongAt?: number[];
   gapMs?: number;
   answerMs?: number;
+  /** A different answer time for each item (people vary; scripts don't). */
+  answerMsFor?: (index: number) => number;
 }
 
 async function play(seed: IssuedSeed, options: PlayOptions = {}): Promise<Move[]> {
@@ -115,7 +118,7 @@ async function play(seed: IssuedSeed, options: PlayOptions = {}): Promise<Move[]
     const wrong = options.wrongAt?.includes(index) ?? false;
     const previousWrong = options.wrongAt?.includes(index - 1) ?? false;
     const shown_ms = clock + (previousWrong ? rules.round.wrong_lockout_ms : 0);
-    const answered_ms = shown_ms + (options.answerMs ?? 600);
+    const answered_ms = shown_ms + (options.answerMsFor?.(index) ?? options.answerMs ?? 600);
     moves.push({ shown_ms, answered_ms, ...(wrong ? wrongMove(item) : correctMove(item)) });
     clock = answered_ms + (options.gapMs ?? 0);
   }
@@ -557,5 +560,84 @@ describe('adaptive difficulty simulation', () => {
     ['strong', 9],
   ])('settles a %s player near their level', (_label, skill) => {
     expect(Math.abs(simulate(ability(skill)) - skill)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('fair-play play checks (M6 step 2)', () => {
+  const openFlags = async (userId: string) =>
+    (await pool.query<{ signal: string; reasons: string[] }>(`SELECT signal, reasons FROM risk_flags WHERE user_id = $1 AND resolved_at IS NULL`, [userId])).rows;
+
+  it('Sample cheat: scripted taps (the same answer time, round after round) raise "robotic timing" for review, and the rounds still count', async () => {
+    const userId = await insertUser(pool, ADULT);
+    for (let i = 0; i < 5; i += 1) {
+      const { seed, moves } = await playedRound(userId, { count: 13, answerMs: 600, gapMs: 200 });
+      expect((await submitOne(userId, { seed: seed.seed, moves })).status).toBe('verified');
+    }
+    const flags = await openFlags(userId);
+    expect(flags.map((f) => f.signal)).toEqual(['robotic_timing']);
+    expect(flags[0]!.reasons[0]).toMatch(/hardly vary \(0\.0% spread over 6\d answers/);
+    const user = await pool.query('SELECT risk_score, risk_state FROM users WHERE id = $1', [userId]);
+    expect(user.rows[0]).toEqual({ risk_score: 35, risk_state: 'ok' }); // alone it doesn't hold
+    // Another scripted round doesn't add a second flag.
+    const { seed, moves } = await playedRound(userId, { count: 13, answerMs: 600, gapMs: 200 });
+    await submitOne(userId, { seed: seed.seed, moves });
+    expect((await openFlags(userId)).length).toBe(1);
+  });
+
+  it('human timing (answers that vary) raises nothing', async () => {
+    const userId = await insertUser(pool, ADULT);
+    const human = (index: number) => 450 + ((index * 7919) % 1300);
+    for (let i = 0; i < 5; i += 1) {
+      const { seed, moves } = await playedRound(userId, { count: 13, answerMsFor: human, gapMs: 150 });
+      await submitOne(userId, { seed: seed.seed, moves });
+    }
+    expect(await openFlags(userId)).toEqual([]);
+  });
+
+  it('an impossible jump in score raises "impossible streak" and holds prizes', async () => {
+    const userId = await insertUser(pool, ADULT);
+    const nigeria = (await getLiveConfig(pool, 'NG'))!.config;
+    await setCountry(userId, 'QI', {
+      risk: { ...nigeria.risk, play: { ...nigeria.risk.play, impossible_min_history: 2, impossible_min_population: 1, impossible_percentile_bp: 5000 } },
+    });
+    const human = (index: number) => 500 + ((index * 3571) % 900);
+    for (let i = 0; i < 3; i += 1) {
+      const { seed, moves } = await playedRound(userId, { count: 3, wrongAt: [1], answerMsFor: human });
+      await submitOne(userId, { seed: seed.seed, moves });
+    }
+    expect(await openFlags(userId)).toEqual([]);
+    const { seed, moves } = await playedRound(userId, { count: 14, answerMsFor: human });
+    expect((await submitOne(userId, { seed: seed.seed, moves })).status).toBe('verified');
+    const flags = await openFlags(userId);
+    expect(flags.map((f) => f.signal)).toEqual(['impossible_streak']);
+    expect(flags[0]!.reasons[0]).toMatch(/times their previous best/);
+    const user = await pool.query('SELECT risk_state FROM users WHERE id = $1', [userId]);
+    expect(user.rows[0].risk_state).toBe('hold');
+  });
+});
+
+describe('rate limits on rounds (M6 step 4)', () => {
+  it('about 5 round submits a minute per player (a round lasts 60 seconds), then a calm 429', async () => {
+    const limited = buildApp({
+      checks: { postgres: up, redis: up },
+      limiter: new MemoryLimiter(),
+      rounds: { pool, redis, jwtSecret: secret, phoneEncryptionKey: randomBytes(32) },
+    });
+    const userId = await insertUser(pool, ADULT);
+    const token = await new SignJWT({ sid: 'test' }).setProtectedHeader({ alg: 'HS256' }).setSubject(userId).setExpirationTime('5m').sign(secret);
+    const { seed, moves } = await playedRound(userId);
+    // The same well-formed round each time: the limit counts requests, before any checking.
+    const submit = () =>
+      limited.inject({
+        method: 'POST',
+        url: '/v1/rounds/submit',
+        headers: { authorization: `Bearer ${token}` },
+        payload: { rounds: [{ seed: seed.seed, moves }] },
+      });
+    for (let i = 0; i < 5; i += 1) expect((await submit()).statusCode, `submit ${i + 1}`).not.toBe(429);
+    const sixth = await submit();
+    expect(sixth.statusCode).toBe(429);
+    expect(sixth.json()).toMatchObject({ error: 'rate_limited' });
+    await limited.close();
   });
 });

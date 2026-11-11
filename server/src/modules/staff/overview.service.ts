@@ -19,6 +19,7 @@ export async function overview(pool: pg.Pool, country: string, nowMs: number) {
     paid_today: number;
     paid_today_kobo: string | null;
     open_risk_flags: number;
+    held_or_paused: number;
     pending_adjustments: number;
   }>(
     `WITH day AS (SELECT ${TODAY} AS start)
@@ -44,6 +45,7 @@ export async function overview(pool: pg.Pool, country: string, nowMs: number) {
           WHERE u.country = $1 AND w.status = 'paid' AND w.updated_at >= day.start) AS paid_today_kobo,
        (SELECT count(*)::int FROM risk_flags f JOIN users u ON u.id = f.user_id
           WHERE u.country = $1 AND f.resolved_at IS NULL) AS open_risk_flags,
+       (SELECT count(*)::int FROM users u WHERE u.country = $1 AND u.risk_state <> 'ok') AS held_or_paused,
        (SELECT count(*)::int FROM adjustment_requests WHERE status = 'pending') AS pending_adjustments`,
     [country],
   );
@@ -71,6 +73,8 @@ export async function overview(pool: pg.Pool, country: string, nowMs: number) {
     paid_today: row.paid_today,
     paid_today_kobo: Number(row.paid_today_kobo ?? 0),
     open_risk_flags: row.open_risk_flags,
+    /** Players on hold or paused by the risk score, waiting for a reviewer (M6). */
+    held_or_paused: row.held_or_paused,
     pending_adjustments: row.pending_adjustments,
     month: limit,
     /** Share of the 40% limit already used this month, 0 to 100+ (null with no ad income). */

@@ -116,6 +116,7 @@ String moneyError(AppLocalizations l10n, Object error) {
   if (error is! ApiException) return l10n.genericError;
   return switch (error.code) {
     'network' => l10n.offlineBanner,
+    'rate_limited' => l10n.waitAMoment,
     'below_minimum' => l10n.errBelowMinimum,
     'insufficient_balance' => l10n.errInsufficient,
     'wallet_frozen' => l10n.errWalletFrozen,

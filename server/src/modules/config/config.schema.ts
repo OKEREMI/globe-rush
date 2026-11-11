@@ -41,6 +41,55 @@ export interface CountryConfig {
   identity_check_min_kobo: NullableNumber;
   risk_thresholds: Record<string, number>;
   fair_play: { min_reaction_ms: number; round_tolerance_ms: number };
+  /** Fair play (M6): thresholds and a weight per risk signal. */
+  risk: {
+    hold_score: number;
+    pause_score: number;
+    /** Signals that can add to a score but never hold or pause anyone alone (carrier NAT). */
+    network_signals: string[];
+    /** The most all network signals together can add. */
+    network_cap: number;
+    weights: Record<string, number> & { default: number };
+    /** Play checks (docs/puzzle-spec.md fair-play table). */
+    play: {
+      robotic_rounds: number;
+      robotic_min_moves: number;
+      /** Flag when answer times vary less than this share of their average (basis points). */
+      robotic_max_variation_bp: number;
+      impossible_min_history: number;
+      /** Flag a score at least this many hundredths of the previous best (200 = twice)... */
+      impossible_vs_best_x100: number;
+      /** ...that is also at or above this percentile of recent rounds (9990 = top 0.1%)... */
+      impossible_percentile_bp: number;
+      /** ...once there are at least this many recent rounds to compare with. */
+      impossible_min_population: number;
+    };
+    /** Account checks (M6 step 3). */
+    accounts: {
+      device_farm_accounts: number;
+      payout_claimed_by_others: number;
+      ad_burst_rewards: number;
+      ad_burst_minutes: number;
+      ad_min_gap_seconds: number;
+      referral_ring_friends: number;
+      signup_burst_accounts: number;
+      signup_burst_minutes: number;
+      shared_network_accounts: number;
+      shared_network_hours: number;
+      /** Network records (keyed hashes only) are deleted after this many days. */
+      network_retention_days: number;
+    };
+  };
+  rate_limits: {
+    round_starts_per_minute: number;
+    round_submits_per_minute: number;
+    daily_starts_per_minute: number;
+    withdrawals_per_hour: number;
+    payout_checks_per_hour: number;
+    referral_claims_per_hour: number;
+    /** Per network address, on top of the per-login lock. */
+    staff_logins_per_15_minutes: number;
+  };
   ad_free_pass_price: NullableNumber;
   payout_guardrail_pct: number;
   calm_mode_interstitial_cap: NullableNumber;
@@ -156,6 +205,44 @@ export const countryConfigSchema = strictObject({
   identity_check_min_kobo: nullableCount,
   risk_thresholds: { type: 'object', additionalProperties: { type: 'number' } },
   fair_play: strictObject({ min_reaction_ms: count, round_tolerance_ms: count }),
+  risk: strictObject({
+    hold_score: { type: 'integer', minimum: 1, maximum: 100 },
+    pause_score: { type: 'integer', minimum: 1, maximum: 100 },
+    network_signals: { type: 'array', items: name },
+    network_cap: percent,
+    weights: { type: 'object', required: ['default'], additionalProperties: percent, properties: { default: percent } },
+    play: strictObject({
+      robotic_rounds: { type: 'integer', minimum: 1, maximum: 50 },
+      robotic_min_moves: { type: 'integer', minimum: 10 },
+      robotic_max_variation_bp: { type: 'integer', minimum: 0, maximum: 10000 },
+      impossible_min_history: count,
+      impossible_vs_best_x100: { type: 'integer', minimum: 100 },
+      impossible_percentile_bp: { type: 'integer', minimum: 5000, maximum: 10000 },
+      impossible_min_population: count,
+    }),
+    accounts: strictObject({
+      device_farm_accounts: { type: 'integer', minimum: 2 },
+      payout_claimed_by_others: { type: 'integer', minimum: 1 },
+      ad_burst_rewards: { type: 'integer', minimum: 2 },
+      ad_burst_minutes: { type: 'integer', minimum: 1 },
+      ad_min_gap_seconds: count,
+      referral_ring_friends: { type: 'integer', minimum: 2 },
+      signup_burst_accounts: { type: 'integer', minimum: 2 },
+      signup_burst_minutes: { type: 'integer', minimum: 1 },
+      shared_network_accounts: { type: 'integer', minimum: 2 },
+      shared_network_hours: { type: 'integer', minimum: 1 },
+      network_retention_days: { type: 'integer', minimum: 1, maximum: 365 },
+    }),
+  }),
+  rate_limits: strictObject({
+    round_starts_per_minute: { type: 'integer', minimum: 1 },
+    round_submits_per_minute: { type: 'integer', minimum: 1 },
+    daily_starts_per_minute: { type: 'integer', minimum: 1 },
+    withdrawals_per_hour: { type: 'integer', minimum: 1 },
+    payout_checks_per_hour: { type: 'integer', minimum: 1 },
+    referral_claims_per_hour: { type: 'integer', minimum: 1 },
+    staff_logins_per_15_minutes: { type: 'integer', minimum: 1 },
+  }),
   ad_free_pass_price: nullableCount,
   payout_guardrail_pct: percent,
   calm_mode_interstitial_cap: nullableCount,

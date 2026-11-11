@@ -422,3 +422,22 @@ describe('simulated callbacks (development only)', () => {
     ]);
   });
 });
+
+describe('Sample cheat: replayed and burst ad callbacks (M6 done-when)', () => {
+  it('a replayed callback grants nothing; a burst of rewards is flagged for review while the rewards stand', async () => {
+    const userId = await insertUser(pool, ADULT);
+    const first = callbackQuery(userId, await tokenFor(userId));
+    expect((await callback(first)).statusCode).toBe(200);
+    await callback(first);
+    expect(await boostCount(userId)).toBe(1); // the replay granted nothing
+    // A second reward 2 seconds later: faster than any video can play.
+    nowMs += 2000;
+    expect((await callback(callbackQuery(userId, await tokenFor(userId, 'hint')))).statusCode).toBe(200);
+    expect(await boostCount(userId)).toBe(2);
+    const flags = await pool.query<{ signal: string; reasons: string[] }>(`SELECT signal, reasons FROM risk_flags WHERE user_id = $1`, [userId]);
+    expect(flags.rows.map((f) => f.signal)).toEqual(['ad_reward_burst']);
+    expect(flags.rows[0]!.reasons[0]).toMatch(/^Two rewards 2 seconds apart, faster than a video plays\./);
+    const user = await pool.query('SELECT status, risk_state FROM users WHERE id = $1', [userId]);
+    expect(user.rows[0]).toEqual({ status: 'active', risk_state: 'ok' }); // 30 alone doesn't hold
+  });
+});

@@ -107,6 +107,10 @@ class _WalletTabState extends State<WalletTab> {
                 const SizedBox(height: AppSpace.s3),
                 _openWithdrawal(l10n, withdrawal),
               ],
+              if (wallet.underReview || wallet.onHoldRp > 0) ...[
+                const SizedBox(height: AppSpace.s4),
+                _reviewNote(l10n, wallet),
+              ],
               if (wallet.dailyRpCap > 0) ...[
                 const SizedBox(height: AppSpace.s4),
                 _todayCard(l10n, wallet),
@@ -243,6 +247,19 @@ class _WalletTabState extends State<WalletTab> {
   }
 
   WalletData get wallet => _wallet!;
+
+  /// A calm note while the account is being checked (M6). Never the reasons.
+  Widget _reviewNote(AppLocalizations l10n, WalletData wallet) {
+    return Container(
+      key: const Key('review-note'),
+      padding: const EdgeInsets.all(AppSpace.s4),
+      decoration: BoxDecoration(color: AppColors.tintBlue, borderRadius: BorderRadius.circular(AppRadius.lg)),
+      child: IconNote(
+        icon: AppIcons.clock,
+        text: wallet.onHoldRp > 0 ? l10n.walletOnHold(formatRp(wallet.onHoldRp)) : l10n.walletUnderReview,
+      ),
+    );
+  }
 
   Widget _todayCard(AppLocalizations l10n, WalletData wallet) {
     final cap = wallet.dailyRpCap;

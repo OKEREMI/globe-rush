@@ -1,3 +1,6 @@
+import { checkPayoutClaimedByMany } from '../risk/account-checks.js';
+import { configForUser } from '../config/config.service.js';
+import { raiseFlag } from '../risk/risk.service.js';
 import { playerBanks, type BankDirectory } from './banks.js';
 import type pg from 'pg';
 import { withTransaction } from '../../db/postgres.js';
@@ -47,11 +50,14 @@ export async function legalNameOf(db: pg.Pool | pg.PoolClient, key: Buffer, user
   return stored ? decryptText(key, stored) : null;
 }
 
-async function flagShared(client: pg.PoolClient, userId: string, method: string): Promise<void> {
-  await client.query(
-    `INSERT INTO risk_flags (user_id, signal, score, details) VALUES ($1, 'shared_payout_destination', 50, $2)`,
-    [userId, JSON.stringify({ method })],
-  );
+async function flagShared(client: pg.PoolClient, userId: string, method: string, detailsHash: string): Promise<void> {
+  await raiseFlag(client, {
+    userId,
+    signal: 'shared_payout_destination',
+    reasons: [`Tried to add a ${method === 'bank' ? 'bank' : 'payout'} account that another player already uses.`],
+    // A short prefix of the keyed hash links tries for the same account, never the number.
+    details: { method, destination: detailsHash.slice(0, 16) },
+  });
 }
 
 /** Adds a bank account after the bank confirms it and the names match. */
@@ -82,7 +88,10 @@ export async function addBankDestination(
   if (holder === input.userId) throw new AuthError('already_added', 409);
   if (holder) {
     // Another player already uses this account (one account per destination).
-    await withTransaction(pool, (client) => flagShared(client, input.userId, 'bank'));
+    await withTransaction(pool, async (client) => {
+      await flagShared(client, input.userId, 'bank', hash);
+      await checkPayoutClaimedByMany(client, holder, hash, (await configForUser(client, holder)).risk.accounts);
+    });
     throw new AuthError('destination_in_use', 409);
   }
 

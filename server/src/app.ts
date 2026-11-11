@@ -1,3 +1,5 @@
+import { registerRiskRoutes } from './modules/risk/risk.routes.js';
+import type { RateLimiter } from './modules/risk/rate-limit.js';
 import { registerExportRoutes } from './modules/staff/exports.routes.js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAdsRoutes, type AdsRouteDeps } from './modules/ads/ads.routes.js';
@@ -21,6 +23,10 @@ export interface AppOptions {
   checks: HealthChecks;
   healthTimeoutMs?: number;
   logger?: boolean;
+  /** Rate limits (M6); without one, nothing is limited (most tests). */
+  limiter?: RateLimiter;
+  /** Which proxies may tell us the player's address (default: only this machine). */
+  trustProxy?: boolean | string | string[];
   config?: ConfigRouteDeps;
   auth?: AuthRouteDeps;
   rounds?: RoundRouteDeps;
@@ -43,14 +49,19 @@ interface ValidationIssue {
 export function buildApp(options: AppOptions): FastifyInstance {
   const app = Fastify({
     logger: options.logger ?? false,
+    // The player's address comes from X-Forwarded-For only when the request
+    // arrives through a proxy on this machine (the tunnel, or a host's proxy).
+    trustProxy: options.trustProxy ?? 'loopback',
     // Reject bad input instead of quietly coercing it or dropping fields.
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false, allowUnionTypes: true } },
   });
+  app.decorate('limiter', options.limiter ?? null);
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof StaffAuthError) {
       return reply.code(error.statusCode).send({ error: error.code });
     }
     if (error instanceof AuthError) {
+      if (error.retryAfterSeconds) void reply.header('retry-after', String(error.retryAfterSeconds));
       return reply
         .code(error.statusCode)
         .send({ error: error.code, retry_after: error.retryAfterSeconds });
@@ -79,6 +90,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     if (options.admin.phoneHashKey) {
       registerStaffToolRoutes(app, { pool: options.admin.pool, phoneHashKey: options.admin.phoneHashKey, guard });
       registerExportRoutes(app, { pool: options.admin.pool, phoneHashKey: options.admin.phoneHashKey, guard, now: options.admin.now });
+      registerRiskRoutes(app, { pool: options.admin.pool, guard });
     }
   }
   if (options.config) {

@@ -98,9 +98,8 @@ interface RequestInput {
 }
 
 async function eligibility(client: pg.PoolClient, userId: string, nowMs: number) {
-  const result = await client.query<{ status: string; adult: boolean; frozen: boolean; flags: number }>(
-    `SELECT u.status, COALESCE(u.adult_from <= $2::date, false) AS adult, u.wallet_frozen_at IS NOT NULL AS frozen,
-            (SELECT count(*)::int FROM risk_flags f WHERE f.user_id = u.id AND f.resolved_at IS NULL) AS flags
+  const result = await client.query<{ status: string; adult: boolean; frozen: boolean; risk_state: string }>(
+    `SELECT u.status, COALESCE(u.adult_from <= $2::date, false) AS adult, u.wallet_frozen_at IS NOT NULL AS frozen, u.risk_state
      FROM users u WHERE u.id = $1`,
     [userId, new Date(nowMs).toISOString().slice(0, 10)],
   );
@@ -164,7 +163,8 @@ export async function requestWithdrawal(pool: pg.Pool, deps: PayoutDeps, input: 
       'paid',
     ]);
     const firstHoldMs = earlier.rowCount ? 0 : config.first_withdrawal_hold_hours * 3600_000;
-    const held = user.flags > 0;
+    // Held for a person to look at when the risk score reaches the hold level (M6).
+    const held = user.risk_state !== 'ok';
     const result = await client.query<WithdrawalRow>(
       `INSERT INTO withdrawals
          (id, user_id, idempotency_key, method, destination_id, amount_rp, amount_kobo, fee_kobo,

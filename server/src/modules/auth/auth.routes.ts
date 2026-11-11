@@ -1,3 +1,4 @@
+import { NotAvailableVerifier, type IntegrityVerifier } from '../../providers/integrity/integrity.provider.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import type { Redis } from 'ioredis';
@@ -14,6 +15,8 @@ export interface AuthRouteDeps {
   sms: SmsProvider;
   secrets: AuthSecrets;
   smsTimeoutMs?: number;
+  /** Play Integrity (M6); "not available" until the app is in Play Console. */
+  integrity?: IntegrityVerifier;
 }
 
 const phoneField = { type: 'string', maxLength: 20 } as const;
@@ -72,21 +75,31 @@ function registerSignInRoutes(app: FastifyInstance, deps: AuthRouteDeps): void {
     },
   );
 
-  app.post<{ Body: { phone: string; code: string; device_id: string } }>(
+  app.post<{ Body: { phone: string; code: string; device_id: string; integrity_token?: string } }>(
     '/v1/auth/otp/verify',
     {
       schema: {
-        body: strictBody({
-          phone: phoneField,
-          code: { type: 'string', pattern: '^[0-9]{6}$' },
-          device_id: { type: 'string', minLength: 16, maxLength: 128 },
-        }),
+        body: {
+          ...strictBody({
+            phone: phoneField,
+            code: { type: 'string', pattern: '^[0-9]{6}$' },
+            device_id: { type: 'string', minLength: 16, maxLength: 128 },
+          }),
+          properties: {
+            phone: phoneField,
+            code: { type: 'string', pattern: '^[0-9]{6}$' },
+            device_id: { type: 'string', minLength: 16, maxLength: 128 },
+            // Optional: sent only once the app has Google's Play Integrity library.
+            integrity_token: { type: 'string', minLength: 1, maxLength: 8000 },
+          },
+        },
       },
     },
     async (request) => {
       const phone = parsePhone(request.body.phone);
       await verifyOtp(otp, phone, request.body.code);
-      return signIn(deps.pool, deps.secrets, { phone, deviceId: request.body.device_id });
+      const integrity = await (deps.integrity ?? new NotAvailableVerifier()).verify(request.body.integrity_token);
+      return signIn(deps.pool, deps.secrets, { phone, deviceId: request.body.device_id, ip: request.ip, integrity });
     },
   );
 

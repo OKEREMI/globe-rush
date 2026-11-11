@@ -1,3 +1,4 @@
+import { enforceLimit } from '../risk/rate-limit.js';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { authenticatedUserId } from '../auth/auth.routes.js';
@@ -36,12 +37,12 @@ export function registerDailyRoutes(app: FastifyInstance, deps: RoundRouteDeps):
         },
       },
     },
-    async (request) =>
-      startDaily(pool, {
-        userId: await authenticatedUserId(request, jwtSecret),
-        generator: request.body.generator,
-        nowMs: Date.now(),
-      }),
+    async (request) => {
+      const userId = await authenticatedUserId(request, jwtSecret);
+      const limits = (await configForUser(pool, userId)).rate_limits;
+      await enforceLimit(request, { name: 'daily-start', subject: userId, max: limits.daily_starts_per_minute, windowSeconds: 60 });
+      return startDaily(pool, { userId, generator: request.body.generator, nowMs: Date.now() });
+    },
   );
 
   app.post<{ Body: DailySubmission }>(

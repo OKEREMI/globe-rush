@@ -274,6 +274,24 @@ abstract class AppLocalizations {
   /// **'Too many tries. Please wait and try again later.'**
   String get rateLimited;
 
+  /// No description provided for @waitAMoment.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait a moment, then try again.'**
+  String get waitAMoment;
+
+  /// No description provided for @walletOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'{rp} RP are on hold while we check your account. This usually takes a day or two.'**
+  String walletOnHold(String rp);
+
+  /// No description provided for @walletUnderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re checking your account. Withdrawals and prizes may take a little longer than usual.'**
+  String get walletUnderReview;
+
   /// No description provided for @smsUnavailable.
   ///
   /// In en, this message translates to:

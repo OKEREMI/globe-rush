@@ -4,6 +4,7 @@ import { AuthError } from '../auth/auth.errors.js';
 import { keyedHash, normalizeNigerianPhone } from '../auth/phone.js';
 import { configForUser, toCreditPolicy } from '../config/config.service.js';
 import { creditInTransaction, debitRpInTransaction, readBalance } from '../ledger/ledger.service.js';
+import { recalculateRisk } from '../risk/risk.service.js';
 import { orderBy, paging, Where, type ListQuery } from './listing.js';
 import { actorOf, writeAudit, type Staff } from './staff.service.js';
 
@@ -241,8 +242,11 @@ export async function resolveRiskFlag(pool: pg.Pool, input: { id: string; note: 
       [input.id, actorOf(input.staff)],
     );
     if (!result.rowCount) throw new AuthError('unknown_or_resolved_flag', 404);
+    // The score follows the flags that are still open. Withheld RP waits for a
+    // reviewer's Clear (or Drop): resolving one flag never pays it by itself.
+    const score = await recalculateRisk(client, result.rows[0].user_id as string, 'flag_resolved');
     await writeAudit(client, { actor: actorOf(input.staff), action: 'resolve', entity: 'risk_flag', entityId: input.id, after: { note: input.note } });
-    return { id: input.id, resolved: true };
+    return { id: input.id, resolved: true, score: score.score, state: score.state };
   });
 }
 
