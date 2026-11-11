@@ -11,6 +11,7 @@ import { getLiveConfig, publishConfig } from '../config/config.service.js';
 import { credit, getBalance } from '../ledger/ledger.service.js';
 import { MockPayoutProvider } from '../../providers/payout/mock.provider.js';
 import { raiseFlag } from '../risk/risk.service.js';
+import { MemoryLimiter } from '../risk/rate-limit.js';
 import { FlutterwaveProvider } from '../../providers/payout/flutterwave.provider.js';
 import { namesMatch } from './name-match.js';
 import { cancelUnsent, reconcilePayouts, sendNextPayout, type PayoutDeps } from './withdrawals.service.js';
@@ -594,5 +595,48 @@ describe('withdrawals table and money days (console step 3)', () => {
     expect(range.days).toHaveLength(10);
     expect((await summary('&from=2024-01-01&to=2026-10-10')).days).toHaveLength(366);
     expect((await summary('&from=2026-10-10&to=2026-10-01')).error).toBe('bad_period');
+  });
+});
+
+describe('rate limits (M6 step 4)', () => {
+  let limited: FastifyInstance;
+  beforeAll(async () => {
+    limited = buildApp({
+      checks: { postgres: up, redis: up },
+      limiter: new MemoryLimiter(),
+      payouts: { pool, jwtSecret: secret, payouts: deps, now: () => nowMs },
+    });
+  });
+  afterAll(async () => {
+    await limited.close();
+  });
+  const call = async (userId: string, url: string, payload: object) =>
+    limited.inject({ method: 'POST', url, headers: await auth(userId), payload });
+
+  it('bank-account checks: 3 an hour, then a calm 429 with a retry time; airtime is not limited', async () => {
+    const { userId } = await newPlayer({ rp: 1000 });
+    for (let i = 0; i < 3; i += 1) {
+      const r = await call(userId, '/v1/payout-destinations', { method: 'bank', bank_code: '044', account_number: account(), legal_name: 'Ada Okafor' });
+      expect(r.statusCode, `try ${i + 1}`).not.toBe(429);
+    }
+    const fourth = await call(userId, '/v1/payout-destinations', { method: 'bank', bank_code: '044', account_number: account(), legal_name: 'Ada Okafor' });
+    expect(fourth.statusCode).toBe(429);
+    expect(fourth.json()).toMatchObject({ error: 'rate_limited' });
+    expect(Number(fourth.headers['retry-after'])).toBeGreaterThan(0);
+    expect((await call(userId, '/v1/payout-destinations', { method: 'airtime' })).statusCode).not.toBe(429);
+  });
+
+  it('withdrawals: 5 an hour per player', async () => {
+    const { userId } = await newPlayer({ rp: 50000 });
+    const destination = (await addBank(userId)).json().id as string;
+    for (let i = 0; i < 5; i += 1) {
+      expect((await call(userId, '/v1/withdrawals', { idempotency_key: randomUUID(), destination_id: destination, amount_rp: 1000 })).statusCode).not.toBe(429);
+    }
+    const sixth = await call(userId, '/v1/withdrawals', { idempotency_key: randomUUID(), destination_id: destination, amount_rp: 1000 });
+    expect(sixth.json().error).toBe('rate_limited');
+    // Someone else is not affected.
+    const other = await newPlayer({ rp: 5000 });
+    const theirs = (await addBank(other.userId)).json().id as string;
+    expect((await call(other.userId, '/v1/withdrawals', { idempotency_key: randomUUID(), destination_id: theirs, amount_rp: 1000 })).statusCode).not.toBe(429);
   });
 });

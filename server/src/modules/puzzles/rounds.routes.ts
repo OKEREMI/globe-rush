@@ -1,3 +1,5 @@
+import { enforceLimit } from '../risk/rate-limit.js';
+import { configForUser } from '../config/config.service.js';
 import type { FastifyInstance } from 'fastify';
 import type { Redis } from 'ioredis';
 import type pg from 'pg';
@@ -98,13 +100,17 @@ export function registerRoundRoutes(app: FastifyInstance, deps: RoundRouteDeps):
         },
       },
     },
-    async (request) =>
-      startRound(pool, {
-        userId: await authenticatedUserId(request, jwtSecret),
+    async (request) => {
+      const userId = await authenticatedUserId(request, jwtSecret);
+      const limits = (await configForUser(pool, userId)).rate_limits;
+      await enforceLimit(request, { name: 'round-start', subject: userId, max: limits.round_starts_per_minute, windowSeconds: 60 });
+      return startRound(pool, {
+        userId,
         generator: request.body.generator,
         type: request.body.puzzle_type,
         boosts: request.body.use_boosts,
-      }),
+      });
+    },
   );
 
   app.get<{ Querystring: { generator?: string } }>(
@@ -130,12 +136,12 @@ export function registerRoundRoutes(app: FastifyInstance, deps: RoundRouteDeps):
         },
       },
     },
-    async (request) => ({
-      results: await submitRounds(
-        pool,
-        await authenticatedUserId(request, jwtSecret),
-        request.body.rounds,
-      ),
-    }),
+    async (request) => {
+      const userId = await authenticatedUserId(request, jwtSecret);
+      // A round lasts 60 seconds, so a few submits a minute is plenty (a sync batch counts once).
+      const limits = (await configForUser(pool, userId)).rate_limits;
+      await enforceLimit(request, { name: 'round-submit', subject: userId, max: limits.round_submits_per_minute, windowSeconds: 60 });
+      return { results: await submitRounds(pool, userId, request.body.rounds) };
+    },
   );
 }

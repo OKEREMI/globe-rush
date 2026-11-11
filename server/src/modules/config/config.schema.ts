@@ -81,9 +81,14 @@ export interface CountryConfig {
     };
   };
   rate_limits: {
+    round_starts_per_minute: number;
     round_submits_per_minute: number;
+    daily_starts_per_minute: number;
     withdrawals_per_hour: number;
     payout_checks_per_hour: number;
+    referral_claims_per_hour: number;
+    /** Per network address, on top of the per-login lock. */
+    staff_logins_per_15_minutes: number;
   };
   ad_free_pass_price: NullableNumber;
   payout_guardrail_pct: number;
@@ -230,9 +235,13 @@ export const countryConfigSchema = strictObject({
     }),
   }),
   rate_limits: strictObject({
+    round_starts_per_minute: { type: 'integer', minimum: 1 },
     round_submits_per_minute: { type: 'integer', minimum: 1 },
+    daily_starts_per_minute: { type: 'integer', minimum: 1 },
     withdrawals_per_hour: { type: 'integer', minimum: 1 },
     payout_checks_per_hour: { type: 'integer', minimum: 1 },
+    referral_claims_per_hour: { type: 'integer', minimum: 1 },
+    staff_logins_per_15_minutes: { type: 'integer', minimum: 1 },
   }),
   ad_free_pass_price: nullableCount,
   payout_guardrail_pct: percent,

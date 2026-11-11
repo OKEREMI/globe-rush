@@ -44,6 +44,7 @@
   "otpTooMany": "Too many tries. Ask for a new code.",
   "otpCooldown": "Please wait a moment before asking for another code.",
   "rateLimited": "Too many tries. Please wait and try again later.",
+  "waitAMoment": "Please wait a moment, then try again.",
   "smsUnavailable": "We couldn't send your code. Please try again.",
   "networkError": "You're offline. Check your connection and try again.",
   "genericError": "Something went wrong. Please try again.",

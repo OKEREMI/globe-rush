@@ -112,6 +112,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rateLimited => 'Too many tries. Please wait and try again later.';
 
   @override
+  String get waitAMoment => 'Please wait a moment, then try again.';
+
+  @override
   String get smsUnavailable => 'We couldn\'t send your code. Please try again.';
 
   @override

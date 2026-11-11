@@ -26,6 +26,7 @@ import {
 } from './rounds.service.js';
 import { replayRound, updatedRating, levelForRating } from './scoring.js';
 import type { Submission } from './verify.js';
+import { MemoryLimiter } from '../risk/rate-limit.js';
 
 const fileRules = JSON.parse(
   readFileSync('../shared/puzzle-rules/v1.json', 'utf8'),
@@ -612,5 +613,31 @@ describe('fair-play play checks (M6 step 2)', () => {
     expect(flags[0]!.reasons[0]).toMatch(/times their previous best/);
     const user = await pool.query('SELECT risk_state FROM users WHERE id = $1', [userId]);
     expect(user.rows[0].risk_state).toBe('hold');
+  });
+});
+
+describe('rate limits on rounds (M6 step 4)', () => {
+  it('about 5 round submits a minute per player (a round lasts 60 seconds), then a calm 429', async () => {
+    const limited = buildApp({
+      checks: { postgres: up, redis: up },
+      limiter: new MemoryLimiter(),
+      rounds: { pool, redis, jwtSecret: secret, phoneEncryptionKey: randomBytes(32) },
+    });
+    const userId = await insertUser(pool, ADULT);
+    const token = await new SignJWT({ sid: 'test' }).setProtectedHeader({ alg: 'HS256' }).setSubject(userId).setExpirationTime('5m').sign(secret);
+    const { seed, moves } = await playedRound(userId);
+    // The same well-formed round each time: the limit counts requests, before any checking.
+    const submit = () =>
+      limited.inject({
+        method: 'POST',
+        url: '/v1/rounds/submit',
+        headers: { authorization: `Bearer ${token}` },
+        payload: { rounds: [{ seed: seed.seed, moves }] },
+      });
+    for (let i = 0; i < 5; i += 1) expect((await submit()).statusCode, `submit ${i + 1}`).not.toBe(429);
+    const sixth = await submit();
+    expect(sixth.statusCode).toBe(429);
+    expect(sixth.json()).toMatchObject({ error: 'rate_limited' });
+    await limited.close();
   });
 });

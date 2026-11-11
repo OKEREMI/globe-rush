@@ -1,3 +1,4 @@
+import { enforceLimit } from '../risk/rate-limit.js';
 import { listSchema } from '../staff/listing.js';
 import { listWithdrawalsPaged, WITHDRAWAL_SORTABLE, type WithdrawalListQuery } from './withdrawals.service.js';
 import { BankDirectory, playerBanks } from './banks.js';
@@ -80,7 +81,10 @@ export function registerPayoutRoutes(app: FastifyInstance, deps: PayoutRouteDeps
         return { id: await airtimeDestination(pool, deps.payouts, userId), method: 'airtime' };
       }
       if (!body.bank_code || !body.account_number) throw new AuthError('bank_details_required', 400);
-      const provider = providerFor(deps.payouts, await configForUser(pool, userId), 'bank');
+      const config = await configForUser(pool, userId);
+      // Each bank check asks Flutterwave for the account name: a few an hour is plenty.
+      await enforceLimit(request, { name: 'payout-check', subject: userId, max: config.rate_limits.payout_checks_per_hour, windowSeconds: 3600 });
+      const provider = providerFor(deps.payouts, config, 'bank');
       return addBankDestination(pool, provider, deps.payouts, {
         userId,
         bankCode: body.bank_code,
@@ -106,14 +110,18 @@ export function registerPayoutRoutes(app: FastifyInstance, deps: PayoutRouteDeps
         },
       },
     },
-    async (request) =>
-      requestWithdrawal(pool, deps.payouts, {
-        userId: await authenticatedUserId(request, jwtSecret),
+    async (request) => {
+      const userId = await authenticatedUserId(request, jwtSecret);
+      const limits = (await configForUser(pool, userId)).rate_limits;
+      await enforceLimit(request, { name: 'withdrawal', subject: userId, max: limits.withdrawals_per_hour, windowSeconds: 3600 });
+      return requestWithdrawal(pool, deps.payouts, {
+        userId,
         idempotencyKey: request.body.idempotency_key,
         destinationId: request.body.destination_id,
         amountRp: request.body.amount_rp,
         nowMs: now(),
-      }),
+      });
+    },
   );
 
   app.get<{ Params: { id: string } }>(

@@ -1,3 +1,4 @@
+import type { RateLimiter } from './modules/risk/rate-limit.js';
 import { registerExportRoutes } from './modules/staff/exports.routes.js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAdsRoutes, type AdsRouteDeps } from './modules/ads/ads.routes.js';
@@ -21,6 +22,8 @@ export interface AppOptions {
   checks: HealthChecks;
   healthTimeoutMs?: number;
   logger?: boolean;
+  /** Rate limits (M6); without one, nothing is limited (most tests). */
+  limiter?: RateLimiter;
   /** Which proxies may tell us the player's address (default: only this machine). */
   trustProxy?: boolean | string | string[];
   config?: ConfigRouteDeps;
@@ -51,11 +54,13 @@ export function buildApp(options: AppOptions): FastifyInstance {
     // Reject bad input instead of quietly coercing it or dropping fields.
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false, allowUnionTypes: true } },
   });
+  app.decorate('limiter', options.limiter ?? null);
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof StaffAuthError) {
       return reply.code(error.statusCode).send({ error: error.code });
     }
     if (error instanceof AuthError) {
+      if (error.retryAfterSeconds) void reply.header('retry-after', String(error.retryAfterSeconds));
       return reply
         .code(error.statusCode)
         .send({ error: error.code, retry_after: error.retryAfterSeconds });

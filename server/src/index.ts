@@ -9,6 +9,7 @@ import { FlutterwaveProvider } from './providers/payout/flutterwave.provider.js'
 import { MockPayoutProvider } from './providers/payout/mock.provider.js';
 import type { PayoutProvider } from './providers/payout/payout.provider.js';
 import { startJobs } from './jobs/jobs.js';
+import { redisLimiter } from './modules/risk/rate-limit.js';
 import { pruneNetwork } from './modules/risk/network.js';
 import { getLiveConfig } from './modules/config/config.service.js';
 import { decryptPhone } from './modules/auth/phone.js';
@@ -45,6 +46,7 @@ const payoutDeps = {
 };
 
 const app = buildApp({
+  limiter: redisLimiter(redis),
   logger: true,
   checks: {
     postgres: () => pingPostgres(pool),

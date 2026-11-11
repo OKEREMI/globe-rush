@@ -274,6 +274,12 @@ abstract class AppLocalizations {
   /// **'Too many tries. Please wait and try again later.'**
   String get rateLimited;
 
+  /// No description provided for @waitAMoment.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait a moment, then try again.'**
+  String get waitAMoment;
+
   /// No description provided for @smsUnavailable.
   ///
   /// In en, this message translates to:
