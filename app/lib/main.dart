@@ -70,7 +70,7 @@ Future<void> main() async {
           analytics: analytics,
         ),
         boosts: BoostStore(auth),
-        wallet: WalletStore(auth),
+        wallet: WalletStore(auth, prefs),
         referrals: ReferralStore(auth, prefs, createInstallReferrer()),
         prizes: PrizeStore(auth),
         notices: NoticesStore(auth, prefs),

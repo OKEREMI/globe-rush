@@ -6,6 +6,7 @@ import '../../core/app_services.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../wallet/money.dart' show shortDateTime;
 import 'daily_repository.dart';
 import 'share_text.dart';
 
@@ -154,9 +155,20 @@ class _LeaderboardPanelState extends State<LeaderboardPanel> {
     }
     if (data == null) return _skeleton();
     final youRank = data.youRank;
+    final savedAt = data.savedAt;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (savedAt != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.s2),
+            child: Text(
+              l10n.boardLastUpdated(shortDateTime(savedAt)),
+              key: const Key('board-last-updated'),
+              style: AppText.caption,
+              textAlign: TextAlign.center,
+            ),
+          ),
         Expanded(
           child: data.entries.isEmpty
               ? _message(l10n.boardEmpty)

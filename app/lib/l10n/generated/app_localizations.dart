@@ -235,8 +235,8 @@ abstract class AppLocalizations {
   /// No description provided for @accountBanned.
   ///
   /// In en, this message translates to:
-  /// **'This account can\'t be used. Please contact support.'**
-  String get accountBanned;
+  /// **'This account can\'t be used. For help, email {email}.'**
+  String accountBanned(String email);
 
   /// No description provided for @phoneInvalid.
   ///
@@ -1611,6 +1611,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This can take a few minutes. Come back to withdraw once it\'s done.'**
   String get idPendingBody;
+
+  /// No description provided for @pendingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'{rp} RP pending · ready soon'**
+  String pendingSoon(String rp);
+
+  /// No description provided for @walletSavedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {time}. Pull down to refresh when you\'re back online.'**
+  String walletSavedAt(String time);
+
+  /// No description provided for @withdrawOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Connect to the internet to withdraw.'**
+  String get withdrawOffline;
+
+  /// No description provided for @walletEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No points yet. Play rounds, keep your streak and win prizes to earn points.'**
+  String get walletEmpty;
+
+  /// No description provided for @capReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached today\'s limit. Prize wins still count, and the limit resets at midnight.'**
+  String get capReached;
+
+  /// No description provided for @boardLastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Last updated {time}.'**
+  String boardLastUpdated(String time);
+
+  /// No description provided for @prizePoolLineStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'{sponsor} · {total} RP · starts {date}'**
+  String prizePoolLineStarts(String sponsor, String total, String date);
+
+  /// No description provided for @prizeNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'This prize starts {date}. Play then to get a place.'**
+  String prizeNotStarted(String date);
 
   /// No description provided for @signOut.
   ///

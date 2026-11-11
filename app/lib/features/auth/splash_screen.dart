@@ -6,6 +6,7 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../help/support_contact.dart';
 import '../home/home_screen.dart';
 import '../rounds/engine/generators.dart' show generatorVersion;
 import 'age_screen.dart';
@@ -52,7 +53,8 @@ class _SplashScreenState extends State<SplashScreen> {
     }
     if (!mounted) return;
     if (state == StartupState.banned) {
-      setState(() => _message = AppLocalizations.of(context).accountBanned);
+      final email = SupportContact.fromConfig(widget.services.config.current?.values).email;
+      setState(() => _message = AppLocalizations.of(context).accountBanned(email));
       return;
     }
     _open(state);

@@ -155,6 +155,7 @@ export async function walletFor(pool: pg.Pool, input: { userId: string; nowMs: n
       sponsor: p.sponsor,
       title: p.title,
       total_rp: p.total_rp,
+      period_start: p.period_start,
       period_end: p.period_end,
     })),
   };

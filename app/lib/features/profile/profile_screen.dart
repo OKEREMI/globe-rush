@@ -99,6 +99,7 @@ class ProfileScreen extends StatelessWidget {
     services.boosts.clear();
     services.referrals.clear();
     services.notices.clear();
+    await services.wallet.clear();
   }
 
   Future<bool?> _confirmLoss(BuildContext context, int waiting) {

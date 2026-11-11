@@ -1,6 +1,11 @@
 import 'dart:io';
 
 import 'package:app/core/app_services.dart';
+import 'package:app/core/network/api_client.dart';
+import 'package:app/features/auth/auth_messages.dart';
+import 'package:app/features/home/home_tab.dart';
+import 'package:app/features/wallet/wallet_tab.dart';
+import 'package:http/http.dart' as http;
 import 'package:app/features/help/help_screen.dart';
 import 'package:app/features/help/privacy_screen.dart';
 import 'package:app/features/help/support_contact.dart';
@@ -17,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden/m7a_golden_test.dart' show home;
 import 'm5_test.dart' show loaded, moneyServer, walletJson;
+import 'm7a_test.dart' show homeJson;
 import 'm7a_test.dart' show pumpApp;
 import 'support/test_app.dart';
 
@@ -370,6 +376,150 @@ void main() {
       expect(tries, hasLength(2));
       expect(tries[0]['idempotency_key'], tries[1]['idempotency_key']);
       expect(tries[1]['amount_rp'], 400);
+    });
+  });
+
+  group('States pass (M7b step 4)', () {
+    /// A server that can be switched off, like losing the network.
+    Handler switchable(Handler online, bool Function() isOffline) {
+      return (path, body) {
+        if (isOffline()) throw http.ClientException('offline');
+        return online(path, body);
+      };
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 3; i += 1) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump();
+      }
+    }
+
+    testWidgets('wallet offline: the last balance is shown as saved, and Withdraw is disabled', (tester) async {
+      var offline = false;
+      final services = await loaded(tester, FakeServer(switchable(moneyServer(), () => offline)));
+      await tester.runAsync(services.wallet.wallet);
+      offline = true;
+      await pumpApp(tester, Scaffold(body: WalletTab(services: services)), height: 2200);
+      await settle(tester);
+      expect(find.text(l10n.offlineBanner), findsOneWidget);
+      expect(find.byKey(const Key('balance-card')), findsOneWidget);
+      expect(find.byKey(const Key('wallet-saved-at')), findsOneWidget);
+      expect(find.byKey(const Key('withdraw-offline')), findsOneWidget);
+      expect(find.byKey(const Key('withdraw')), findsNothing);
+    });
+
+    testWidgets('wallet offline with nothing saved: only the banner, never a made-up balance', (tester) async {
+      final services = await loaded(tester, FakeServer(switchable(moneyServer(), () => true)));
+      await pumpApp(tester, Scaffold(body: WalletTab(services: services)), height: 2200);
+      await settle(tester);
+      expect(find.text(l10n.offlineBanner), findsOneWidget);
+      expect(find.byKey(const Key('balance-card')), findsNothing);
+    });
+
+    testWidgets('sign-out forgets the saved balance', (tester) async {
+      final services = await loaded(tester, FakeServer(moneyServer()));
+      await tester.runAsync(services.wallet.wallet);
+      expect(services.wallet.cachedWallet(), isNotNull);
+      await tester.runAsync(services.wallet.clear);
+      expect(services.wallet.cachedWallet(), isNull);
+    });
+
+    testWidgets('0 RP: a friendly empty state instead of Withdraw', (tester) async {
+      final empty = {...walletJson(), 'available': 0, 'pending': 0, 'available_kobo': 0};
+      final services = await loaded(tester, FakeServer(moneyServer(wallet: empty)));
+      await pumpApp(tester, Scaffold(body: WalletTab(services: services)), height: 2200);
+      await settle(tester);
+      expect(find.byKey(const Key('wallet-empty')), findsOneWidget);
+      expect(find.byKey(const Key('withdraw')), findsNothing);
+    });
+
+    testWidgets("daily cap reached: says today's limit is reached and prizes still count", (tester) async {
+      final capped = {...walletJson(), 'today_rp': 300, 'daily_rp_cap': 300};
+      final services = await loaded(tester, FakeServer(moneyServer(wallet: capped)));
+      await pumpApp(tester, Scaffold(body: WalletTab(services: services)), height: 2200);
+      await settle(tester);
+      expect(find.byKey(const Key('cap-reached')), findsOneWidget);
+    });
+
+    testWidgets('the review note opens Help', (tester) async {
+      final review = {
+        ...walletJson(),
+        'review': {'under_review': true, 'on_hold_rp': 0},
+      };
+      final services = await loaded(tester, FakeServer(moneyServer(wallet: review)));
+      await pumpApp(tester, Scaffold(body: WalletTab(services: services)), height: 2200);
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('review-note')));
+      await tester.pumpAndSettle();
+      expect(find.byType(HelpScreen), findsOneWidget);
+    });
+
+    testWidgets('a prize that has not started says when it starts', (tester) async {
+      final pools = {
+        ...walletJson(),
+        'prize_pools': [
+          {
+            'id': '11111111-2222-4333-8444-555555555555',
+            'sponsor': 'Sponsor',
+            'title': 'Weekly prize',
+            'total_rp': 50000,
+            'period_start': '2099-01-05T00:00:00Z',
+            'period_end': '2099-01-12T00:00:00Z',
+          },
+        ],
+      };
+      final services = await loaded(tester, FakeServer(moneyServer(wallet: pools)));
+      await pumpApp(tester, Scaffold(body: WalletTab(services: services)), height: 2400);
+      await settle(tester);
+      expect(find.text(l10n.prizePoolLineStarts('Sponsor', '50,000', '5 Jan')), findsOneWidget);
+    });
+
+    test('leaderboards offline: the last copy, marked with when it was saved', () async {
+      var offline = false;
+      final board = {
+        'entries': [
+          {'rank': 1, 'name': 'Ada', 'value': 4200, 'is_you': false},
+        ],
+        'you': null,
+      };
+      final server = FakeServer(switchable((path, _) => jsonResponse(board), () => offline));
+      final services = (await buildServices(server)).$1;
+      final fresh = await services.daily.leaderboard('weekly', 'country');
+      expect(fresh.savedAt, isNull);
+      offline = true;
+      final saved = await services.daily.leaderboard('weekly', 'country');
+      expect(saved.savedAt, isNotNull);
+      expect(saved.entries.single.rank, 1);
+      // Another board was never saved: the error stays.
+      await expectLater(services.daily.leaderboard('weekly', 'global'), throwsA(isA<ApiException>()));
+      await services.daily.clearLocal();
+      await expectLater(services.daily.leaderboard('weekly', 'country'), throwsA(isA<ApiException>()));
+    });
+
+    testWidgets('Home offline: the wallet card is greyed and not tappable; Quick Round still works', (tester) async {
+      var offline = false;
+      final services = await loaded(
+        tester,
+        FakeServer(
+          switchable((path, body) {
+            if (path == '/v1/home') return jsonResponse(homeJson());
+            return errorResponse('not_found', 404);
+          }, () => offline),
+        ),
+      );
+      offline = true;
+      await tester.runAsync(services.home.load);
+      await pumpApp(tester, HomeTab(services: services, onOpenWallet: () {}), height: 1600);
+      await settle(tester);
+      expect(find.text(l10n.offlineBanner), findsOneWidget);
+      expect(find.byKey(const Key('offline-dim')), findsWidgets);
+      expect(find.byKey(const Key('quick-round')), findsWidgets);
+    });
+
+    test('a banned account is told how to reach support', () {
+      final text = authErrorMessage(l10n, const ApiException('banned', 403), supportEmail: 'support@playgloberush.com');
+      expect(text, contains('support@playgloberush.com'));
     });
   });
 }

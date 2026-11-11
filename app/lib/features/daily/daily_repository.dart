@@ -2,10 +2,12 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/network/api_client.dart';
 import '../auth/auth_controller.dart';
 import '../rounds/engine/generators.dart' show Json, generatorVersion;
 
 const _progressPrefix = 'daily_progress_';
+const _boardPrefix = 'board_cache:';
 
 class DailyStreak {
   const DailyStreak({required this.current, required this.longest});
@@ -136,20 +138,24 @@ class BoardEntry {
 }
 
 class Leaderboard {
-  const Leaderboard({required this.entries, required this.youRank, required this.youValue});
+  const Leaderboard({required this.entries, required this.youRank, required this.youValue, this.savedAt});
 
-  factory Leaderboard.fromJson(Json json) {
+  factory Leaderboard.fromJson(Json json, {DateTime? savedAt}) {
     final you = json['you'] as Json?;
     return Leaderboard(
       entries: (json['entries'] as List).cast<Json>().map(BoardEntry.fromJson).toList(),
       youRank: you?['rank'] as int?,
       youValue: you?['value'] as int?,
+      savedAt: savedAt,
     );
   }
 
   final List<BoardEntry> entries;
   final int? youRank;
   final int? youValue;
+
+  /// Set when this is the copy kept on the phone, shown while offline.
+  final DateTime? savedAt;
 }
 
 class DailyChallenge {
@@ -217,7 +223,7 @@ class DailyRepository {
 
   Future<void> clearLocal() async {
     for (final key in _prefs.getKeys().toList()) {
-      if (key.startsWith(_progressPrefix)) await _prefs.remove(key);
+      if (key.startsWith(_progressPrefix) || key.startsWith(_boardPrefix)) await _prefs.remove(key);
     }
   }
 
@@ -227,10 +233,23 @@ class DailyRepository {
     return DailyResult.fromJson(body);
   }
 
+  /// The board from the server; offline, the last copy kept on the phone
+  /// (marked with when it was saved), or the error when there is none.
   Future<Leaderboard> leaderboard(String board, String region) async {
-    return Leaderboard.fromJson(
-      (await _auth.authorizedGet('/v1/leaderboards/$board?region=$region'))!,
-    );
+    final key = '$_boardPrefix$board:$region';
+    try {
+      final body = (await _auth.authorizedGet('/v1/leaderboards/$board?region=$region'))!;
+      await _prefs.setString(key, jsonEncode({'saved_ms': DateTime.now().millisecondsSinceEpoch, 'body': body}));
+      return Leaderboard.fromJson(body);
+    } on ApiException catch (error) {
+      final text = _prefs.getString(key);
+      if (error.status != 0 || text == null) rethrow;
+      final saved = jsonDecode(text) as Json;
+      return Leaderboard.fromJson(
+        saved['body'] as Json,
+        savedAt: DateTime.fromMillisecondsSinceEpoch(saved['saved_ms'] as int),
+      );
+    }
   }
 
   Future<List<DailyChallenge>> challenges() async {

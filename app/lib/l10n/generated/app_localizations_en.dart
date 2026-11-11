@@ -87,8 +87,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t start the game. Check your connection and try again.';
 
   @override
-  String get accountBanned =>
-      'This account can\'t be used. Please contact support.';
+  String accountBanned(String email) {
+    return 'This account can\'t be used. For help, email $email.';
+  }
 
   @override
   String get phoneInvalid =>
@@ -891,6 +892,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get idPendingBody =>
       'This can take a few minutes. Come back to withdraw once it\'s done.';
+
+  @override
+  String pendingSoon(String rp) {
+    return '$rp RP pending · ready soon';
+  }
+
+  @override
+  String walletSavedAt(String time) {
+    return 'Saved $time. Pull down to refresh when you\'re back online.';
+  }
+
+  @override
+  String get withdrawOffline =>
+      'You\'re offline. Connect to the internet to withdraw.';
+
+  @override
+  String get walletEmpty =>
+      'No points yet. Play rounds, keep your streak and win prizes to earn points.';
+
+  @override
+  String get capReached =>
+      'You\'ve reached today\'s limit. Prize wins still count, and the limit resets at midnight.';
+
+  @override
+  String boardLastUpdated(String time) {
+    return 'You\'re offline. Last updated $time.';
+  }
+
+  @override
+  String prizePoolLineStarts(String sponsor, String total, String date) {
+    return '$sponsor · $total RP · starts $date';
+  }
+
+  @override
+  String prizeNotStarted(String date) {
+    return 'This prize starts $date. Play then to get a place.';
+  }
 
   @override
   String get signOut => 'Sign out';
