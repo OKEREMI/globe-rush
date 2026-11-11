@@ -21,6 +21,8 @@ export interface AppOptions {
   checks: HealthChecks;
   healthTimeoutMs?: number;
   logger?: boolean;
+  /** Which proxies may tell us the player's address (default: only this machine). */
+  trustProxy?: boolean | string | string[];
   config?: ConfigRouteDeps;
   auth?: AuthRouteDeps;
   rounds?: RoundRouteDeps;
@@ -43,6 +45,9 @@ interface ValidationIssue {
 export function buildApp(options: AppOptions): FastifyInstance {
   const app = Fastify({
     logger: options.logger ?? false,
+    // The player's address comes from X-Forwarded-For only when the request
+    // arrives through a proxy on this machine (the tunnel, or a host's proxy).
+    trustProxy: options.trustProxy ?? 'loopback',
     // Reject bad input instead of quietly coercing it or dropping fields.
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false, allowUnionTypes: true } },
   });

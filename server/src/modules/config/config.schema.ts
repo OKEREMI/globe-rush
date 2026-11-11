@@ -64,6 +64,21 @@ export interface CountryConfig {
       /** ...once there are at least this many recent rounds to compare with. */
       impossible_min_population: number;
     };
+    /** Account checks (M6 step 3). */
+    accounts: {
+      device_farm_accounts: number;
+      payout_claimed_by_others: number;
+      ad_burst_rewards: number;
+      ad_burst_minutes: number;
+      ad_min_gap_seconds: number;
+      referral_ring_friends: number;
+      signup_burst_accounts: number;
+      signup_burst_minutes: number;
+      shared_network_accounts: number;
+      shared_network_hours: number;
+      /** Network records (keyed hashes only) are deleted after this many days. */
+      network_retention_days: number;
+    };
   };
   rate_limits: {
     round_submits_per_minute: number;
@@ -199,6 +214,19 @@ export const countryConfigSchema = strictObject({
       impossible_vs_best_x100: { type: 'integer', minimum: 100 },
       impossible_percentile_bp: { type: 'integer', minimum: 5000, maximum: 10000 },
       impossible_min_population: count,
+    }),
+    accounts: strictObject({
+      device_farm_accounts: { type: 'integer', minimum: 2 },
+      payout_claimed_by_others: { type: 'integer', minimum: 1 },
+      ad_burst_rewards: { type: 'integer', minimum: 2 },
+      ad_burst_minutes: { type: 'integer', minimum: 1 },
+      ad_min_gap_seconds: count,
+      referral_ring_friends: { type: 'integer', minimum: 2 },
+      signup_burst_accounts: { type: 'integer', minimum: 2 },
+      signup_burst_minutes: { type: 'integer', minimum: 1 },
+      shared_network_accounts: { type: 'integer', minimum: 2 },
+      shared_network_hours: { type: 'integer', minimum: 1 },
+      network_retention_days: { type: 'integer', minimum: 1, maximum: 365 },
     }),
   }),
   rate_limits: strictObject({

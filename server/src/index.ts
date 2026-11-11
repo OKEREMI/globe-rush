@@ -9,6 +9,8 @@ import { FlutterwaveProvider } from './providers/payout/flutterwave.provider.js'
 import { MockPayoutProvider } from './providers/payout/mock.provider.js';
 import type { PayoutProvider } from './providers/payout/payout.provider.js';
 import { startJobs } from './jobs/jobs.js';
+import { pruneNetwork } from './modules/risk/network.js';
+import { getLiveConfig } from './modules/config/config.service.js';
 import { decryptPhone } from './modules/auth/phone.js';
 import { backfillPhoneLast4 } from './modules/staff/users.service.js';
 import { reconcilePayouts, sendNextPayout } from './modules/payouts/withdrawals.service.js';
@@ -108,6 +110,15 @@ const jobs = await startJobs(config.databaseUrl, [
   { name: 'reconcile-payouts', cron: '*/2 * * * *', run: async () => void (await reconcilePayouts(pool, payoutDeps)) },
   { name: 'settle-prize-pools', cron: '*/5 * * * *', run: async () => void (await settleDuePools(pool, Date.now())) },
   { name: 'pay-waiting-referrals', cron: '17 * * * *', run: async () => void (await payWaitingReferrals(pool, Date.now())) },
+  // Network records (keyed hashes) are kept only for the configured days (90).
+  {
+    name: 'prune-network',
+    cron: '23 3 * * *',
+    run: async () => {
+      const live = await getLiveConfig(pool, 'NG');
+      await pruneNetwork(pool, live?.config.risk.accounts.network_retention_days ?? 90);
+    },
+  },
 ]);
 process.once('SIGTERM', () => void jobs.stop());
 

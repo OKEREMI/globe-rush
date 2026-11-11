@@ -267,6 +267,25 @@ describe('devices and recycled numbers', () => {
   });
 });
 
+describe('fair-play checks at sign-in (M6)', () => {
+  it('4 accounts signing up on one device are all flagged as a device farm; sign-in still works', async () => {
+    const device = newDevice();
+    const users = [];
+    for (let i = 0; i < 4; i += 1) users.push((await signUp(newPhone(), device)).user.id as string);
+    for (const id of users) expect(await flags(id)).toContain('device_farm');
+  });
+
+  it('records the address only as keyed hashes', async () => {
+    const ip = '102.89.7.44';
+    const phone = newPhone();
+    await requestCode(phone, ip);
+    const verified = await post('/v1/auth/otp/verify', { phone, code: sentCodes.get(phone)!, device_id: newDevice() }, undefined, ip);
+    const rows = await pool.query('SELECT event, ip_hash, net_hash FROM network_seen WHERE user_id = $1', [verified.json().user.id]);
+    expect(rows.rows).toEqual([{ event: 'sign_up', ip_hash: expect.any(String), net_hash: expect.any(String) }]);
+    expect(JSON.stringify(rows.rows)).not.toContain('102.89');
+  });
+});
+
 describe('refreshing a session', () => {
   it('rotates the token and returns the player state', async () => {
     const { refresh_token, user } = await signUp();

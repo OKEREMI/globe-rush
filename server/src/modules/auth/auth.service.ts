@@ -1,7 +1,9 @@
+import { checkDeviceFarm } from '../risk/account-checks.js';
+import { checkNetwork, recordNetwork } from '../risk/network.js';
 import { raiseFlag } from '../risk/risk.service.js';
 import type pg from 'pg';
 import { withTransaction } from '../../db/postgres.js';
-import { getLiveConfig } from '../config/config.service.js';
+import { configForUser, getLiveConfig } from '../config/config.service.js';
 import { AuthError } from './auth.errors.js';
 import { ADULT_AGE, ageReachedOn, hasReachedAge, isValidBirthDate } from './age.js';
 import { encryptPhone, keyedHash } from './phone.js';
@@ -25,9 +27,9 @@ async function findOrCreateUser(
   client: pg.PoolClient,
   secrets: AuthSecrets,
   phone: string,
-): Promise<UserRow> {
+): Promise<UserRow & { created: boolean }> {
   const phoneHash = keyedHash(secrets.phoneHashKey, 'phone', phone);
-  await client.query(
+  const inserted = await client.query(
     `INSERT INTO users (phone_encrypted, phone_hash, phone_last4, country) VALUES ($1, $2, $3, $4)
      ON CONFLICT (phone_hash) DO NOTHING`,
     [encryptPhone(secrets.phoneEncryptionKey, phone), phoneHash, phone.slice(-4), COUNTRY_FOR_PLUS_234],
@@ -36,7 +38,7 @@ async function findOrCreateUser(
     'SELECT id, status, country FROM users WHERE phone_hash = $1 FOR UPDATE',
     [phoneHash],
   );
-  return result.rows[0]!;
+  return { ...result.rows[0]!, created: inserted.rowCount === 1 };
 }
 
 /** What a reviewer reads for each sign-in signal (never shown to players). */
@@ -117,7 +119,7 @@ async function recordDevice(
 export function signIn(
   pool: pg.Pool,
   secrets: AuthSecrets,
-  input: { phone: string; deviceId: string },
+  input: { phone: string; deviceId: string; ip?: string },
 ): Promise<Tokens & { user: UserSummary }> {
   const deviceHash = keyedHash(secrets.phoneHashKey, 'device', input.deviceId);
   return withTransaction(pool, async (client) => {
@@ -126,6 +128,11 @@ export function signIn(
       throw new AuthError('banned', 403);
     }
     const deviceId = await recordDevice(client, user, deviceHash);
+    // Fair-play checks (M6): flags for a person to review; sign-in always goes on.
+    const checks = (await configForUser(client, user.id)).risk.accounts;
+    await checkDeviceFarm(client, deviceHash, checks);
+    const seen = await recordNetwork(client, secrets.phoneHashKey, { userId: user.id, ip: input.ip, event: user.created ? 'sign_up' : 'sign_in' });
+    if (seen) await checkNetwork(client, { userId: user.id, ...seen, event: user.created ? 'sign_up' : 'sign_in' });
     const tokens = await createSession(client, secrets.jwtSecret, user.id, deviceId);
     return { ...tokens, user: await readUserSummary(client, user.id) };
   });

@@ -86,7 +86,7 @@ function registerSignInRoutes(app: FastifyInstance, deps: AuthRouteDeps): void {
     async (request) => {
       const phone = parsePhone(request.body.phone);
       await verifyOtp(otp, phone, request.body.code);
-      return signIn(deps.pool, deps.secrets, { phone, deviceId: request.body.device_id });
+      return signIn(deps.pool, deps.secrets, { phone, deviceId: request.body.device_id, ip: request.ip });
     },
   );
 
