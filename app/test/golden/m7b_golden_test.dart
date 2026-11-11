@@ -1,4 +1,5 @@
 import 'package:app/features/help/help_screen.dart';
+import 'package:app/features/help/privacy_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,6 +34,12 @@ void main() {
         height: scale == 1 ? 1100 : 1300,
       );
       await expectGolden('m7b_help_under18$suffix');
+    });
+
+    testWidgets('Privacy and data$suffix', (tester) async {
+      final services = await m7bServices(tester);
+      await pumpScreen(tester, PrivacyScreen(services: services), scale, height: scale == 1 ? 1900 : 2300);
+      await expectGolden('m7b_privacy$suffix');
     });
   }
 }

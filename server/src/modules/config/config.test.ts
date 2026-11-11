@@ -82,6 +82,7 @@ describe('GET /v1/config', () => {
     }
     // The support contact for the Help screen (M7 part 2), easy to change in config.
     expect(config.support).toEqual({ email: 'support@playgloberush.com', whatsapp: null });
+    expect(config.network_retention_days).toBe(90);
   });
 
   it('answers 304 when the app already has this version', async () => {

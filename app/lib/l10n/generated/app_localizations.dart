@@ -1324,6 +1324,168 @@ abstract class AppLocalizations {
   /// **'Questions? See Help and FAQ'**
   String get helpLink;
 
+  /// No description provided for @privacyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A short, plain summary of what Globe Rush keeps about you, and why.'**
+  String get privacyIntro;
+
+  /// No description provided for @privacyKeepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What we keep'**
+  String get privacyKeepTitle;
+
+  /// No description provided for @privacyPhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone number'**
+  String get privacyPhoneTitle;
+
+  /// No description provided for @privacyPhoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To sign you in with a code by SMS, and to send airtime only to you.'**
+  String get privacyPhoneBody;
+
+  /// No description provided for @privacyAgeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your age'**
+  String get privacyAgeTitle;
+
+  /// No description provided for @privacyAgeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To decide whether cash rewards and prizes are on for you. Under 18, they are always off.'**
+  String get privacyAgeBody;
+
+  /// No description provided for @privacyPlayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How you play'**
+  String get privacyPlayTitle;
+
+  /// No description provided for @privacyPlayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rounds, answers and timings, so our server can score them and keep the game fair.'**
+  String get privacyPlayBody;
+
+  /// No description provided for @privacyChecksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair-play checks'**
+  String get privacyChecksTitle;
+
+  /// No description provided for @privacyChecksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A scrambled code for your phone and for your internet address, so one person can\'t run many accounts. Address codes are deleted after {days} days.'**
+  String privacyChecksBody(int days);
+
+  /// No description provided for @privacyChecksBodyNoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'A scrambled code for your phone and for your internet address, so one person can\'t run many accounts. Address codes are deleted after a short time.'**
+  String get privacyChecksBodyNoDays;
+
+  /// No description provided for @privacyPayoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout details'**
+  String get privacyPayoutTitle;
+
+  /// No description provided for @privacyPayoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only when you add a bank account. We check the account name with your bank, and the app shows only the last 4 digits.'**
+  String get privacyPayoutBody;
+
+  /// No description provided for @privacyEventsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple counts'**
+  String get privacyEventsTitle;
+
+  /// No description provided for @privacyEventsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A few events, like \"round finished\", sent only to our own server, with no names or phone numbers. We use no other analytics companies.'**
+  String get privacyEventsBody;
+
+  /// No description provided for @privacyAdsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ads'**
+  String get privacyAdsTitle;
+
+  /// No description provided for @privacyAdsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Google AdMob shows the ads and may use your phone\'s advertising ID. Players under 18 only get family-friendly ads that are not personalised.'**
+  String get privacyAdsBody;
+
+  /// No description provided for @privacyNeverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What we never do'**
+  String get privacyNeverTitle;
+
+  /// No description provided for @privacyNeverSell.
+  ///
+  /// In en, this message translates to:
+  /// **'We never sell your data.'**
+  String get privacyNeverSell;
+
+  /// No description provided for @privacyNeverPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'We never ask for your contacts, photos, camera, microphone or location.'**
+  String get privacyNeverPermissions;
+
+  /// No description provided for @privacyNeverShare.
+  ///
+  /// In en, this message translates to:
+  /// **'We never show your phone number to other players. Leaderboards show only the name you choose.'**
+  String get privacyNeverShare;
+
+  /// No description provided for @privacyChoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choices'**
+  String get privacyChoicesTitle;
+
+  /// No description provided for @privacyCopyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy of your data'**
+  String get privacyCopyTitle;
+
+  /// No description provided for @privacyCopyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Email us to ask for a copy of your data, or to correct it.'**
+  String get privacyCopyBody;
+
+  /// No description provided for @privacyDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account'**
+  String get privacyDeleteTitle;
+
+  /// No description provided for @privacyDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes your name and phone number. Records of points and payments are kept without them, as the law requires.'**
+  String get privacyDeleteBody;
+
+  /// No description provided for @privacyDraftNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a short summary. The full Privacy Policy will be added here before launch.'**
+  String get privacyDraftNote;
+
   /// No description provided for @signOut.
   ///
   /// In en, this message translates to:

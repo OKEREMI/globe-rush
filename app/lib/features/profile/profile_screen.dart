@@ -12,6 +12,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_messages.dart';
 import '../auth/welcome_screen.dart';
 import '../help/help_screen.dart';
+import '../help/privacy_screen.dart';
 import '../home/home_screen.dart';
 import '../home/home_store.dart';
 import '../tutorial/tutorial_screen.dart';
@@ -27,6 +28,14 @@ class ProfileScreen extends StatelessWidget {
   void _comingSoon(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
+  }
+
+  /// Privacy can ask to delete the account; the same flow as the button below.
+  Future<void> _openPrivacy(BuildContext context) async {
+    final action = await Navigator.of(context).push<PrivacyAction>(
+      MaterialPageRoute<PrivacyAction>(builder: (_) => PrivacyScreen(services: services)),
+    );
+    if (action == PrivacyAction.deleteAccount && context.mounted) await _deleteAccount(context);
   }
 
   void _replayTutorial(BuildContext context) {
@@ -437,7 +446,8 @@ class ProfileScreen extends StatelessWidget {
             l10n.privacyData,
             AppColors.tintBlue,
             AppColors.brandBlue,
-            () => _comingSoon(context),
+            () => _openPrivacy(context),
+            key: const Key('profile-privacy'),
           ),
           _divider(),
           _link(

@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:app/core/app_services.dart';
 import 'package:app/features/help/help_screen.dart';
+import 'package:app/features/help/privacy_screen.dart';
 import 'package:app/features/help/support_contact.dart';
 import 'package:app/features/profile/profile_screen.dart';
 import 'package:app/l10n/generated/app_localizations_en.dart';
@@ -17,6 +20,7 @@ Map<String, dynamic> publicConfig({Map<String, dynamic>? support}) => {
   'daily_rp_cap': 300,
   'review_window_hours': 24,
   'first_withdrawal_hold_hours': 72,
+  'network_retention_days': 90,
   'support': support ?? {'email': 'support@playgloberush.com', 'whatsapp': null},
 };
 
@@ -171,6 +175,54 @@ void main() {
       for (final text in all) {
         expect(text.toLowerCase(), isNot(matches(RegExp(r'\b(cheat|fraud|ban|banned|suspicious|risk)\b'))));
       }
+    });
+  });
+
+  group('Privacy and data (M7b step 2)', () {
+    testWidgets('says what we keep, with the retention days from config', (tester) async {
+      final services = await m7bServices(tester);
+      await pumpApp(tester, PrivacyScreen(services: services), height: 2600);
+      expect(find.text(l10n.privacyPhoneTitle), findsOneWidget);
+      expect(find.text(l10n.privacyChecksBody(90)), findsOneWidget);
+      expect(find.text(l10n.privacyPayoutTitle), findsOneWidget);
+      expect(find.text(l10n.privacyNeverSell), findsOneWidget);
+      expect(find.byKey(const Key('privacy-draft-note')), findsOneWidget);
+    });
+
+    testWidgets('under 18: no payout details row', (tester) async {
+      final services = await m7bServices(tester, adult: false);
+      await pumpApp(tester, PrivacyScreen(services: services), height: 2600);
+      expect(find.text(l10n.privacyPayoutTitle), findsNothing);
+      expect(find.text(l10n.privacyAgeTitle), findsOneWidget);
+    });
+
+    testWidgets('without the retention days in config, says "a short time"', (tester) async {
+      final services = await m7bServices(tester, config: {'support': publicConfig()['support']});
+      await pumpApp(tester, PrivacyScreen(services: services), height: 2600);
+      expect(find.text(l10n.privacyChecksBodyNoDays), findsOneWidget);
+    });
+
+    testWidgets('Profile opens Privacy; Delete account there opens the usual delete sheet', (tester) async {
+      final services = await m7bServices(tester);
+      await pumpApp(tester, ProfileScreen(services: services), height: 2600);
+      await tester.tap(find.byKey(const Key('profile-privacy')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PrivacyScreen), findsOneWidget);
+      await tester.tap(find.byKey(const Key('privacy-delete')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PrivacyScreen), findsNothing);
+      expect(find.byKey(const Key('delete-cancel')), findsOneWidget);
+    });
+
+    test('the summary promises nothing the app does not do', () {
+      // The Privacy screen says we never ask for these: keep the manifest honest.
+      final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      for (final permission in ['CONTACTS', 'CAMERA', 'RECORD_AUDIO', 'LOCATION', 'READ_MEDIA', 'READ_EXTERNAL_STORAGE']) {
+        expect(manifest, isNot(contains(permission)), reason: 'Privacy screen promises no $permission');
+      }
+      expect(l10n.privacyNeverPermissions, contains('contacts'));
+      expect(l10n.privacyEventsBody, contains('only to our own server'));
+      expect(l10n.privacyAdsBody, contains('not personalised'));
     });
   });
 }

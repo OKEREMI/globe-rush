@@ -726,6 +726,102 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpLink => 'Questions? See Help and FAQ';
 
   @override
+  String get privacyIntro =>
+      'A short, plain summary of what Globe Rush keeps about you, and why.';
+
+  @override
+  String get privacyKeepTitle => 'What we keep';
+
+  @override
+  String get privacyPhoneTitle => 'Your phone number';
+
+  @override
+  String get privacyPhoneBody =>
+      'To sign you in with a code by SMS, and to send airtime only to you.';
+
+  @override
+  String get privacyAgeTitle => 'Your age';
+
+  @override
+  String get privacyAgeBody =>
+      'To decide whether cash rewards and prizes are on for you. Under 18, they are always off.';
+
+  @override
+  String get privacyPlayTitle => 'How you play';
+
+  @override
+  String get privacyPlayBody =>
+      'Your rounds, answers and timings, so our server can score them and keep the game fair.';
+
+  @override
+  String get privacyChecksTitle => 'Fair-play checks';
+
+  @override
+  String privacyChecksBody(int days) {
+    return 'A scrambled code for your phone and for your internet address, so one person can\'t run many accounts. Address codes are deleted after $days days.';
+  }
+
+  @override
+  String get privacyChecksBodyNoDays =>
+      'A scrambled code for your phone and for your internet address, so one person can\'t run many accounts. Address codes are deleted after a short time.';
+
+  @override
+  String get privacyPayoutTitle => 'Payout details';
+
+  @override
+  String get privacyPayoutBody =>
+      'Only when you add a bank account. We check the account name with your bank, and the app shows only the last 4 digits.';
+
+  @override
+  String get privacyEventsTitle => 'Simple counts';
+
+  @override
+  String get privacyEventsBody =>
+      'A few events, like \"round finished\", sent only to our own server, with no names or phone numbers. We use no other analytics companies.';
+
+  @override
+  String get privacyAdsTitle => 'Ads';
+
+  @override
+  String get privacyAdsBody =>
+      'Google AdMob shows the ads and may use your phone\'s advertising ID. Players under 18 only get family-friendly ads that are not personalised.';
+
+  @override
+  String get privacyNeverTitle => 'What we never do';
+
+  @override
+  String get privacyNeverSell => 'We never sell your data.';
+
+  @override
+  String get privacyNeverPermissions =>
+      'We never ask for your contacts, photos, camera, microphone or location.';
+
+  @override
+  String get privacyNeverShare =>
+      'We never show your phone number to other players. Leaderboards show only the name you choose.';
+
+  @override
+  String get privacyChoicesTitle => 'Your choices';
+
+  @override
+  String get privacyCopyTitle => 'A copy of your data';
+
+  @override
+  String get privacyCopyBody =>
+      'Email us to ask for a copy of your data, or to correct it.';
+
+  @override
+  String get privacyDeleteTitle => 'Delete your account';
+
+  @override
+  String get privacyDeleteBody =>
+      'This removes your name and phone number. Records of points and payments are kept without them, as the law requires.';
+
+  @override
+  String get privacyDraftNote =>
+      'This is a short summary. The full Privacy Policy will be added here before launch.';
+
+  @override
   String get signOut => 'Sign out';
 
   @override
