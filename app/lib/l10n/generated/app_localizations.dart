@@ -916,18 +916,6 @@ abstract class AppLocalizations {
   /// **'No timer and no scores. Nothing is counted.'**
   String get practiceBody;
 
-  /// No description provided for @walletAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Available'**
-  String get walletAvailable;
-
-  /// No description provided for @withdrawalsComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Withdrawals are coming soon'**
-  String get withdrawalsComingSoon;
-
   /// No description provided for @pendingReady.
   ///
   /// In en, this message translates to:
@@ -1612,6 +1600,12 @@ abstract class AppLocalizations {
   /// **'This can take a few minutes. Come back to withdraw once it\'s done.'**
   String get idPendingBody;
 
+  /// No description provided for @shareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe Rush #{number}'**
+  String shareTitle(int number);
+
   /// No description provided for @pendingSoon.
   ///
   /// In en, this message translates to:
@@ -2068,12 +2062,6 @@ abstract class AppLocalizations {
   /// **'Invite reward'**
   String get activityReferral;
 
-  /// No description provided for @activityWithdrawal.
-  ///
-  /// In en, this message translates to:
-  /// **'Withdrawal'**
-  String get activityWithdrawal;
-
   /// No description provided for @activityReversal.
   ///
   /// In en, this message translates to:
@@ -2229,12 +2217,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every withdrawal is checked for safety before it is sent. This usually takes up to 24 hours.'**
   String get safetyNote;
-
-  /// No description provided for @firstHoldNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Your first withdrawal waits 72 hours, to keep accounts safe.'**
-  String get firstHoldNote;
 
   /// No description provided for @confirmWithdrawal.
   ///

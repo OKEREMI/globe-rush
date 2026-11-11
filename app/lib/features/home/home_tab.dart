@@ -241,6 +241,7 @@ class _HomeTabState extends State<HomeTab> {
         Semantics(
           button: true,
           label: l10n.profileTitle,
+          onTap: withTap(() => _open(ProfileScreen(services: services))),
           excludeSemantics: true,
           child: GestureDetector(
             key: const Key('profile-button'),

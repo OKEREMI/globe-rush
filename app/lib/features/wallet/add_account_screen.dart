@@ -50,8 +50,8 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
     try {
       final banks = await widget.services.wallet.banks();
       if (mounted) setState(() => _banks = banks);
-    } on Object catch (error) {
-      if (mounted) setState(() => _error = moneyError(AppLocalizations.of(context), error));
+    } on Object {
+      if (mounted) setState(() => _error = AppLocalizations.of(context).banksUnavailable);
     }
   }
 

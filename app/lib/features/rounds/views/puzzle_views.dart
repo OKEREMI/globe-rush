@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../engine/generators.dart' show Cell, Json, cellsOf, rotateCells;
 import '../puzzle_palette.dart';
 import 'puzzle_shapes.dart';
@@ -65,6 +66,7 @@ class _OptionButton extends StatelessWidget {
     required this.child,
     required this.onTap,
     required this.height,
+    required this.number,
     this.selected = false,
   });
 
@@ -73,8 +75,22 @@ class _OptionButton extends StatelessWidget {
   final double height;
   final bool selected;
 
+  /// 1-based, for screen readers ("Answer option 2"); the picture has no words.
+  final int number;
+
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: AppLocalizations.of(context).answerOption(number),
+      onTap: onTap,
+      excludeSemantics: true,
+      child: _material(),
+    );
+  }
+
+  Widget _material() {
     return Material(
       color: _white,
       borderRadius: BorderRadius.circular(_optionRadius),
@@ -221,6 +237,7 @@ class WhatComesNextView extends StatelessWidget {
                 child: HintPulse(
                   active: hint && index == answer,
                   child: _OptionButton(
+                    number: index + 1,
                     height: 76,
                     onTap: onAnswer == null
                         ? null
@@ -361,6 +378,7 @@ class _NumberBalanceViewState extends State<NumberBalanceView> {
                   child: HintPulse(
                     active: widget.hint && index == nextHint,
                     child: _OptionButton(
+                      number: index + 1,
                       height: 76,
                       onTap: _placed.contains(index) || widget.onAnswer == null
                           ? null
@@ -583,6 +601,7 @@ class _RotateFitViewState extends State<RotateFitView> {
                 child: HintPulse(
                   active: widget.hint && index == answer.first,
                   child: _OptionButton(
+                    number: index + 1,
                     height: 84,
                     selected: _selected == index,
                     onTap: _placed.contains(index) || widget.onAnswer == null

@@ -184,7 +184,8 @@ class ProfileScreen extends StatelessWidget {
                       ? l10n.versionOnly(_appVersion)
                       : l10n.versionLine(_appVersion, data.phoneLast4),
                   textAlign: TextAlign.center,
-                  style: AppText.fine,
+                  // 12 px medium: 11 px thin text is too faint for older eyes.
+                  style: AppText.fine.copyWith(fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w500),
                 ),
               ],
             );
@@ -200,6 +201,7 @@ class ProfileScreen extends StatelessWidget {
         Semantics(
           button: true,
           label: l10n.back,
+          onTap: withTap(() => Navigator.of(context).pop()),
           excludeSemantics: true,
           child: GestureDetector(
             key: const Key('profile-back'),
@@ -507,6 +509,7 @@ class ProfileScreen extends StatelessWidget {
     return Semantics(
       toggled: value,
       label: title,
+      onTap: withTap(() => onChanged(!value)),
       excludeSemantics: true,
       child: InkWell(
         key: Key('toggle-$id'),

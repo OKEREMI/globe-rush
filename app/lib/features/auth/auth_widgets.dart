@@ -22,6 +22,7 @@ class SignUpTopBar extends StatelessWidget {
         Semantics(
           button: true,
           label: AppLocalizations.of(context).back,
+          onTap: withTap(onBack),
           excludeSemantics: true,
           child: GestureDetector(
             onTap: withTap(onBack),

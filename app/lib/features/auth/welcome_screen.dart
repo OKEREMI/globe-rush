@@ -319,6 +319,7 @@ class _ConsentBox extends StatelessWidget {
     return Semantics(
       checked: checked,
       label: label,
+      onTap: withTap(() => onChanged(!checked)),
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: 20,

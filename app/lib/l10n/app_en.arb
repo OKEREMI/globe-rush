@@ -282,8 +282,6 @@
   },
   "practiceTitle": "Practice",
   "practiceBody": "No timer and no scores. Nothing is counted.",
-  "walletAvailable": "Available",
-  "withdrawalsComingSoon": "Withdrawals are coming soon",
   "pendingReady": "{amount} RP pending · ready in {hours} h",
   "@pendingReady": {
     "placeholders": {
@@ -422,6 +420,8 @@
   "idBackToWithdraw": "Back to withdraw",
   "idPendingTitle": "We're checking",
   "idPendingBody": "This can take a few minutes. Come back to withdraw once it's done.",
+  "shareTitle": "Globe Rush #{number}",
+  "@shareTitle": {"placeholders": {"number": {"type": "int"}}},
   "pendingSoon": "{rp} RP pending · ready soon",
   "@pendingSoon": {"placeholders": {"rp": {"type": "String"}}},
   "walletSavedAt": "Saved {time}. Pull down to refresh when you're back online.",
@@ -552,7 +552,6 @@
   "activityChallenge": "Daily challenge",
   "activityPrize": "Prize",
   "activityReferral": "Invite reward",
-  "activityWithdrawal": "Withdrawal",
   "activityReversal": "Returned to your wallet",
   "activityAdjustment": "Correction",
   "activitySponsor": "Sponsor video",
@@ -583,7 +582,6 @@
   "yourNumber": "{number} (your number)",
   "@yourNumber": {"placeholders": {"number": {"type": "String"}}},
   "safetyNote": "Every withdrawal is checked for safety before it is sent. This usually takes up to 24 hours.",
-  "firstHoldNote": "Your first withdrawal waits 72 hours, to keep accounts safe.",
   "confirmWithdrawal": "Confirm withdrawal",
   "minimumAmount": "Minimum ₦{amount}",
   "@minimumAmount": {"placeholders": {"amount": {"type": "String"}}},

@@ -130,6 +130,7 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
     return Semantics(
       button: true,
       label: bank.name,
+      onTap: withTap(() => Navigator.of(context).pop(bank)),
       excludeSemantics: true,
       child: InkWell(
         key: Key('bank-${bank.code}'),

@@ -143,6 +143,7 @@ class InviteShareButtons extends StatelessWidget {
         Semantics(
           button: true,
           label: l10n.shareInvite,
+          onTap: withTap(() => _share(l10n)),
           excludeSemantics: true,
           child: GestureDetector(
             key: const Key('share-invite'),
@@ -195,6 +196,7 @@ class InviteShareButtons extends StatelessWidget {
       child: Semantics(
         button: true,
         label: label,
+        onTap: withTap(onTap),
         excludeSemantics: true,
         child: InkWell(
           key: Key('share-$key'),

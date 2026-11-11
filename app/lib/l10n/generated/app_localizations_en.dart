@@ -497,12 +497,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get practiceBody => 'No timer and no scores. Nothing is counted.';
 
   @override
-  String get walletAvailable => 'Available';
-
-  @override
-  String get withdrawalsComingSoon => 'Withdrawals are coming soon';
-
-  @override
   String pendingReady(String amount, int hours) {
     return '$amount RP pending · ready in $hours h';
   }
@@ -894,6 +888,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'This can take a few minutes. Come back to withdraw once it\'s done.';
 
   @override
+  String shareTitle(int number) {
+    return 'Globe Rush #$number';
+  }
+
+  @override
   String pendingSoon(String rp) {
     return '$rp RP pending · ready soon';
   }
@@ -1184,9 +1183,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityReferral => 'Invite reward';
 
   @override
-  String get activityWithdrawal => 'Withdrawal';
-
-  @override
   String get activityReversal => 'Returned to your wallet';
 
   @override
@@ -1272,10 +1268,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get safetyNote =>
       'Every withdrawal is checked for safety before it is sent. This usually takes up to 24 hours.';
-
-  @override
-  String get firstHoldNote =>
-      'Your first withdrawal waits 72 hours, to keep accounts safe.';
 
   @override
   String get confirmWithdrawal => 'Confirm withdrawal';

@@ -21,6 +21,7 @@ class BackTitleBar extends StatelessWidget {
         Semantics(
           button: true,
           label: l10n.back,
+          onTap: withTap(onBack ?? () => Navigator.of(context).maybePop()),
           excludeSemantics: true,
           child: GestureDetector(
             key: const Key('back'),
