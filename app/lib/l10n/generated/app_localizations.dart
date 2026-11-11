@@ -1114,6 +1114,216 @@ abstract class AppLocalizations {
   /// **'Coming soon'**
   String get comingSoon;
 
+  /// No description provided for @helpIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick answers to common questions. Tap a question to see the answer.'**
+  String get helpIntro;
+
+  /// No description provided for @helpSectionMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Points and cash'**
+  String get helpSectionMoney;
+
+  /// No description provided for @helpSectionPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get helpSectionPlay;
+
+  /// No description provided for @helpSectionContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Still need help?'**
+  String get helpSectionContact;
+
+  /// No description provided for @faqEarnQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I earn Reward Points?'**
+  String get faqEarnQ;
+
+  /// No description provided for @faqEarnA.
+  ///
+  /// In en, this message translates to:
+  /// **'You earn a few RP from rounds, streaks and challenges, up to {cap} RP a day. Prize pool wins are extra and don\'t count toward this limit.'**
+  String faqEarnA(int cap);
+
+  /// No description provided for @faqEarnANoCap.
+  ///
+  /// In en, this message translates to:
+  /// **'You earn a few RP from rounds, streaks and challenges, up to a daily limit. Prize pool wins are extra and don\'t count toward this limit.'**
+  String get faqEarnANoCap;
+
+  /// No description provided for @faqPendingQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are my points pending?'**
+  String get faqPendingQ;
+
+  /// No description provided for @faqPendingA.
+  ///
+  /// In en, this message translates to:
+  /// **'New RP waits {hours} hours while we check it, then you can withdraw it. Your very first withdrawal also waits {firstHours} hours. This keeps everyone\'s points safe.'**
+  String faqPendingA(int hours, int firstHours);
+
+  /// No description provided for @faqPendingANoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'New RP waits a short time while we check it, then you can withdraw it. Your very first withdrawal waits a little longer. This keeps everyone\'s points safe.'**
+  String get faqPendingANoHours;
+
+  /// No description provided for @faqVideosQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Do videos give me points?'**
+  String get faqVideosQ;
+
+  /// No description provided for @faqVideosA.
+  ///
+  /// In en, this message translates to:
+  /// **'No. Watching a video gives you a boost, like +10 seconds or a hint, or a new look. A round where you use a boost earns XP, not RP, and doesn\'t count for prizes.'**
+  String get faqVideosA;
+
+  /// No description provided for @faqCashOutQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I cash out?'**
+  String get faqCashOutQ;
+
+  /// No description provided for @faqCashOutA.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Wallet and tap Cash out. You can get a bank transfer (OPay and PalmPay count as banks) or airtime. Airtime only goes to the phone number you signed up with. Bank transfer has a higher minimum.'**
+  String get faqCashOutA;
+
+  /// No description provided for @faqReturnedQ.
+  ///
+  /// In en, this message translates to:
+  /// **'My withdrawal was returned. What now?'**
+  String get faqReturnedQ;
+
+  /// No description provided for @faqReturnedA.
+  ///
+  /// In en, this message translates to:
+  /// **'If a payment can\'t be completed, your RP goes back to your wallet by itself. Check your account details and try again.'**
+  String get faqReturnedA;
+
+  /// No description provided for @faqRatesQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Why is RP worth different amounts in other countries?'**
+  String get faqRatesQ;
+
+  /// No description provided for @faqRatesA.
+  ///
+  /// In en, this message translates to:
+  /// **'What RP is worth follows what advertisers pay in each country, so it can be very different from place to place, sometimes ten times different. Your wallet always shows what your RP is worth in naira.'**
+  String get faqRatesA;
+
+  /// No description provided for @faqReviewQ.
+  ///
+  /// In en, this message translates to:
+  /// **'My account is being reviewed. What does that mean?'**
+  String get faqReviewQ;
+
+  /// No description provided for @faqReviewA.
+  ///
+  /// In en, this message translates to:
+  /// **'Sometimes we take a closer look at an account to keep things fair for everyone. You can keep playing and earning XP. A person checks, usually within a day or two, and then everything carries on as normal.'**
+  String get faqReviewA;
+
+  /// No description provided for @faqOfflineQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I play without internet?'**
+  String get faqOfflineQ;
+
+  /// No description provided for @faqOfflineA.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes. Quick Rounds work offline. Your XP shows straight away, and anything else is added once you\'re back online and your rounds are checked. Offline rounds don\'t count for prizes.'**
+  String get faqOfflineA;
+
+  /// No description provided for @faqDailyQ.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the Daily Puzzle?'**
+  String get faqDailyQ;
+
+  /// No description provided for @faqDailyA.
+  ///
+  /// In en, this message translates to:
+  /// **'One puzzle for everyone in the world, new every day at 1:00 am Nigeria time. You get one scored try, and the fastest correct answers rank highest.'**
+  String get faqDailyA;
+
+  /// No description provided for @faqAgeQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can win cash and prizes?'**
+  String get faqAgeQ;
+
+  /// No description provided for @faqAgeA.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash rewards and prizes are for players aged 18 and over. Younger players play for XP and fun, and have no wallet.'**
+  String get faqAgeA;
+
+  /// No description provided for @faqComfortQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I make the game easier to read or calmer?'**
+  String get faqComfortQ;
+
+  /// No description provided for @faqComfortA.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes. In Profile, turn on Large text for bigger words and buttons, or Calm mode to practise without a timer, with softer effects and fewer ads.'**
+  String get faqComfortA;
+
+  /// No description provided for @helpContactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Email us and we\'ll reply as soon as we can. Tell us the last 4 digits of your phone number so we can find your account.'**
+  String get helpContactBody;
+
+  /// No description provided for @copyEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy email address'**
+  String get copyEmail;
+
+  /// No description provided for @emailCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address copied'**
+  String get emailCopied;
+
+  /// No description provided for @copyWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy WhatsApp number'**
+  String get copyWhatsapp;
+
+  /// No description provided for @numberCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Number copied'**
+  String get numberCopied;
+
+  /// No description provided for @helpNeverAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'We will never ask for your PIN, password or SMS code. Never share them with anyone.'**
+  String get helpNeverAsk;
+
+  /// No description provided for @helpLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions? See Help and FAQ'**
+  String get helpLink;
+
   /// No description provided for @signOut.
   ///
   /// In en, this message translates to:

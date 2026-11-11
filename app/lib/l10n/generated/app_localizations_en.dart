@@ -602,6 +602,130 @@ class AppLocalizationsEn extends AppLocalizations {
   String get comingSoon => 'Coming soon';
 
   @override
+  String get helpIntro =>
+      'Quick answers to common questions. Tap a question to see the answer.';
+
+  @override
+  String get helpSectionMoney => 'Points and cash';
+
+  @override
+  String get helpSectionPlay => 'Playing';
+
+  @override
+  String get helpSectionContact => 'Still need help?';
+
+  @override
+  String get faqEarnQ => 'How do I earn Reward Points?';
+
+  @override
+  String faqEarnA(int cap) {
+    return 'You earn a few RP from rounds, streaks and challenges, up to $cap RP a day. Prize pool wins are extra and don\'t count toward this limit.';
+  }
+
+  @override
+  String get faqEarnANoCap =>
+      'You earn a few RP from rounds, streaks and challenges, up to a daily limit. Prize pool wins are extra and don\'t count toward this limit.';
+
+  @override
+  String get faqPendingQ => 'Why are my points pending?';
+
+  @override
+  String faqPendingA(int hours, int firstHours) {
+    return 'New RP waits $hours hours while we check it, then you can withdraw it. Your very first withdrawal also waits $firstHours hours. This keeps everyone\'s points safe.';
+  }
+
+  @override
+  String get faqPendingANoHours =>
+      'New RP waits a short time while we check it, then you can withdraw it. Your very first withdrawal waits a little longer. This keeps everyone\'s points safe.';
+
+  @override
+  String get faqVideosQ => 'Do videos give me points?';
+
+  @override
+  String get faqVideosA =>
+      'No. Watching a video gives you a boost, like +10 seconds or a hint, or a new look. A round where you use a boost earns XP, not RP, and doesn\'t count for prizes.';
+
+  @override
+  String get faqCashOutQ => 'How do I cash out?';
+
+  @override
+  String get faqCashOutA =>
+      'Open Wallet and tap Cash out. You can get a bank transfer (OPay and PalmPay count as banks) or airtime. Airtime only goes to the phone number you signed up with. Bank transfer has a higher minimum.';
+
+  @override
+  String get faqReturnedQ => 'My withdrawal was returned. What now?';
+
+  @override
+  String get faqReturnedA =>
+      'If a payment can\'t be completed, your RP goes back to your wallet by itself. Check your account details and try again.';
+
+  @override
+  String get faqRatesQ =>
+      'Why is RP worth different amounts in other countries?';
+
+  @override
+  String get faqRatesA =>
+      'What RP is worth follows what advertisers pay in each country, so it can be very different from place to place, sometimes ten times different. Your wallet always shows what your RP is worth in naira.';
+
+  @override
+  String get faqReviewQ => 'My account is being reviewed. What does that mean?';
+
+  @override
+  String get faqReviewA =>
+      'Sometimes we take a closer look at an account to keep things fair for everyone. You can keep playing and earning XP. A person checks, usually within a day or two, and then everything carries on as normal.';
+
+  @override
+  String get faqOfflineQ => 'Can I play without internet?';
+
+  @override
+  String get faqOfflineA =>
+      'Yes. Quick Rounds work offline. Your XP shows straight away, and anything else is added once you\'re back online and your rounds are checked. Offline rounds don\'t count for prizes.';
+
+  @override
+  String get faqDailyQ => 'What is the Daily Puzzle?';
+
+  @override
+  String get faqDailyA =>
+      'One puzzle for everyone in the world, new every day at 1:00 am Nigeria time. You get one scored try, and the fastest correct answers rank highest.';
+
+  @override
+  String get faqAgeQ => 'Who can win cash and prizes?';
+
+  @override
+  String get faqAgeA =>
+      'Cash rewards and prizes are for players aged 18 and over. Younger players play for XP and fun, and have no wallet.';
+
+  @override
+  String get faqComfortQ => 'Can I make the game easier to read or calmer?';
+
+  @override
+  String get faqComfortA =>
+      'Yes. In Profile, turn on Large text for bigger words and buttons, or Calm mode to practise without a timer, with softer effects and fewer ads.';
+
+  @override
+  String get helpContactBody =>
+      'Email us and we\'ll reply as soon as we can. Tell us the last 4 digits of your phone number so we can find your account.';
+
+  @override
+  String get copyEmail => 'Copy email address';
+
+  @override
+  String get emailCopied => 'Email address copied';
+
+  @override
+  String get copyWhatsapp => 'Copy WhatsApp number';
+
+  @override
+  String get numberCopied => 'Number copied';
+
+  @override
+  String get helpNeverAsk =>
+      'We will never ask for your PIN, password or SMS code. Never share them with anyone.';
+
+  @override
+  String get helpLink => 'Questions? See Help and FAQ';
+
+  @override
   String get signOut => 'Sign out';
 
   @override

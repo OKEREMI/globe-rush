@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_messages.dart';
 import '../auth/welcome_screen.dart';
+import '../help/help_screen.dart';
 import '../home/home_screen.dart';
 import '../home/home_store.dart';
 import '../tutorial/tutorial_screen.dart';
@@ -444,7 +445,8 @@ class ProfileScreen extends StatelessWidget {
             l10n.helpFaq,
             AppColors.tintBlue,
             AppColors.brandBlue,
-            () => _comingSoon(context),
+            () => HelpScreen.open(context, services),
+            key: const Key('profile-help'),
           ),
         ],
       ),

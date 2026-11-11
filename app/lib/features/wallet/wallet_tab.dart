@@ -7,6 +7,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../home/home_screen.dart';
+import '../help/help_screen.dart';
 import '../prizes/prize_details_screen.dart';
 import '../referrals/invite_screen.dart';
 import 'money.dart';
@@ -121,6 +122,8 @@ class _WalletTabState extends State<WalletTab> {
               padding: const EdgeInsets.all(AppSpace.s4),
               child: IconNote(icon: AppIcons.info, text: l10n.walletInfo),
             ),
+            const SizedBox(height: AppSpace.s2),
+            HelpLink(services: widget.services),
             ListenableBuilder(
               listenable: widget.services.referrals,
               builder: (context, _) => _inviteEntry(l10n),

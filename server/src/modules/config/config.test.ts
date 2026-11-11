@@ -77,9 +77,11 @@ describe('GET /v1/config', () => {
     expect(response.statusCode).toBe(200);
     const { config } = response.json();
     expect(config.daily_rp_cap).toBe(300);
-    for (const secret of ['risk_thresholds', 'offerwall_share', 'payout_guardrail_pct', 'fair_play']) {
+    for (const secret of ['risk_thresholds', 'offerwall_share', 'payout_guardrail_pct', 'fair_play', 'risk', 'rate_limits']) {
       expect(config).not.toHaveProperty(secret);
     }
+    // The support contact for the Help screen (M7 part 2), easy to change in config.
+    expect(config.support).toEqual({ email: 'support@playgloberush.com', whatsapp: null });
   });
 
   it('answers 304 when the app already has this version', async () => {

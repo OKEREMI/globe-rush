@@ -5,6 +5,7 @@ import '../../core/audio/game_sounds.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../help/help_screen.dart';
 import 'money.dart';
 import 'money_widgets.dart';
 import 'wallet_store.dart';
@@ -72,7 +73,9 @@ class _WithdrawalStatusScreenState extends State<WithdrawalStatusScreen> {
               const SizedBox(height: AppSpace.s5),
               IconNote(icon: AppIcons.shield, color: AppColors.success, text: l10n.safetyNote),
             ],
-            const SizedBox(height: AppSpace.s6),
+            const SizedBox(height: AppSpace.s4),
+            HelpLink(services: widget.services),
+            const SizedBox(height: AppSpace.s2),
             FilledButton(
               key: const Key('back-to-wallet'),
               onPressed: withTap(() => Navigator.of(context).pop()),

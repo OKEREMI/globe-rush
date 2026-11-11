@@ -122,6 +122,7 @@ export function toPublicConfig(config: CountryConfig) {
       min_correct: config.rewards.xp_min_correct,
     },
     flags: config.flags,
+    support: config.support,
   };
 }
 

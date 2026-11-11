@@ -365,7 +365,8 @@ void main() {
 
     testWidgets('placeholders say Coming soon', (tester) async {
       await open(tester);
-      await tester.tap(find.text('Help and FAQ'));
+      // Help became a real screen in M7b; Privacy and data is next (step 2).
+      await tester.tap(find.text('Privacy and data'));
       await tester.pump();
       expect(find.text('Coming soon'), findsOneWidget);
     });
