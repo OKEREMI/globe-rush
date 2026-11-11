@@ -33,7 +33,7 @@ Everything runs on one server (`architecture.md`). Commands on the server are ru
 | Flutterwave, Infobip keys | New key in the vendor's dashboard → SSM → `render-config.sh` → restart api → revoke the old key | None |
 | pgBackRest cipher passphrase | Only with a new full backup into a new repository path; keep the old passphrase until old backups expire | None |
 | Cloudflare origin certificate | New certificate in Cloudflare → SSM `tls/*` → `render-config.sh` → `docker compose restart caddy` | None |
-| AWS access | The server and GitHub use roles (nothing to rotate). People: IAM users with MFA; no long-lived keys | — |
+| AWS access | The server and GitHub use roles (nothing to rotate). enoch-admin's setup key: delete once OIDC deploys work, rotate every 30 days until then (`aws-access.md`). Claude uses only the short-lived `claude-readonly` role | — |
 
 After any rotation: check `/health`, a sign-in, and the hourly backup check.
 

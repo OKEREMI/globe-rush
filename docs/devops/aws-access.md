@@ -1,87 +1,105 @@
-# AWS access (D0): your IAM user with MFA, and a read-only role for Claude
+# AWS access (D0)
 
-Goal: you stop using the root user day to day, and Claude gets **short-lived, read-only** access that **can't read secrets**. No root keys, no long-lived keys for Claude, and nothing that ends the free plan.
+Goal: day-to-day work doesn't use root; Claude gets **short-lived, read-only** access that **can't read secrets**; nothing ends the free plan.
 
-## What works on the free plan, and what to avoid
+## What we learned on this free-plan account (11 Nov 2026)
 
-| Console item | Use it? | Why |
-| --- | --- | --- |
-| IAM → **IAM users**, **Roles**, **Policies** | **Yes** | Plain IAM is free and works on the free plan |
-| IAM → **Root access management** | **No** | It manages root access across an AWS Organization; turning on Organizations upgrades the account and ends the credits |
-| **IAM Identity Center**, **Organizations**, **Control Tower**, "**activate advanced features**" | **No** | They upgrade the account or end the free-plan credits ([AWS Free Tier FAQs](https://aws.amazon.com/free/free-tier-faqs/)) |
-| A **Team** / invite-people menu, if your console shows one | **No, not needed** | Use IAM users instead; if it mentions Organizations or Identity Center, it would end the free plan |
-| Account menu (top right) → **Security credentials** | Only for the **root** user's MFA | If it says "Feature unavailable, activate advanced features", **don't activate**. Tell Claude what the page shows; root MFA is often already set at sign-up |
-| **CloudShell** (the `>_` icon at the top) | Yes, if it opens | A browser terminal with the AWS CLI; free. Claude can give you commands to paste |
+- **IAM users get access keys only.** `enoch-admin` (AdministratorAccess) shows Access keys, API keys, SSH keys and Git credentials, but **no console sign-in and no MFA** section. So the console is used as **root** (with root MFA) and the CLI uses enoch-admin's access key.
+- `aws configure --profile globerush` holds that key on this computer (`~/.aws/credentials`, readable only by its owner). **Claude never uses `globerush` directly, never prints, copies or logs the key.** Claude only uses the `claude-readonly` role, which `globerush` assumes.
+- Avoid on the free plan: **Root access management** (needs AWS Organizations), **IAM Identity Center**, **Organizations**, **Control Tower**, anything saying **"activate advanced features"**, opt-in Regions. They upgrade the account or end the credits ([AWS Free Tier FAQs](https://aws.amazon.com/free/free-tier-faqs/)).
 
-## Part 1: your own IAM user, with MFA (signed in as root, once)
+## The access key: rules and the plan to remove it
 
-1. Sign in at <https://console.aws.amazon.com> as the root user. Region selector (top right): **Europe (Ireland) eu-west-1**.
-2. Search bar → **IAM** → left menu **IAM users** → **Create user**.
-3. **User name:** `enoch-admin`. Tick **Provide user access to the AWS Management Console**. If asked, choose **I want to create an IAM user**. **Custom password**: a long password from your password manager. Untick "Users must create a new password at next sign-in". **Next**.
-4. **Permissions options:** **Attach policies directly** → search and tick **AdministratorAccess** → **Next** → **Create user**.
-5. On the success page, copy the **Console sign-in URL** (looks like `https://<12-digit-id>.signin.aws.amazon.com/console`) into your password manager. **Return to users list.**
-6. Click **enoch-admin** → tab **Security credentials** → **Multi-factor authentication (MFA)** → **Assign MFA device**. Device name `enoch-phone`, choose **Authenticator app** → **Next**. In **Microsoft Authenticator**: **+** → **Other account** → scan the QR code. Type two codes in a row → **Add MFA**.
-7. Sign out. Sign in with the sign-in URL from step 5 as `enoch-admin` (password, then the authenticator code). Use this user from now on; keep root for billing and account settings only.
+The key is long-lived and has no MFA, so it is the most sensitive thing in this setup.
 
-(Assigning MFA from IAM → IAM users → the user → Security credentials avoids the account-menu page that showed "Feature unavailable".)
+- Only on this computer, in `~/.aws/credentials` (mode 600). Never in git, chat, screenshots or `.env` files.
+- **Delete it as soon as GitHub OIDC deploys work** (the deploy role needs no stored keys). After that, changes go through CloudShell as root, or a new short-lived key made for one session and deleted the same day.
+- **If setup takes longer than 30 days: rotate it by 11 December 2026.** Create a second key, `aws configure --profile globerush` with the new one, check `aws sts get-caller-identity --profile globerush`, then deactivate and delete the old key (IAM → IAM users → enoch-admin → Security credentials → Access keys).
+- Check now and then: IAM → IAM users → enoch-admin → **Last activity** for the key; CloudTrail **Event history** (free, 90 days) for anything unexpected.
 
-## Part 2: the read-only role for Claude (signed in as enoch-admin)
+Both are checklist items in `docs/build-plan.md`.
 
-1. IAM → **Policies** → **Create policy** → **JSON**, paste:
+## Root MFA (console, as root)
 
-   ```json
-   {
-     "Version": "2012-10-17",
-     "Statement": [
-       {
-         "Sid": "NoSecretsForClaude",
-         "Effect": "Deny",
-         "Action": ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath", "secretsmanager:GetSecretValue", "kms:Decrypt", "s3:GetObject"],
-         "Resource": "*"
-       }
-     ]
-   }
-   ```
-   **Next** → name `claude-no-secrets` → **Create policy**.
-2. IAM → **Roles** → **Create role** → **Trusted entity type: AWS account** → **This account** → **Next**.
-3. Tick **ViewOnlyAccess** (AWS managed: sees what exists, not the data in it) and **claude-no-secrets** → **Next**.
-4. **Role name:** `claude-readonly` → **Create role**.
-5. Open **claude-readonly** → **Trust relationships** → **Edit trust policy**, replace with (put your 12-digit account id in both places):
+AWS requires MFA on the root user for every account type, so turning it on is safe and doesn't touch the plan ([AWS IAM: MFA for the root user](https://docs.aws.amazon.com/IAM/latest/UserGuide/enable-mfa-for-root.html)). It **can't** be done from the CLI.
 
-   ```json
-   {
-     "Version": "2012-10-17",
-     "Statement": [
-       {
-         "Effect": "Allow",
-         "Principal": { "AWS": "arn:aws:iam::<ACCOUNT_ID>:user/enoch-admin" },
-         "Action": "sts:AssumeRole"
-       }
-     ]
-   }
-   ```
-   **Update policy**. Then **Edit** the **Maximum session duration** → **1 hour** → **Save**.
+1. Sign in as root. **Top right, click your account name** (not the IAM left menu) → **Security credentials**. This is root's own page, "My security credentials".
+2. **Multi-factor authentication (MFA)** → **Assign MFA device** → name `root-phone` → **Authenticator app** (or a passkey) → scan with Microsoft Authenticator → two codes → **Add MFA**.
+3. If that page shows the MFA device already listed, it was set at sign-up: nothing to do.
+4. If it shows **"Feature unavailable, activate advanced features"**, **don't activate anything**. That message most likely comes from IAM's *Root access management* page (an Organizations feature), not root's own page. Check you opened it from the **account name menu**. If root's own page still refuses, open a free **Account and billing** case in AWS Support ("I can't assign MFA to the root user of my free-plan account") rather than upgrading.
+5. Sign out and back in to check it asks for a code.
 
-## Part 3: short-lived credentials on this computer (in the Ubuntu/WSL terminal)
+## The read-only role for Claude (in this Ubuntu terminal, with your `globerush` profile)
 
-1. Remove the old, expired temporary keys: `rm ~/.aws/credentials` (they no longer work).
-2. Sign in the CLI with your IAM user (opens a browser link; MFA as usual):
+You run these yourself; they create no keys and contain no secrets. Copy each block as it is.
 
-   ```bash
-   aws login --profile globerush
-   ```
-   Choose `enoch-admin` when asked. Region: `eu-west-1`.
-3. Add Claude's role profile to `~/.aws/config` (open it with `nano ~/.aws/config`, paste at the end, put your account id in):
+```bash
+# 1. Your account id, kept in a shell variable (not printed or stored).
+ACCOUNT=$(aws sts get-caller-identity --profile globerush --query Account --output text)
 
-   ```ini
-   [profile claude-readonly]
-   role_arn = arn:aws:iam::<ACCOUNT_ID>:role/claude-readonly
-   source_profile = globerush
-   region = eu-west-1
-   duration_seconds = 3600
-   ```
-4. Tell Claude "AWS read-only is ready". Claude runs read-only checks with `--profile claude-readonly`. Credentials last at most an hour and renew only while your `aws login` session is valid.
+# 2. The policy that stops Claude reading secrets, decrypting, or downloading backups.
+cat > /tmp/claude-no-secrets.json <<'EOF'
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "NoSecretsForClaude",
+      "Effect": "Deny",
+      "Action": [
+        "ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath", "ssm:GetParameterHistory",
+        "secretsmanager:GetSecretValue", "secretsmanager:BatchGetSecretValue",
+        "kms:Decrypt", "kms:GenerateDataKey",
+        "s3:GetObject", "s3:GetObjectVersion",
+        "ec2:GetPasswordData", "ec2:DescribeInstanceAttribute",
+        "lambda:GetFunction"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+EOF
+aws iam create-policy --profile globerush --policy-name claude-no-secrets \
+  --policy-document file:///tmp/claude-no-secrets.json --query Policy.Arn --output text
+
+# 3. The role: only enoch-admin may use it; sessions last at most 1 hour.
+cat > /tmp/claude-trust.json <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Principal": { "AWS": "arn:aws:iam::${ACCOUNT}:user/enoch-admin" }, "Action": "sts:AssumeRole" }
+  ]
+}
+EOF
+aws iam create-role --profile globerush --role-name claude-readonly \
+  --assume-role-policy-document file:///tmp/claude-trust.json \
+  --max-session-duration 3600 --description "Read-only for Claude; cannot read secrets" \
+  --query Role.Arn --output text
+
+# 4. What the role can see: what exists (ViewOnlyAccess), minus anything secret.
+aws iam attach-role-policy --profile globerush --role-name claude-readonly \
+  --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess
+aws iam attach-role-policy --profile globerush --role-name claude-readonly \
+  --policy-arn "arn:aws:iam::${ACCOUNT}:policy/claude-no-secrets"
+
+# 5. Tidy up the two small files.
+rm -f /tmp/claude-no-secrets.json /tmp/claude-trust.json
+```
+
+Then add Claude's profile to `~/.aws/config` (`nano ~/.aws/config`, paste at the end, put your 12-digit account id in place of `<ACCOUNT_ID>`):
+
+```ini
+[profile claude-readonly]
+role_arn = arn:aws:iam::<ACCOUNT_ID>:role/claude-readonly
+source_profile = globerush
+region = eu-west-1
+duration_seconds = 3600
+role_session_name = claude
+```
+
+Optional but recommended: remove the old `[default]` sections from `~/.aws/credentials` and `~/.aws/config` (they hold expired temporary keys), so no tool picks them up by accident.
+
+Tell Claude "AWS read-only is ready". Claude checks with `aws sts get-caller-identity --profile claude-readonly` (it should show `assumed-role/claude-readonly/claude`) and from then on uses only `--profile claude-readonly`. Every Claude session shows as `claude` in CloudTrail.
 
 ## Later: building the server
 
-Creating resources (the server, S3 bucket, roles) needs write access. When you approve that step, Claude gives you either CloudShell commands to paste, or the JSON for a short-lived, narrowly scoped `claude-builder` role that you switch on for that session only. Every item that costs money beyond the credits, or is public-facing, is confirmed with you first.
+Creating resources needs write access. When you approve that step, Claude gives you either commands to run yourself (as above), or the JSON for a narrowly scoped `claude-builder` role that you allow for that session only. Anything that costs beyond the credits, or is public-facing, is confirmed with you first.
