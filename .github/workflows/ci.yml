@@ -36,6 +36,8 @@ jobs:
       JWT_SECRET: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       PHONE_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       PHONE_HASH_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      STAFF_SECRET_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      PAYOUT_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       SMS_PROVIDER: dev
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +58,9 @@ jobs:
     defaults:
       run:
         working-directory: app
+    env:
+      # Golden images show times in Lagos time, as players see them.
+      TZ: Africa/Lagos
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
