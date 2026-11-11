@@ -49,6 +49,8 @@ Offerwall (prompt 3c), direct sponsored videos and referrals stay off for the pi
 
 ### M7 part 2
 
+Built on branch m7b: Help & FAQ (screen 21) with the support contact from config; Privacy and data; Verify identity (screen 18) behind `IdentityProvider` ("not available" until S2 is decided, decision S18); a states pass against the screen-flow map (wallet and leaderboards offline from a saved copy, wallet empty, daily limit reached, prizes not started, banned message with the support email, Home offline); a localization and accessibility pass (screen-reader taps on 15 buttons, labelled puzzle options, a test for hard-coded text, 44 px targets, contrast and colour-blind checks); first-party analytics with the console Metrics page (decision T17, `docs/analytics-plan.md`); honest Profile placeholders (decision G32). Help and Privacy wording is a draft for the lawyer (outreach pack question 20). Phone and console checks are in the pre-pilot test week (steps 27–37).
+
 - ~~Real game sounds: our own short tones for correct, wrong, round end and button taps, played through the media volume, respecting the Sound setting and calm mode. Must work even when Android touch sounds are off.~~ Moved into M7 part 1 (branch m7a) at the owner's request: sound effects, looped music, separate Sound effects and Music switches. See `docs/design/sounds.md`.
 
 ## Before you start
@@ -108,6 +110,7 @@ The ads SDK adds about 2.6 MB per chip type. Play delivers only the phone's own 
 | M7a sounds | 2026-11-09 | Same phone | Profile APK with game sounds, through a temporary tunnel | Passed (reported by the owner), with Android touch sounds off: tap, correct, wrong, round end, level up, home and round music, Sound effects and Music switches, calm mode, pause in background and during a call. Server received the sign-up and two Quick Rounds; no switch changes reached the server during this test, so check that the Music switch saves to the server in the next phone test. After the test, all volumes were lowered 20% (effects 64%, music 20%) and the wrong-answer sound was made easier to hear (E5 to C5); these changes get checked on the phone in the next milestone's test |
 | M4 | 2026-11-10 | Same phone | Profile APK with Google test ads, simulated signed AdMob callbacks, through a temporary tunnel | Passed after fixes (reported by the owner, checked in the database): hearts and Game Over with the puzzle hidden; +2 lives continue (two rounds continued, each video verified by a signed callback; ranked_score 169 of 476 and 0 of 1,427); No thanks; +10 s (timer 1:10) and hint; interstitial after the 3rd plain round and never right after a video; streak save (yesterday saved, streak kept at 5, no points); Music switch saves to the server (left over from M7a); 7 callbacks, all accepted; no RP on any ad-assisted round. Found and fixed during the test: (1) a combo built after a continue completed a daily challenge that paid 5 RP (Rule 1 leak, test data only; challenges now see only moves that can earn RP); (2) streak save failed because an unfinished video and an abandoned Game Over offer filled the 2-open-offer limit (offers are now reused, continue offers don't count and expire with their round); (3) sound effects played late because every tap built a new player (now preloaded low-latency players); (4) lag from duplicate reloads and the sound bug. Recheck: streak save, instant sounds and smoother feel all confirmed. Frame times on Home (2,394 frames): 3% over the 16.7 ms budget, 90th percentile 0.8 ms to build and 11.8 ms to draw, worst 155 ms |
 | M5 | 2026-11-10 to 2026-11-11 | Same phone, and the admin console in a desktop browser | Profile APK and console through a temporary tunnel, mock payout provider, test rates in the dev database only | **Partly tested; merged at the owner's request with the rest NOT TESTED.** Tested and checked in the database: Wallet (3,000 test RP, naira value, Withdraw, today's RP, activity); airtime withdrawal of 400 RP held at the 40% limit, then approved and paid after ad income was entered, shown as paid on Wallet and Home; bank name check refused a wrong name; console sign-in with authenticator code, approve and hold, ad income entry, staff create and disable, config, payout provider and audit log pages; the forced password change after a temporary password (it needed Ctrl+Shift+R because the browser kept the old console files; cache-busting added). **NOT TESTED** on a phone or in the console: failed bank withdrawal and points returned; prize pool settle and the win notice; Players page (search, notes, freeze); adjustments; ad income edit; exports; idle sign-out; the console at phone width; the bank picker at large text; the real Flutterwave sandbox check |
+| M7b | 2026-11-11 | None | Not run | **Merged with the phone and console checks moved to the pre-pilot test week** (steps 27–37), at the owner's request. Golden images reviewed for Help, Privacy, Verify identity, the new wallet and Home states and Profile, in normal and large text; automated tests pass. **NOT TESTED** on a phone or in the console: everything in steps 27–37 |
 | M6 | 2026-11-11 | None | Not run | **Merged at the owner's request, NOT TESTED** on a phone or in the console (screenshots and golden images only briefly looked at). Automated tests pass, including the six sample cheats. **NOT TESTED:** the wallet on-hold note; withheld RP; Clear and Drop in the console; the Risk review page; the invite pop-up; the typed invite code; the invite progress screen; large text on these screens; the rate-limit message ("Please wait a moment"); the invite link through Play Install Referrer (needs a Play internal testing install) |
 
 This phone does not prove the 2 GB target; the real 2 GB test is on the checklist below.
@@ -160,9 +163,32 @@ One full pass on real phones before Gate 2. **Invite no pilot players until ever
 
 26. On the 2 GB phone: 60-second Quick Rounds stay smooth (check the frame stats), sounds on time, no crashes through the whole week.
 
+**Help, privacy and identity (M7b)**
+
+27. Help & FAQ from Profile, from Wallet ("Questions? See Help and FAQ") and from a withdrawal's status: the answers show the real numbers from config (300 RP a day, 24 hours, 72 hours); questions open and close; **Copy email address** copies support@playgloberush.com; an under-18 player sees no money questions.
+28. Privacy and data from Profile: the retention days (90); no payout row for an under-18 player; **Delete account** there opens the usual delete sheet; **Not now** keeps the account.
+29. Verify identity: in the console, set a test `identity_check_min_kobo` in the **dev config only**, then ask for a withdrawal at or above it. The "This check isn't ready yet" screen opens with the amount, and **Withdraw a smaller amount** goes back. Put the value back to null afterwards.
+
+**States (M7b)**
+
+30. Wallet offline: open Wallet online, turn on aeroplane mode, reopen it. The saved balance shows "Saved [time]", Withdraw is replaced by "You're offline…", and Retry works once back online.
+31. Wallet with 0 RP (a new test player) shows the empty message; a player at 300 RP today sees "You've reached today's limit".
+32. Leaderboards offline after viewing them once online: the last board with "You're offline. Last updated [time]".
+33. Home offline: the wallet card is greyed and can't be tapped, the Daily card shows its offline note, and Quick Round still plays.
+34. The wallet's review note (with a dev-only test flag) opens Help when tapped.
+
+**Accessibility (M7b)**
+
+35. With **TalkBack** on (Settings → Accessibility): Back on Help, Privacy and Withdraw, the bottom tabs, the Profile switches, the consent box at sign-up and the puzzle answers ("Answer option 1…") can all be pressed by double-tap.
+36. Large text on Help, Privacy, Verify identity and Profile: nothing cut off; the email wraps after "@".
+
+**Metrics (M7b, console)**
+
+37. Console → **Metrics**: the days and sign-up cohorts match what you played during the week (active players, rounds, rewarded videos, RP earned); the payout ratio matches **Money in and out**; Ad-free pass says "Not in v1"; changing the dates changes the table.
+
 **Finish**
 
-27. Record every result in the device test record, fix anything that failed and retest it, then tick "Pre-pilot test week passed" in the pilot launch checklist.
+38. Record every result in the device test record, fix anything that failed and retest it, then tick "Pre-pilot test week passed" in the pilot launch checklist.
 
 ## Pilot launch checklist
 
@@ -170,7 +196,10 @@ All boxes ticked before the first real payout.
 
 - [ ] Gate 1 passed: ad network confirmed in writing; Flutterwave onboarding complete
 - [ ] Test the invite link through a Play internal testing install before invites go live (needs Play Console)
-- [ ] Pre-pilot test week passed (section above): every NOT TESTED item from M5 and M6 plus the real Flutterwave sandbox check, on the 2 GB phone and a newer phone. No pilot players are invited before this
+- [ ] Pre-pilot test week passed (section above): every NOT TESTED item from M5, M6 and M7b plus the real Flutterwave sandbox check, on the 2 GB phone and a newer phone. No pilot players are invited before this
+- [ ] Lawyer's answer to question 20: Help & FAQ and the privacy summary updated; the full Privacy Policy replaces the draft note on the Privacy screen
+- [ ] Identity check decided (S2, S18): provider and `identity_check_min_kobo` set, or confirmed not needed
+- [ ] Forced update links to the Play Store listing (needs the app on Play and a link-opening package, which needs the owner's approval)
 - [ ] Gate 2 passed: lawyer's written answers received; terms, prize rules and privacy policy live in the app
 - [ ] Privacy policy covers the legal name collected at the first bank withdrawal (decision S12) and account deletion (S11)
 - [ ] Privacy policy covers fair-play checks: keyed hashes of network addresses kept 90 days, device and play-pattern checks, and that a person reviews every hold (decisions S14–S17)
@@ -184,6 +213,6 @@ All boxes ticked before the first real payout.
 - [ ] Two devices get the same Daily Puzzle (real check)
 - [ ] In-app account deletion works (C12, built in M5; Google Play requires it)
 - [ ] Pilot invite message and in-app FAQ final
-- [ ] Daily metrics dashboard shows D1/D7/D30, revenue by stream, payouts and fraud holds
+- [ ] Daily metrics dashboard shows D1/D7/D30, revenue by stream, payouts and fraud holds (console Metrics page built in M7b; fraud holds are on Risk review)
 
 After 4 weeks, compare results with the pilot pass bars (P2–P4 in `decisions.md`) before planning public launch.

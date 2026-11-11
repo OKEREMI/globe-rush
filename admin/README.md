@@ -24,6 +24,10 @@ at `/admin-ui` and calling the `/admin/*` JSON endpoints. Prompt 14, decision T1
 | `fonts/` | Fredoka and Inter, SIL Open Font License (licence files alongside) |
 | `tools/` | Screenshot harness only; never served |
 
+## Metrics
+
+**Metrics** (any staff role) shows, for the chosen Lagos days: active players, new players, rounds, rewarded videos, RP earned, ad income per active player, payouts and the payout ratio (target 40% or less; sponsor money is shown separately), invites joined, qualified and blocked, and return on day 1, 7 and 30 by sign-up day, including players who never withdrew. Everything comes from our own records; money comes only from server records. See `docs/analytics-plan.md`.
+
 ## Reviewing risk (fair play)
 
 The server gives each player a **risk score** (0–100) from their open flags

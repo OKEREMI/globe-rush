@@ -124,7 +124,9 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | GET | /v1/referrals | Referral code and status (P1, flag off in pilot) |
 | GET/PUT | /v1/settings | Large text, calm mode, sound effects (`sound`), music, haptics |
 | PUT | /v1/profile/name | Set the public display name |
-| POST | /v1/events | Batched product events, from a fixed list with no personal data |
+| POST | /v1/events | Batched product events from a fixed list; `type` must be a short code (no personal data); stored only with Privacy Policy consent (`docs/analytics-plan.md`) |
+| GET | /v1/identity | Identity check status, the amount from which it is needed, and whether checks are available (screen 18) |
+| POST | /v1/identity/check | One BVN or NIN check through `IdentityProvider` (adults only, rate limited); the number is never stored. 503 `identity_unavailable` until a provider exists |
 | GET | /v1/cosmetics | Owned and available cosmetic items |
 | GET | /v1/sponsored-videos/next | Next eligible direct sponsor video (flag-gated) |
 | POST | /v1/sponsored-videos/{viewId}/complete | Report completion; server checks watch time, then credits RP |
@@ -154,6 +156,7 @@ REST over HTTPS, JSON bodies, versioned under `/v1`. Client calls use a bearer a
 | GET/POST | /admin/daily-puzzles | List upcoming puzzles; replace a future date only |
 | GET/POST | /admin/puzzle-rules | View and publish a new puzzle rules version |
 | GET | /admin/audit | Audit log |
+| GET | /admin/metrics | Daily metrics and sign-up cohorts for a date range (any staff role) |
 
 ## Key flows
 
@@ -251,7 +254,7 @@ The Daily Puzzle resets at 00:00 UTC, and streaks count on that UTC day. Daily R
 
 ### Remote config (per country)
 
-`currency`, `timezone` (Africa/Lagos), `min_age` (`TBD_MIN_AGE`), `phone_reverify_inactive_days` (90), `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`; an `{rp, minor_units}` ratio), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), `daily` (`time_slack_ms` 15000, `grace_ms` 600000, `days_ahead` 7), `challenges_per_day` (3), `challenge_pool`, `leaderboards.weekly_method` (`best_round`; can be `weekly_total`), `share_url`, `display_names` (3–20 characters, at most 4 digits in a row, blocked words), `puzzle_types` (on/off per type), `offline_seed_ttl_days` (14), `offline_clock_tolerance_ms` (5000), `min_generator_version`, `identity_check_min_kobo`, `boost_plus_seconds` (10), `offline_seed_limit` (20), `fair_play` (`min_reaction_ms` 150, `round_tolerance_ms` 2000), `interstitial_cap`, `interstitial_every_n_rounds`, `interstitial_first_rounds_free`, `lives_per_round` (3), `continue_lives` (2), `max_continues_per_round` (1), `continue_max_pause_ms` (180000), `boost_rules` (inventory max, streak save limit, token expiry), `rewards` (XP and RP per round, streak and challenge amounts, referral bonus, level curve; an empty value pays nothing), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries.
+`currency`, `timezone` (Africa/Lagos), `min_age` (`TBD_MIN_AGE`), `phone_reverify_inactive_days` (90), `rp_to_minor_unit_rate` (`TBD_RP_RATE_NG`; an `{rp, minor_units}` ratio), `min_payout` per method (`TBD_MIN_PAYOUT_NG`), `daily_rp_cap` (300), `daily_rewarded_views` (10), `boost_types`, `review_window_hours` (24), `first_withdrawal_hold_hours` (72), `offerwall_share`, `payout_providers` per method, `risk_thresholds`, `ad_free_pass_price` (regional), `payout_guardrail_pct` (40 of ad revenue), `calm_mode_interstitial_cap`, `preload_ads_on_wifi_only` (true), `daily` (`time_slack_ms` 15000, `grace_ms` 600000, `days_ahead` 7), `challenges_per_day` (3), `challenge_pool`, `leaderboards.weekly_method` (`best_round`; can be `weekly_total`), `share_url`, `display_names` (3–20 characters, at most 4 digits in a row, blocked words), `puzzle_types` (on/off per type), `offline_seed_ttl_days` (14), `offline_clock_tolerance_ms` (5000), `min_generator_version`, `identity_check_min_kobo`, `boost_plus_seconds` (10), `offline_seed_limit` (20), `fair_play` (`min_reaction_ms` 150, `round_tolerance_ms` 2000), `interstitial_cap`, `interstitial_every_n_rounds`, `interstitial_first_rounds_free`, `lives_per_round` (3), `continue_lives` (2), `max_continues_per_round` (1), `continue_max_pause_ms` (180000), `boost_rules` (inventory max, streak save limit, token expiry), `rewards` (XP and RP per round, streak and challenge amounts, referral bonus, level curve; an empty value pays nothing), and feature flags `offerwall`, `referrals`, `ad_free_pass`, `sponsored_videos`, `live_arena`, `squads`, `kids_mode`. RP rates are reviewed monthly against real CPM and can differ tenfold between countries. `support` (`email`, `whatsapp`; shown in the app's Help screen). The app also receives `network_retention_days` from `risk.accounts` for the Privacy screen; the rest of `risk` stays private.
 
 ### Security
 
