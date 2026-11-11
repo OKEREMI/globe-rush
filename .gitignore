@@ -15,3 +15,6 @@ key.properties
 # AdMob ids stay out of git (copy the .example files)
 app/android/admob.properties
 app/config/ads.json
+
+# Golden test diff output (written when a golden fails), never committed
+app/test/golden/failures/
