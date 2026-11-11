@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import cookie from '@fastify/cookie';
@@ -250,16 +251,45 @@ const UI_FILES: Record<string, { type: string; path?: string; cache?: string }> 
   'Fredoka.ttf': { type: 'font/ttf', path: 'fonts/Fredoka.ttf', cache: 'public, max-age=604800' },
 };
 
+/**
+ * Cache-busting: every reference to a console file inside index.html and
+ * style.css gets a fingerprint of that file's contents (app.js?v=1a2b3c4d5e).
+ * After an update the page asks for new addresses, so no browser or proxy can
+ * keep running old code (found in the M5 test: Ctrl+Shift+R was needed).
+ */
+export function versionedUiFiles(files: Map<string, Buffer>): Map<string, Buffer> {
+  const fingerprint = (body: Buffer) => createHash('sha256').update(body).digest('hex').slice(0, 10);
+  const versions = new Map<string, string>();
+  const stamp = (body: Buffer) =>
+    Buffer.from(
+      body.toString('utf8').replace(/\/admin-ui\/([A-Za-z0-9._-]+)(?=["')])/g, (whole, name: string) =>
+        versions.has(name) ? `/admin-ui/${name}?v=${versions.get(name)}` : whole,
+      ),
+      'utf8',
+    );
+  const out = new Map(files);
+  for (const [name, body] of files) if (name !== 'style.css' && name !== 'index.html') versions.set(name, fingerprint(body));
+  const css = files.get('style.css');
+  if (css) {
+    out.set('style.css', stamp(css));
+    versions.set('style.css', fingerprint(out.get('style.css')!));
+  }
+  const html = files.get('index.html');
+  if (html) out.set('index.html', stamp(html));
+  return out;
+}
+
 /** Serves the admin console's files (an allow-list) with strict security headers. */
 export function registerAdminUi(app: FastifyInstance, uiDir: string): void {
-  const files = new Map<string, Buffer>();
+  const raw = new Map<string, Buffer>();
   for (const [name, spec] of Object.entries(UI_FILES)) {
     try {
-      files.set(name, readFileSync(join(uiDir, spec.path ?? name)));
+      raw.set(name, readFileSync(join(uiDir, spec.path ?? name)));
     } catch {
       // Missing in this deployment: that file answers 404.
     }
   }
+  const files = versionedUiFiles(raw);
   const send = (name: string, reply: FastifyReply) => {
     const body = files.get(name);
     const spec = UI_FILES[name];

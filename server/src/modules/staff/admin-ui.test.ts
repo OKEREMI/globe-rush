@@ -7,6 +7,7 @@ import { buildApp } from '../../app.js';
 import { appPool } from '../../test/db.js';
 import { TEST_STAFF_KEY } from '../../test/staff.js';
 import { MockPayoutProvider } from '../../providers/payout/mock.provider.js';
+import { versionedUiFiles } from './staff.routes.js';
 
 const UI_DIR = '../admin';
 const SCRIPTS = ['core.js', 'table.js', 'app.js'];
@@ -69,10 +70,40 @@ describe('admin console files', () => {
       expect(response.rawPayload.length).toBeGreaterThan(100_000);
     }
     const css = (await app.inject({ method: 'GET', url: '/admin-ui/style.css' })).payload;
-    expect(css).toMatch(/@font-face \{ font-family: 'Inter'; src: url\('\/admin-ui\/Inter\.ttf'\)/);
+    expect(css).toMatch(/@font-face \{ font-family: 'Inter'; src: url\('\/admin-ui\/Inter\.ttf\?v=[0-9a-f]{10}'\)/);
     expect(css).not.toMatch(/https?:\/\//); // nothing loaded from other sites
     const html = (await app.inject({ method: 'GET', url: '/admin-ui' })).headers['content-security-policy'];
     expect(html).toContain("font-src 'self'");
+  });
+
+  it('stamp every file address with its contents, so an update is always loaded (cache-busting)', async () => {
+    const html = (await app.inject({ method: 'GET', url: '/admin-ui' })).payload;
+    for (const name of ['style.css', 'core.js', 'table.js', 'app.js']) {
+      expect(html, name).toMatch(new RegExp(`/admin-ui/${name.replace('.', '\\.')}\\?v=[0-9a-f]{10}"`));
+    }
+    const css = (await app.inject({ method: 'GET', url: '/admin-ui/style.css' })).payload;
+    expect(css).toMatch(/\/admin-ui\/Inter\.ttf\?v=[0-9a-f]{10}'/);
+    const versioned = /\/admin-ui\/app\.js\?v=[0-9a-f]{10}/.exec(html)![0];
+    const served = await app.inject({ method: 'GET', url: versioned });
+    expect(served.statusCode).toBe(200);
+    expect(served.headers['content-type']).toContain('text/javascript');
+  });
+
+  it('give a changed file a new address, and leave unchanged ones alone', () => {
+    const files = (app: string) => new Map([
+      ['index.html', Buffer.from('<link href="/admin-ui/style.css"><script src="/admin-ui/core.js"></script><script src="/admin-ui/app.js"></script>')],
+      ['style.css', Buffer.from("@font-face { src: url('/admin-ui/Inter.ttf'); }")],
+      ['core.js', Buffer.from('core')],
+      ['app.js', Buffer.from(app)],
+      ['Inter.ttf', Buffer.from('font')],
+    ]);
+    const before = versionedUiFiles(files('version 1')).get('index.html')!.toString();
+    const after = versionedUiFiles(files('version 2')).get('index.html')!.toString();
+    const address = (html: string, name: string) => new RegExp(`/admin-ui/${name}\\?v=([0-9a-f]+)`).exec(html)![1];
+    expect(address(before, 'app\\.js')).not.toBe(address(after, 'app\\.js'));
+    expect(address(before, 'core\\.js')).toBe(address(after, 'core\\.js'));
+    expect(address(before, 'style\\.css')).toBe(address(after, 'style\\.css'));
+    expect(versionedUiFiles(files('x')).get('style.css')!.toString()).toMatch(/Inter\.ttf\?v=[0-9a-f]{10}'/);
   });
 
   it('never puts server data into the page as HTML', () => {
