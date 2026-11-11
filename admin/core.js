@@ -145,6 +145,7 @@ const ERRORS = {
   password_spaces_at_ends: 'The new password must not start or end with a space.',
   cannot_reset_self: 'You cannot reset your own login here. Use Change password, or ask another admin.',
   cannot_change_own_role: 'You cannot change your own role. Ask another admin.',
+  rate_limited: 'Too many tries in a short time. Wait a moment, then try again.',
 };
 
 /** The password rules, as shown on screen (the server checks the same ones). */
@@ -213,6 +214,17 @@ const LABELS = {
   account_deleted: 'Player deleted their account',
   shared_payout_destination: 'Payout account used by another player',
   multiple_accounts_on_device: 'Several accounts on one device',
+  device_farm: 'Device farm (many accounts on one device)',
+  robotic_timing: 'Robotic timing',
+  impossible_streak: 'Impossible score',
+  ad_reward_burst: 'Ad-reward burst',
+  referral_ring: 'Referral ring',
+  integrity_failed: 'Device integrity check failed',
+  shared_network: 'Shared network address (weak)',
+  network_signup_burst: 'Sign-up burst on one network (weak)',
+  phone_reverified_after_inactivity: 'Number re-verified after a long gap',
+  cleared_by_reviewer: 'Cleared by a reviewer',
+  flag_resolved: 'A flag was resolved',
   same_device_referral: 'Referral from the same device',
   shared_payout_referral: 'Referral sharing a payout account',
   self_referral: 'Tried to use their own invite code',

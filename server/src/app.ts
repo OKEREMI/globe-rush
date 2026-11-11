@@ -1,3 +1,4 @@
+import { registerRiskRoutes } from './modules/risk/risk.routes.js';
 import type { RateLimiter } from './modules/risk/rate-limit.js';
 import { registerExportRoutes } from './modules/staff/exports.routes.js';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -89,6 +90,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     if (options.admin.phoneHashKey) {
       registerStaffToolRoutes(app, { pool: options.admin.pool, phoneHashKey: options.admin.phoneHashKey, guard });
       registerExportRoutes(app, { pool: options.admin.pool, phoneHashKey: options.admin.phoneHashKey, guard, now: options.admin.now });
+      registerRiskRoutes(app, { pool: options.admin.pool, guard });
     }
   }
   if (options.config) {

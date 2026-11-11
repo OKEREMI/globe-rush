@@ -68,6 +68,8 @@ class WalletData {
           entry.key: PayoutMethod.fromJson(entry.value as Json),
       },
       rate = json['rate'] as Json?,
+      underReview = (json['review'] as Json?)?['under_review'] == true,
+      onHoldRp = ((json['review'] as Json?)?['on_hold_rp'] as int?) ?? 0,
       prizePools = ((json['prize_pools'] as List?) ?? const [])
           .cast<Json>()
           .map(PrizePoolLine.fromJson)
@@ -86,6 +88,10 @@ class WalletData {
 
   /// Null while the country's RP rate is still to be decided.
   final Json? rate;
+
+  /// Only that the account is being checked and how much RP waits, never why (M6).
+  final bool underReview;
+  final int onHoldRp;
   final List<PrizePoolLine> prizePools;
 
   bool get payoutsOpen => rate != null && !frozen;

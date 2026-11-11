@@ -115,6 +115,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waitAMoment => 'Please wait a moment, then try again.';
 
   @override
+  String walletOnHold(String rp) {
+    return '$rp RP are on hold while we check your account. This usually takes a day or two.';
+  }
+
+  @override
+  String get walletUnderReview =>
+      'We\'re checking your account. Withdrawals and prizes may take a little longer than usual.';
+
+  @override
   String get smsUnavailable => 'We couldn\'t send your code. Please try again.';
 
   @override

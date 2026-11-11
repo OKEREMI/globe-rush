@@ -1,3 +1,4 @@
+import 'integrity.dart';
 import 'android/admob_ad_provider.dart';
 import 'android/audioplayers_game_audio.dart';
 import 'android/connectivity_network_type.dart';
@@ -31,6 +32,9 @@ AdProvider createAdProvider() {
 NetworkType createNetworkType() {
   return isPhone ? ConnectivityNetworkType() : NoWifi();
 }
+
+/// No Google Play Integrity library yet (added once the app is in Play Console).
+IntegrityChecker createIntegrityChecker() => const NoIntegrity();
 
 InstallReferrer createInstallReferrer() {
   return isPhone ? PlayInstallReferrerSource() : NoInstallReferrer();

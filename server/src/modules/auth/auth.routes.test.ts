@@ -286,6 +286,15 @@ describe('fair-play checks at sign-in (M6)', () => {
   });
 });
 
+describe('device integrity (M6, Play Integrity behind our interface)', () => {
+  it('with no Google library yet, every device is "not available", which raises nothing', async () => {
+    const { user } = await signUp();
+    const device = await pool.query('SELECT integrity_verdict FROM devices WHERE user_id = $1', [user.id]);
+    expect(device.rows[0].integrity_verdict).toBe('not_available');
+    expect(await flags(user.id)).toEqual([]);
+  });
+});
+
 describe('refreshing a session', () => {
   it('rotates the token and returns the player state', async () => {
     const { refresh_token, user } = await signUp();

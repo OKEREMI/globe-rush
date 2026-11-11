@@ -58,6 +58,7 @@ function showCode() {
 const pages = {
   overview: { title: 'Overview', role: 'viewer', render: overviewPage },
   withdrawals: { title: 'Withdrawals', role: 'viewer', render: withdrawalsPage },
+  risk: { title: 'Risk review', role: 'viewer', render: riskPage },
   users: { title: 'Players', role: 'viewer', render: usersPage },
   pools: { title: 'Prize pools', role: 'viewer', render: poolsPage },
   sponsors: { title: 'Sponsors', role: 'viewer', render: sponsorsPage },
@@ -156,8 +157,11 @@ async function overviewPage() {
     o.pending_adjustments
       ? h('li', {}, h('a', { href: '#adjustments' }, `${num(o.pending_adjustments)} large adjustment${o.pending_adjustments === 1 ? ' needs' : 's need'} a second admin`))
       : null,
+    o.held_or_paused
+      ? h('li', {}, h('a', { href: '#risk' }, `${num(o.held_or_paused)} player${o.held_or_paused === 1 ? '' : 's'} on hold or paused`), h('span', { class: 'muted' }, ' · a person decides on each'))
+      : null,
     o.open_risk_flags
-      ? h('li', {}, h('a', { href: '#users' }, `${num(o.open_risk_flags)} open risk flag${o.open_risk_flags === 1 ? '' : 's'}`), h('span', { class: 'muted' }, ' · open the player to resolve'))
+      ? h('li', {}, h('a', { href: '#risk' }, `${num(o.open_risk_flags)} open risk flag${o.open_risk_flags === 1 ? '' : 's'}`), h('span', { class: 'muted' }, ' · see Risk review'))
       : null,
     level === 'over' ? h('li', {}, h('a', { href: '#finance' }, 'Payouts are over the 40% limit: new approvals are held')) : null,
     level === 'none' && o.withdrawals_waiting ? h('li', {}, h('a', { href: '#finance' }, 'No ad income entered this month: every approval will be held')) : null,
@@ -285,7 +289,7 @@ async function usersPage(userId, params) {
 }
 
 async function userRecordPage(userId, params) {
-  const [r, ledger] = await Promise.all([
+  const [r, ledger, risk] = await Promise.all([
     api('GET', `/admin/users/${userId}`),
     listView({
       endpoint: `/admin/users/${userId}/ledger`,
@@ -305,6 +309,7 @@ async function userRecordPage(userId, params) {
       ],
       empty: 'No ledger entries yet.',
     }),
+    api('GET', `/admin/users/${userId}/risk`),
   ]);
   const u = r.user;
   const reasonAct = async (button, path, title, done, danger) => {
@@ -360,11 +365,7 @@ async function userRecordPage(userId, params) {
     r.notes.length
       ? h('ul', { class: 'notes' }, r.notes.map((n) => h('li', {}, h('div', { class: 'note-meta' }, `${n.staff} · ${when(n.created_at)}`), h('div', {}, n.body))))
       : h('p', { class: 'muted' }, 'No notes yet.'),
-    h('h2', {}, 'Risk flags'),
-    table(['When', 'Signal', 'Resolved', ''], r.risk_flags.map((f) => h('tr', {},
-      h('td', {}, when(f.created_at)), h('td', {}, label(f.signal)), h('td', {}, f.resolved_at ? `${f.resolved_by}, ${when(f.resolved_at)}` : 'Open'),
-      h('td', {}, !f.resolved_at && can('reviewer') ? h('button', { class: 'small secondary', onclick: (e) => reasonAct(e.currentTarget, `/admin/risk-flags/${f.id}/resolve`, 'Resolve this risk flag?', 'Flag resolved.') }, 'Resolve') : ''))),
-      'No risk flags.'),
+    riskSection(userId, risk, reasonAct),
     h('h2', {}, 'Freeze history'),
     table(['When', 'What', 'By', 'Reason'], r.freeze_history.map((f) => h('tr', {},
       h('td', {}, when(f.at)), h('td', {}, f.action === 'freeze_wallet' ? 'Frozen' : 'Unfrozen'), h('td', {}, f.actor), h('td', {}, f.reason || '—'))),
@@ -386,6 +387,91 @@ async function userRecordPage(userId, params) {
     h('h2', {}, 'Ledger'),
     ledger.element,
   );
+}
+
+// ---------------------------------------------------------------- risk review
+
+const STATE_WORDS = { ok: 'No action', hold: 'On hold', pause: 'Earning paused' };
+const STATE_NOTES = {
+  ok: 'Nothing is held back.',
+  hold: 'Withdrawals and prize places wait for a person to review.',
+  pause: 'RP is held back (play and XP go on) until a person reviews.',
+};
+
+/** Players the risk score has flagged, highest score first. A person decides on each. */
+async function riskPage(_arg, params) {
+  const { element } = await listView({
+    endpoint: '/admin/risk',
+    params,
+    search: 'Player id (or its first 8 characters)',
+    filters: [
+      { name: 'state', label: 'Action', options: [['pause', 'Earning paused'], ['hold', 'On hold'], ['ok', 'No action (flags or withheld RP only)']] },
+      { name: 'signal', label: 'Signal', options: ['device_farm', 'robotic_timing', 'impossible_streak', 'shared_payout_destination', 'referral_ring', 'ad_reward_burst', 'multiple_accounts_on_device', 'integrity_failed', 'shared_network', 'network_signup_burst'].map((s) => [s, label(s)]) },
+    ],
+    dates: 'Score changed between',
+    sort: { sort: 'score', dir: 'desc' },
+    columns: [
+      { title: 'Player', cell: (r) => h('a', { href: `#users/${r.id}` }, r.name) },
+      { title: 'Score', sort: 'score', num: true, cell: (r) => h('span', { class: `score ${r.risk_state}` }, String(r.risk_score)) },
+      { title: 'Action', cell: (r) => pill(r.risk_state === 'ok' ? 'no_action' : r.risk_state === 'hold' ? 'on_hold' : 'paused') },
+      { title: 'Signals', cell: (r) => (r.signals || []).map((s) => label(s)).join(' · ') || '—' },
+      { title: 'Withheld RP', sort: 'withheld', num: true, cell: (r) => num(r.withheld_rp) },
+      { title: 'Last flagged', sort: 'flagged', cell: (r) => when(r.last_flagged) },
+    ],
+    empty: 'Nobody needs reviewing. Players appear here when the risk score flags them.',
+  });
+  page('Risk review',
+    h('p', { class: 'muted' }, 'The score only ever holds or pauses: nobody is banned automatically, and players never see these reasons. Network signals are weak (many mobile users share one address) and never act alone. Open a player to clear them, or to drop withheld RP.'),
+    element);
+}
+
+/** The risk part of a player's page: score, how it was built, reasons, withheld RP and decisions. */
+function riskSection(userId, risk, reasonAct) {
+  const pending = risk.withheld.filter((w) => w.status === 'pending');
+  const clear = (button) => act(button, () => api('POST', `/admin/users/${userId}/risk/clear`, { reason: button.dataset.reason }), (r) =>
+    r.withheld_credited_rp ? `Cleared. ${num(r.withheld_credited_rp)} withheld RP credited (pending 24 hours).` : 'Cleared. Their score is back to normal.');
+  const ask = async (button, kind) => {
+    const reason = await confirmBox(kind === 'clear'
+      ? { title: 'Clear this player?', body: `All open flags are resolved${pending.length ? ` and ${num(risk.withheld_pending_rp)} withheld RP is credited to them` : ''}. Use this when the flags were a false alarm.`, reason: 'What you checked', confirm: 'Clear player' }
+      : { title: 'Drop the withheld RP?', body: `${num(risk.withheld_pending_rp)} RP will never be paid. The player is not told why.`, reason: 'Why it should not be paid', confirm: 'Drop RP', danger: true });
+    if (!reason) return;
+    if (kind === 'clear') {
+      button.dataset.reason = reason;
+      clear(button);
+    } else {
+      act(button, () => api('POST', `/admin/users/${userId}/risk/drop-withheld`, { reason }), (r) => `Dropped ${num(r.rp)} withheld RP.`);
+    }
+  };
+  return [
+    h('h2', {}, 'Risk'),
+    h('div', { class: `card risk ${risk.state}` },
+      h('div', { class: 'risk-head' },
+        h('div', {}, h('div', { class: 'k' }, 'Risk score'), h('div', { class: 'risk-score' }, `${risk.score}`, h('span', { class: 'muted' }, ' / 100'))),
+        h('div', {}, h('div', { class: 'k' }, 'Automatic action'), h('div', { class: 'v' }, STATE_WORDS[risk.state]), h('div', { class: 'muted' }, STATE_NOTES[risk.state])),
+        h('div', {}, h('div', { class: 'k' }, 'Withheld RP'), h('div', { class: 'v' }, num(risk.withheld_pending_rp)))),
+      h('p', { class: 'muted' }, `Hold at ${risk.thresholds.hold}, pause at ${risk.thresholds.pause}. Network signals add at most ${risk.thresholds.network_cap} and never act alone.`),
+      risk.parts.length
+        ? table(['Signal', '#Adds', 'Open flags'], risk.parts.map((p) => h('tr', {},
+            h('td', {}, label(p.signal), p.network ? h('span', { class: 'pill weak' }, 'weak') : ''), h('td', { class: 'num' }, `+${p.weight}`), h('td', {}, String(p.flags)))))
+        : '',
+      can('reviewer') && (risk.parts.length || pending.length)
+        ? h('div', { class: 'button-row' },
+            h('button', { onclick: (e) => ask(e.currentTarget, 'clear') }, 'Clear player'),
+            can('admin') && pending.length ? h('button', { class: 'danger', onclick: (e) => ask(e.currentTarget, 'drop') }, 'Drop withheld RP') : '')
+        : ''),
+    h('h3', {}, 'Flags and reasons'),
+    table(['When', 'Signal', 'Reasons', 'Resolved', ''], risk.flags.map((f) => h('tr', {},
+      h('td', {}, when(f.created_at)), h('td', {}, label(f.signal)), h('td', {}, (f.reasons || []).join(' ') || '—'),
+      h('td', {}, f.resolved_at ? `${f.resolved_by}, ${when(f.resolved_at)}` : 'Open'),
+      h('td', {}, !f.resolved_at && can('reviewer') ? h('button', { class: 'small secondary', onclick: (e) => reasonAct(e.currentTarget, `/admin/risk-flags/${f.id}/resolve`, 'Resolve just this flag?', 'Flag resolved. Withheld RP still waits for Clear or Drop.') }, 'Resolve') : ''))),
+      'No risk flags.'),
+    risk.withheld.length
+      ? [h('h3', {}, 'Withheld RP'),
+         table(['When', 'For', '#RP', 'Status', 'Decided'], risk.withheld.map((w) => h('tr', {},
+           h('td', {}, when(w.created_at)), h('td', {}, label(w.reason)), h('td', { class: 'num' }, num(w.amount)), h('td', {}, pill(w.status)),
+           h('td', {}, w.decided_at ? `${w.decided_by}: ${w.decision_reason}` : '—'))))]
+      : '',
+  ];
 }
 
 // ---------------------------------------------------------------- prize pools

@@ -1,3 +1,4 @@
+import type { IntegrityResult } from '../../providers/integrity/integrity.provider.js';
 import { checkDeviceFarm } from '../risk/account-checks.js';
 import { checkNetwork, recordNetwork } from '../risk/network.js';
 import { raiseFlag } from '../risk/risk.service.js';
@@ -119,7 +120,7 @@ async function recordDevice(
 export function signIn(
   pool: pg.Pool,
   secrets: AuthSecrets,
-  input: { phone: string; deviceId: string; ip?: string },
+  input: { phone: string; deviceId: string; ip?: string; integrity?: IntegrityResult },
 ): Promise<Tokens & { user: UserSummary }> {
   const deviceHash = keyedHash(secrets.phoneHashKey, 'device', input.deviceId);
   return withTransaction(pool, async (client) => {
@@ -128,6 +129,16 @@ export function signIn(
       throw new AuthError('banned', 403);
     }
     const deviceId = await recordDevice(client, user, deviceHash);
+    const integrity = input.integrity ?? { verdict: 'not_available', reasons: [] };
+    await client.query('UPDATE devices SET integrity_verdict = $2 WHERE id = $1', [deviceId, integrity.verdict]);
+    // Only a real failed check counts; "not available" (no Google library yet) never does.
+    if (integrity.verdict === 'failed') {
+      await raiseFlag(client, {
+        userId: user.id,
+        signal: 'integrity_failed',
+        reasons: [`The device integrity check failed${integrity.reasons.length ? `: ${integrity.reasons.join(', ')}` : ''}.`],
+      });
+    }
     // Fair-play checks (M6): flags for a person to review; sign-in always goes on.
     const checks = (await configForUser(client, user.id)).risk.accounts;
     await checkDeviceFarm(client, deviceHash, checks);

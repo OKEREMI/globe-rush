@@ -269,7 +269,7 @@ describe('step 2: overview', () => {
     expect(items).toEqual([
       '2 withdrawals waiting for review · oldest 3 h',
       '1 large adjustment needs a second admin',
-      '4 open risk flags · open the player to resolve',
+      '4 open risk flags · see Risk review',
       'Payouts are over the 40% limit: new approvals are held',
     ]);
     expect(ui.document.querySelector('.attention a')!.getAttribute('href')).toBe('#withdrawals?status=in_review');
@@ -350,6 +350,8 @@ describe('step 3: tables', () => {
 
 const ADMIN_EMAIL = 'admin@test.globerush';
 
+const RISK_OK = { score: 0, state: 'ok', strong: 0, network: 0, parts: [], thresholds: { hold: 40, pause: 70, network_cap: 15 }, flags: [], withheld: [], withheld_pending_rp: 0, changes: [] };
+
 describe('step 4: detail pages and idle sign-out', () => {
   const PLAYER = '43850643-d587-40aa-8ce5-8e022e57796e';
   const record = {
@@ -366,6 +368,7 @@ describe('step 4: detail pages and idle sign-out', () => {
     const ui = await openConsole(server({
       [`GET /admin/users/${PLAYER}`]: [200, record],
       [`GET /admin/users/${PLAYER}/ledger`]: [200, ledger],
+      [`GET /admin/users/${PLAYER}/risk`]: [200, RISK_OK],
       [`POST /admin/users/${PLAYER}/notes`]: [201, { id: 'n2' }],
     }), { hash: `#users/${PLAYER}` });
     const text = ui.text();
@@ -584,5 +587,66 @@ describe('passwords in the console', () => {
     expect(ui.toasts().join(' ')).not.toMatch(/TEMP-|NEWKEY/);
     await ui.click(ui.button('Done, hide this'));
     expect(ui.text()).not.toContain('NEWKEYABC');
+  });
+});
+
+describe('M6: risk review in the console', () => {
+  const PLAYER = '43850643-d587-40aa-8ce5-8e022e57796e';
+  const paused = {
+    score: 80, state: 'pause', strong: 80, network: 0,
+    parts: [{ signal: 'device_farm', weight: 45, flags: 1, network: false }, { signal: 'robotic_timing', weight: 35, flags: 1, network: false }],
+    thresholds: { hold: 40, pause: 70, network_cap: 15 },
+    flags: [{ id: 'f1', signal: 'device_farm', reasons: ['5 accounts sign in on the same device.'], created_at: '2026-11-11T10:00:00Z', resolved_at: null }],
+    withheld: [{ id: 'w1', amount: 120, reason: 'round', status: 'pending', created_at: '2026-11-11T10:05:00Z' }],
+    withheld_pending_rp: 120, changes: [],
+  };
+  const record = {
+    user: { id: PLAYER, name: 'Player 4821', display_name: null, country: 'NG', status: 'active', wallet_frozen_at: null, created_at: '2026-11-09T10:00:00Z', phone_last4: '2347', is_adult: true, last_active: null, rounds: 3, daily_puzzles: 0 },
+    balances: { rp: { available: 0, pending: 0 }, xp: { available: 10, pending: 0 } },
+    ledger: [], risk_flags: [], withdrawals: [], destinations: [], referrals: [], devices: [], freeze_history: [], notes: [],
+  };
+
+  it('lists players to review, highest score first, saying nobody is banned automatically', async () => {
+    const ui = await openConsole(server({
+      'GET /admin/risk': [200, { rows: [{ id: PLAYER, name: 'Player 4821', risk_score: 80, risk_state: 'pause', signals: ['device_farm', 'robotic_timing'], open_flags: 2, withheld_rp: 120, last_flagged: '2026-11-11T10:00:00Z' }], total: 1, page: 1, page_size: 25 }],
+    }), { hash: '#risk' });
+    expect(ui.text()).toContain('nobody is banned automatically');
+    const row = ui.document.querySelector('main tbody tr')!.textContent!;
+    expect(row).toContain('80');
+    expect(row).toContain('paused');
+    expect(row).toContain('Device farm (many accounts on one device) · Robotic timing');
+  });
+
+  it('the player page shows the score, the reasons and Clear; clearing pays the withheld RP', async () => {
+    const ui = await openConsole(server({
+      [`GET /admin/users/${PLAYER}`]: [200, record],
+      [`GET /admin/users/${PLAYER}/ledger`]: [200, { rows: [], total: 0, page: 1, page_size: 25 }],
+      [`GET /admin/users/${PLAYER}/risk`]: [200, paused],
+      [`POST /admin/users/${PLAYER}/risk/clear`]: [200, { flags_resolved: 1, withheld_credited_rp: 120, score: 0, state: 'ok' }],
+    }), { hash: `#users/${PLAYER}` });
+    const text = ui.text();
+    expect(text).toContain('Earning paused');
+    expect(text).toContain('5 accounts sign in on the same device.');
+    expect(text).toContain('+45');
+    await ui.click(ui.button('Clear player'));
+    const dialog = ui.document.querySelector('.dialog')!;
+    expect(dialog.textContent).toContain('120 withheld RP is credited to them');
+    (dialog.querySelector('input[name="reason"]') as HTMLInputElement).value = 'Checked: family on one phone.';
+    await ui.submit(dialog);
+    expect(ui.calls.find((c) => c.method === 'POST')!.body).toEqual({ reason: 'Checked: family on one phone.' });
+    expect(ui.toasts()).toContain('Cleared. 120 withheld RP credited (pending 24 hours).');
+  });
+
+  it('only admins see Drop withheld RP', async () => {
+    const routes = server({
+      [`GET /admin/users/${PLAYER}`]: [200, record],
+      [`GET /admin/users/${PLAYER}/ledger`]: [200, { rows: [], total: 0, page: 1, page_size: 25 }],
+      [`GET /admin/users/${PLAYER}/risk`]: [200, paused],
+    });
+    const asReviewer = await openConsole(routes, { hash: `#users/${PLAYER}`, me: { ...ADMIN_ME_BASE, role: 'reviewer' } });
+    expect(asReviewer.button('Clear player')).not.toBeNull();
+    expect(asReviewer.button('Drop withheld RP')).toBeNull();
+    const asAdmin = await openConsole(routes, { hash: `#users/${PLAYER}` });
+    expect(asAdmin.button('Drop withheld RP')).not.toBeNull();
   });
 });

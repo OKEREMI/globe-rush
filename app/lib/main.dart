@@ -33,7 +33,7 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final api = ApiClient(http.Client());
   final config = ConfigRepository(api, prefs);
-  final auth = AuthController(api, createTokenStore());
+  final auth = AuthController(api, createTokenStore(), integrity: createIntegrityChecker());
   final settings = AppSettings(auth, prefs);
   final home = HomeStore(auth, prefs);
   final gameAudio = createGameAudio();
