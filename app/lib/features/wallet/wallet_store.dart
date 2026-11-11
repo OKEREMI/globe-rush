@@ -154,6 +154,23 @@ DateTime? _date(Object? value) => value == null ? null : DateTime.parse(value as
 
 /// Talks to the wallet and payout endpoints. The server decides everything;
 /// this only carries requests (rule 2).
+/// Verify identity (screen 18): the check status and whether checks exist yet.
+class IdentityStatus {
+  IdentityStatus.fromJson(Json json)
+    : status = json['status'] as String,
+      requiredAboveKobo = json['required_above_kobo'] as int?,
+      available = json['available'] as bool;
+
+  /// none, pending, passed or failed.
+  final String status;
+
+  /// Withdrawals at or above this need a passed check; null means never.
+  final int? requiredAboveKobo;
+
+  /// False until a checking service is set up (decision S2).
+  final bool available;
+}
+
 class WalletStore {
   WalletStore(this._auth);
 
@@ -205,6 +222,12 @@ class WalletStore {
     });
     return Withdrawal.fromJson(body!);
   }
+
+  Future<IdentityStatus> identity() async => IdentityStatus.fromJson((await _auth.authorizedGet('/v1/identity'))!);
+
+  /// Sends the BVN or NIN for one check. The number is never kept on the phone.
+  Future<IdentityStatus> checkIdentity({required String idType, required String idNumber}) async =>
+      IdentityStatus.fromJson((await _auth.authorizedPost('/v1/identity/check', {'id_type': idType, 'id_number': idNumber}))!);
 
   Future<Withdrawal> withdrawal(String id) async =>
       Withdrawal.fromJson((await _auth.authorizedGet('/v1/withdrawals/$id'))!);

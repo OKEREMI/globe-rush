@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/app_services.dart';
 import '../../core/audio/game_sounds.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -10,6 +11,7 @@ import 'add_account_screen.dart';
 import 'money.dart';
 import 'money_widgets.dart';
 import 'wallet_store.dart';
+import 'verify_identity_screen.dart';
 import 'withdrawal_status_screen.dart';
 
 /// Withdraw (Withdraw.png). The app only asks; the server checks the
@@ -128,14 +130,33 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
           builder: (_) => WithdrawalStatusScreen(services: widget.services, withdrawalId: withdrawal.id, first: withdrawal),
         ),
       );
-    } on Object catch (error) {
-      if (mounted) {
-        setState(() {
-          _sending = false;
-          _error = moneyError(l10n, error);
-        });
+    } on ApiException catch (error) {
+      if (error.code == 'id_check_required' && mounted) {
+        setState(() => _sending = false);
+        await _verifyIdentity();
+        return;
       }
+      _showError(l10n, error);
+    } on Object catch (error) {
+      _showError(l10n, error);
     }
+  }
+
+  void _showError(AppLocalizations l10n, Object error) {
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _error = moneyError(l10n, error);
+    });
+  }
+
+  /// A larger withdrawal needs an identity check (screen 18). Once it passes,
+  /// the same withdrawal is sent again (nothing was created the first time).
+  Future<void> _verifyIdentity() async {
+    final passed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => VerifyIdentityScreen(services: widget.services)),
+    );
+    if (passed == true && mounted) await _confirm();
   }
 
   @override

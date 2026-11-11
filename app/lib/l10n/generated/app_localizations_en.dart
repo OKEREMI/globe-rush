@@ -822,6 +822,77 @@ class AppLocalizationsEn extends AppLocalizations {
       'This is a short summary. The full Privacy Policy will be added here before launch.';
 
   @override
+  String get verifyIdentityTitle => 'Verify identity';
+
+  @override
+  String idWhy(String amount) {
+    return 'Withdrawals of ₦$amount or more need one extra check of your identity, to keep your money safe.';
+  }
+
+  @override
+  String get idWhyNoAmount =>
+      'Larger withdrawals need one extra check of your identity, to keep your money safe.';
+
+  @override
+  String get idNotReadyTitle => 'This check isn\'t ready yet';
+
+  @override
+  String get idNotReadyBody =>
+      'We\'re still setting it up. You can withdraw a smaller amount now.';
+
+  @override
+  String get idSmallerAmount => 'Withdraw a smaller amount';
+
+  @override
+  String get idTypeLabel => 'Check with';
+
+  @override
+  String get idTypeBvn => 'BVN';
+
+  @override
+  String get idTypeNin => 'NIN';
+
+  @override
+  String get idNumberBvn => 'Your 11-digit BVN';
+
+  @override
+  String get idNumberNin => 'Your 11-digit NIN';
+
+  @override
+  String get idPrivacyNote =>
+      'We send this number only to the checking service, once. We never keep it.';
+
+  @override
+  String get idCheckButton => 'Check my identity';
+
+  @override
+  String get idChecking => 'Checking';
+
+  @override
+  String get idFailedBody =>
+      'We couldn\'t confirm your details. Check the number and that your bank name matches, then try again. If it still doesn\'t work, contact support.';
+
+  @override
+  String get idCheckTryLater =>
+      'The check didn\'t finish. Please try again in a few minutes.';
+
+  @override
+  String get idPassedTitle => 'You\'re verified';
+
+  @override
+  String get idPassedBody => 'Thanks. You can now make larger withdrawals.';
+
+  @override
+  String get idBackToWithdraw => 'Back to withdraw';
+
+  @override
+  String get idPendingTitle => 'We\'re checking';
+
+  @override
+  String get idPendingBody =>
+      'This can take a few minutes. Come back to withdraw once it\'s done.';
+
+  @override
   String get signOut => 'Sign out';
 
   @override

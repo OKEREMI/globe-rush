@@ -5,6 +5,10 @@ import 'package:app/features/help/help_screen.dart';
 import 'package:app/features/help/privacy_screen.dart';
 import 'package:app/features/help/support_contact.dart';
 import 'package:app/features/profile/profile_screen.dart';
+import 'package:app/features/wallet/verify_identity_screen.dart';
+import 'package:app/features/wallet/wallet_store.dart';
+import 'package:app/features/wallet/withdraw_screen.dart';
+import 'package:app/features/wallet/withdrawal_status_screen.dart';
 import 'package:app/l10n/generated/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'golden/m7a_golden_test.dart' show home;
+import 'm5_test.dart' show loaded, moneyServer, walletJson;
 import 'm7a_test.dart' show pumpApp;
 import 'support/test_app.dart';
 
@@ -49,6 +54,44 @@ Future<AppServices> m7bServices(WidgetTester tester, {bool adult = true, Map<Str
   await tester.runAsync(services.home.load);
   return services;
 }
+
+/// The money server plus identity answers (screen 18).
+Handler identityServer({
+  required Map<String, dynamic> status,
+  Map<String, dynamic>? afterCheck,
+  String? checkError,
+  List<Map<String, dynamic>>? checks,
+  List<Map<String, dynamic>>? withdrawals,
+}) {
+  final money = moneyServer(withdrawalBodies: withdrawals ?? []);
+  var current = status;
+  return (path, body) {
+    switch (path) {
+      case '/v1/identity':
+        return jsonResponse(current);
+      case '/v1/identity/check':
+        checks?.add(body);
+        if (checkError != null) return errorResponse(checkError, checkError == 'identity_unavailable' ? 503 : 502);
+        current = afterCheck ?? current;
+        return jsonResponse(current);
+      case '/v1/withdrawals':
+        // The first try needs a check; after it passes the same request goes through.
+        if (current['status'] != 'passed') {
+          withdrawals?.add(body);
+          return errorResponse('id_check_required', 409);
+        }
+        return money(path, body);
+    }
+    return money(path, body);
+  };
+}
+
+Map<String, dynamic> idStatus({String status = 'none', bool available = false}) => {
+  'status': status,
+  'checked_at': null,
+  'required_above_kobo': 500000,
+  'available': available,
+};
 
 void main() {
   final l10n = AppLocalizationsEn();
@@ -217,12 +260,116 @@ void main() {
     test('the summary promises nothing the app does not do', () {
       // The Privacy screen says we never ask for these: keep the manifest honest.
       final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-      for (final permission in ['CONTACTS', 'CAMERA', 'RECORD_AUDIO', 'LOCATION', 'READ_MEDIA', 'READ_EXTERNAL_STORAGE']) {
+      for (final permission in [
+        'CONTACTS',
+        'CAMERA',
+        'RECORD_AUDIO',
+        'LOCATION',
+        'READ_MEDIA',
+        'READ_EXTERNAL_STORAGE',
+      ]) {
         expect(manifest, isNot(contains(permission)), reason: 'Privacy screen promises no $permission');
       }
       expect(l10n.privacyNeverPermissions, contains('contacts'));
       expect(l10n.privacyEventsBody, contains('only to our own server'));
       expect(l10n.privacyAdsBody, contains('not personalised'));
+    });
+  });
+
+  group('Verify identity (M7b step 3, screen 18)', () {
+    Future<void> open(WidgetTester tester, Handler handler) async {
+      final services = await loaded(tester, FakeServer(handler));
+      await pumpApp(tester, VerifyIdentityScreen(services: services), height: 1400);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump();
+    }
+
+    testWidgets('no checking service yet: says so plainly, with the amount, and offers a smaller withdrawal', (
+      tester,
+    ) async {
+      await open(tester, identityServer(status: idStatus()));
+      expect(find.byKey(const Key('id-not-available')), findsOneWidget);
+      expect(find.textContaining('₦5,000 or more'), findsOneWidget);
+      expect(find.byKey(const Key('id-number')), findsNothing);
+      expect(find.byKey(const Key('id-smaller-amount')), findsOneWidget);
+      expect(find.byKey(const Key('help-link')), findsOneWidget);
+    });
+
+    testWidgets('with a service: the button waits for 11 digits, then a passed check says so', (tester) async {
+      final checks = <Map<String, dynamic>>[];
+      await open(
+        tester,
+        identityServer(
+          status: idStatus(available: true),
+          afterCheck: idStatus(status: 'passed', available: true),
+          checks: checks,
+        ),
+      );
+      FilledButton button() => tester.widget<FilledButton>(find.byKey(const Key('id-check')));
+      expect(button().onPressed, isNull);
+      await tester.tap(find.byKey(const Key('id-type-nin')));
+      await tester.enterText(find.byKey(const Key('id-number')), '1234567890');
+      await tester.pump();
+      expect(button().onPressed, isNull);
+      await tester.enterText(find.byKey(const Key('id-number')), '12345678901');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('id-check')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump();
+      expect(checks, [
+        {'id_type': 'nin', 'id_number': '12345678901'},
+      ]);
+      expect(find.byKey(const Key('id-passed')), findsOneWidget);
+    });
+
+    testWidgets('a failed check explains calmly and lets the player try again', (tester) async {
+      await open(tester, identityServer(status: idStatus(status: 'failed', available: true)));
+      expect(find.byKey(const Key('id-failed')), findsOneWidget);
+      expect(find.byKey(const Key('id-number')), findsOneWidget);
+    });
+
+    testWidgets('a provider error keeps the form and asks to try again later', (tester) async {
+      await open(tester, identityServer(status: idStatus(available: true), checkError: 'identity_provider_error'));
+      await tester.enterText(find.byKey(const Key('id-number')), '12345678901');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('id-check')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump();
+      expect(find.text(l10n.idCheckTryLater), findsOneWidget);
+      expect(find.byKey(const Key('id-number')), findsOneWidget);
+    });
+
+    testWidgets('Withdraw opens the check when needed; once passed, the same withdrawal is sent again', (tester) async {
+      final tries = <Map<String, dynamic>>[];
+      final handler = identityServer(
+        status: idStatus(available: true),
+        afterCheck: idStatus(status: 'passed', available: true),
+        withdrawals: tries,
+      );
+      final services = await loaded(tester, FakeServer(handler));
+      await pumpApp(
+        tester,
+        WithdrawScreen(services: services, wallet: WalletData.fromJson(walletJson())),
+        height: 1400,
+      );
+      await tester.enterText(find.byKey(const Key('amount')), '400');
+      await tester.tap(find.byKey(const Key('confirm-withdrawal')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(find.byType(VerifyIdentityScreen), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('id-number')), '12345678901');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('id-check')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('id-back-to-withdraw')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(find.byType(WithdrawalStatusScreen), findsOneWidget);
+      // The refused try and the resend: the same key, so it can never pay twice.
+      expect(tries, hasLength(2));
+      expect(tries[0]['idempotency_key'], tries[1]['idempotency_key']);
+      expect(tries[1]['amount_rp'], 400);
     });
   });
 }

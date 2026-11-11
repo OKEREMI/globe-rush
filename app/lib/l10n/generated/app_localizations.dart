@@ -1486,6 +1486,132 @@ abstract class AppLocalizations {
   /// **'This is a short summary. The full Privacy Policy will be added here before launch.'**
   String get privacyDraftNote;
 
+  /// No description provided for @verifyIdentityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify identity'**
+  String get verifyIdentityTitle;
+
+  /// No description provided for @idWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals of ₦{amount} or more need one extra check of your identity, to keep your money safe.'**
+  String idWhy(String amount);
+
+  /// No description provided for @idWhyNoAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger withdrawals need one extra check of your identity, to keep your money safe.'**
+  String get idWhyNoAmount;
+
+  /// No description provided for @idNotReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This check isn\'t ready yet'**
+  String get idNotReadyTitle;
+
+  /// No description provided for @idNotReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re still setting it up. You can withdraw a smaller amount now.'**
+  String get idNotReadyBody;
+
+  /// No description provided for @idSmallerAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw a smaller amount'**
+  String get idSmallerAmount;
+
+  /// No description provided for @idTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check with'**
+  String get idTypeLabel;
+
+  /// No description provided for @idTypeBvn.
+  ///
+  /// In en, this message translates to:
+  /// **'BVN'**
+  String get idTypeBvn;
+
+  /// No description provided for @idTypeNin.
+  ///
+  /// In en, this message translates to:
+  /// **'NIN'**
+  String get idTypeNin;
+
+  /// No description provided for @idNumberBvn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your 11-digit BVN'**
+  String get idNumberBvn;
+
+  /// No description provided for @idNumberNin.
+  ///
+  /// In en, this message translates to:
+  /// **'Your 11-digit NIN'**
+  String get idNumberNin;
+
+  /// No description provided for @idPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We send this number only to the checking service, once. We never keep it.'**
+  String get idPrivacyNote;
+
+  /// No description provided for @idCheckButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check my identity'**
+  String get idCheckButton;
+
+  /// No description provided for @idChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking'**
+  String get idChecking;
+
+  /// No description provided for @idFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t confirm your details. Check the number and that your bank name matches, then try again. If it still doesn\'t work, contact support.'**
+  String get idFailedBody;
+
+  /// No description provided for @idCheckTryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'The check didn\'t finish. Please try again in a few minutes.'**
+  String get idCheckTryLater;
+
+  /// No description provided for @idPassedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re verified'**
+  String get idPassedTitle;
+
+  /// No description provided for @idPassedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. You can now make larger withdrawals.'**
+  String get idPassedBody;
+
+  /// No description provided for @idBackToWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to withdraw'**
+  String get idBackToWithdraw;
+
+  /// No description provided for @idPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re checking'**
+  String get idPendingTitle;
+
+  /// No description provided for @idPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This can take a few minutes. Come back to withdraw once it\'s done.'**
+  String get idPendingBody;
+
   /// No description provided for @signOut.
   ///
   /// In en, this message translates to:
