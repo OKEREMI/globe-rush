@@ -7,6 +7,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../home/home_screen.dart';
+import '../help/help_screen.dart';
 import '../prizes/prize_details_screen.dart';
 import '../referrals/invite_screen.dart';
 import 'money.dart';
@@ -35,6 +36,10 @@ class _WalletTabState extends State<WalletTab> {
   bool _failed = false;
   bool _offline = false;
 
+  /// When the balance on screen is the copy kept on the phone (offline).
+  DateTime? _savedAt;
+  DateTime? _loadedAt;
+
   DateTime get _now => widget.now?.call() ?? DateTime.now();
 
   @override
@@ -51,19 +56,29 @@ class _WalletTabState extends State<WalletTab> {
         setState(() {
           _wallet = wallet;
           _failed = false;
+          _offline = false;
+          _savedAt = null;
+          _loadedAt = _now;
         });
       }
       // The balance matters most; activity can fail on its own.
       final activity = await store.activity();
       if (mounted) setState(() => _activity = activity);
     } on ApiException catch (error) {
-      if (_wallet != null) return;
-      if (mounted) {
-        setState(() {
-          _failed = true;
-          _offline = error.status == 0;
-        });
-      }
+      if (!mounted) return;
+      final offline = error.status == 0;
+      setState(() {
+        _offline = offline;
+        if (_wallet == null && offline) {
+          // Offline: show the last balance kept on the phone, marked as saved.
+          final cached = store.cachedWallet();
+          _wallet = cached?.$1;
+          _savedAt = cached?.$2;
+        } else if (offline) {
+          _savedAt ??= _loadedAt;
+        }
+        _failed = _wallet == null || offline;
+      });
     }
     widget.services.referrals.load();
   }
@@ -100,6 +115,15 @@ class _WalletTabState extends State<WalletTab> {
               ),
               const SizedBox(height: AppSpace.s4),
             ],
+            if (_savedAt != null && wallet != null) ...[
+              Text(
+                l10n.walletSavedAt(shortDateTime(_savedAt!)),
+                key: const Key('wallet-saved-at'),
+                style: AppText.caption,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpace.s3),
+            ],
             if (wallet == null && !_failed) const SkeletonBox(height: 250),
             if (wallet != null) ...[
               _balanceCard(l10n, wallet),
@@ -121,6 +145,8 @@ class _WalletTabState extends State<WalletTab> {
               padding: const EdgeInsets.all(AppSpace.s4),
               child: IconNote(icon: AppIcons.info, text: l10n.walletInfo),
             ),
+            const SizedBox(height: AppSpace.s2),
+            HelpLink(services: widget.services),
             ListenableBuilder(
               listenable: widget.services.referrals,
               builder: (context, _) => _inviteEntry(l10n),
@@ -167,8 +193,22 @@ class _WalletTabState extends State<WalletTab> {
           const SizedBox(height: AppSpace.s4),
           if (wallet.frozen)
             Text(l10n.accountFrozen, style: AppText.rowNameStrong, textAlign: TextAlign.center)
+          else if (_offline)
+            Text(
+              l10n.withdrawOffline,
+              key: const Key('withdraw-offline'),
+              style: AppText.rowNameStrong,
+              textAlign: TextAlign.center,
+            )
           else if (wallet.rate == null)
             Text(l10n.payoutsNotYet, style: AppText.rowNameStrong, textAlign: TextAlign.center)
+          else if (wallet.available == 0 && wallet.pending == 0)
+            Text(
+              l10n.walletEmpty,
+              key: const Key('wallet-empty'),
+              style: AppText.rowNameStrong,
+              textAlign: TextAlign.center,
+            )
           else
             _withdrawButton(l10n, wallet),
         ],
@@ -186,7 +226,9 @@ class _WalletTabState extends State<WalletTab> {
           const SizedBox(width: AppSpace.s3),
           Expanded(
             child: Text(
-              l10n.pendingReady(formatRp(wallet.pending), _hoursUntil(wallet.nextReleaseAt)),
+              _hoursUntil(wallet.nextReleaseAt) == 0
+                  ? l10n.pendingSoon(formatRp(wallet.pending))
+                  : l10n.pendingReady(formatRp(wallet.pending), _hoursUntil(wallet.nextReleaseAt)),
               style: AppText.rowName.copyWith(fontSize: 15),
             ),
           ),
@@ -249,14 +291,32 @@ class _WalletTabState extends State<WalletTab> {
   WalletData get wallet => _wallet!;
 
   /// A calm note while the account is being checked (M6). Never the reasons.
+  /// Tapping it opens Help (screen-flow map: "message points to Help").
   Widget _reviewNote(AppLocalizations l10n, WalletData wallet) {
-    return Container(
-      key: const Key('review-note'),
-      padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(color: AppColors.tintBlue, borderRadius: BorderRadius.circular(AppRadius.lg)),
-      child: IconNote(
-        icon: AppIcons.clock,
-        text: wallet.onHoldRp > 0 ? l10n.walletOnHold(formatRp(wallet.onHoldRp)) : l10n.walletUnderReview,
+    final text = wallet.onHoldRp > 0 ? l10n.walletOnHold(formatRp(wallet.onHoldRp)) : l10n.walletUnderReview;
+    return Semantics(
+      button: true,
+      label: '$text ${l10n.helpFaq}',
+      excludeSemantics: true,
+      onTap: () => HelpScreen.open(context, widget.services),
+      child: Material(
+        color: AppColors.tintBlue,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          key: const Key('review-note'),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: withTap(() => HelpScreen.open(context, widget.services)),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s4),
+            child: Row(
+              children: [
+                Expanded(child: IconNote(icon: AppIcons.clock, text: text)),
+                const SizedBox(width: AppSpace.s2),
+                const StrokeIcon(AppIcons.chevronRight, size: 18, color: AppColors.inkMuted),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -284,7 +344,10 @@ class _WalletTabState extends State<WalletTab> {
             ),
           ),
           const SizedBox(height: 10),
-          Text(l10n.todayRpNote(formatRp(cap)), style: AppText.bodyNote),
+          if (cap > 0 && wallet.todayRp >= cap)
+            Text(l10n.capReached, key: const Key('cap-reached'), style: AppText.bodyNote.copyWith(fontWeight: FontWeight.w700))
+          else
+            Text(l10n.todayRpNote(formatRp(cap)), style: AppText.bodyNote),
         ],
       ),
     );
@@ -354,7 +417,9 @@ class _WalletTabState extends State<WalletTab> {
                           Text(pool.title, style: AppText.rowTitle),
                           const SizedBox(height: 3),
                           Text(
-                            l10n.prizePoolLine(pool.sponsor, formatRp(pool.totalRp), shortDate(pool.periodEnd)),
+                            pool.periodStart != null && pool.periodStart!.isAfter(_now)
+                                ? l10n.prizePoolLineStarts(pool.sponsor, formatRp(pool.totalRp), shortDate(pool.periodStart!))
+                                : l10n.prizePoolLine(pool.sponsor, formatRp(pool.totalRp), shortDate(pool.periodEnd)),
                             style: AppText.bodyNote,
                           ),
                         ],

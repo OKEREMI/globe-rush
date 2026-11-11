@@ -5,6 +5,7 @@ import { Redis } from 'ioredis';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { buildApp } from '../../app.js';
+import { EVENT_NAMES } from './profile.routes.js';
 import { ADULT, NOT_YET_ADULT, appPool, insertUser } from '../../test/db.js';
 import { encryptPhone } from '../auth/phone.js';
 import { getLiveConfig } from '../config/config.service.js';
@@ -188,8 +189,15 @@ describe('settings', () => {
 });
 
 describe('events', () => {
-  it('stores allowed events', async () => {
+  /** A player who accepted the Terms and Privacy Policy at sign-up. */
+  async function consented() {
     const userId = await insertUser(pool, ADULT);
+    await pool.query(`INSERT INTO user_consents (user_id, document, version) VALUES ($1, 'terms', 'test'), ($1, 'privacy', 'test')`, [userId]);
+    return userId;
+  }
+
+  it('stores allowed events', async () => {
+    const userId = await consented();
     const response = await call('POST', '/v1/events', userId, {
       events: [{ name: 'round_finish', at_ms: Date.now(), props: { type: 'rotate_fit', value: 3 } }],
     });
@@ -206,8 +214,41 @@ describe('events', () => {
     expect((await call('POST', '/v1/events', userId, { events: [event] })).statusCode).toBe(400);
   });
 
-  it('feeds the retention view', async () => {
+  it('respects consent: without the Privacy Policy accepted, nothing is stored', async () => {
     const userId = await insertUser(pool, ADULT);
+    const response = await call('POST', '/v1/events', userId, { events: [{ name: 'app_open', at_ms: Date.now() }] });
+    expect(response.statusCode).toBe(204);
+    const rows = await pool.query('SELECT count(*)::int AS n FROM analytics_events WHERE user_id = $1', [userId]);
+    expect(rows.rows[0].n).toBe(0);
+  });
+
+  it.each([
+    ['a phone number', '08031234567'],
+    ['an email', 'ada@example.com'],
+    ['a full name', 'Ada Okafor'],
+    ['something long', 'a'.repeat(41)],
+  ])('refuses personal data in the type: %s', async (_label, type) => {
+    const userId = await consented();
+    const response = await call('POST', '/v1/events', userId, { events: [{ name: 'round_finish', at_ms: 1, props: { type } }] });
+    expect(response.statusCode).toBe(400);
+  });
+
+  it('accepts the codes the app really sends', async () => {
+    const userId = await consented();
+    const events = ['what_comes_next', 'greatResult', 'home:p90', 'plus_seconds'].map((type) => ({ name: 'round_finish', at_ms: 1, props: { type } }));
+    expect((await call('POST', '/v1/events', userId, { events })).statusCode).toBe(204);
+  });
+
+  it('money never comes from the app: no money event can be sent', async () => {
+    for (const name of EVENT_NAMES) expect(name).not.toMatch(/rp|credit|payout|withdraw|revenue|cash|naira|kobo|ledger|prize/);
+    const userId = await consented();
+    for (const name of ['rp_credited', 'withdrawal_paid', 'ad_revenue', 'prize_award']) {
+      expect((await call('POST', '/v1/events', userId, { events: [{ name, at_ms: 1 }] })).statusCode).toBe(400);
+    }
+  });
+
+  it('feeds the retention view', async () => {
+    const userId = await consented();
     const created = await pool.query<{ day: string }>(`SELECT (created_at AT TIME ZONE 'UTC')::date::text AS day FROM users WHERE id = $1`, [userId]);
     const nextDay = Date.parse(`${created.rows[0]!.day}T12:00:00Z`) + 86400000;
     await call('POST', '/v1/events', userId, { events: [{ name: 'app_open', at_ms: nextDay }] });

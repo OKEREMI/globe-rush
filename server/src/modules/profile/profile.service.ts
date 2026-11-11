@@ -155,6 +155,7 @@ export async function walletFor(pool: pg.Pool, input: { userId: string; nowMs: n
       sponsor: p.sponsor,
       title: p.title,
       total_rp: p.total_rp,
+      period_start: p.period_start,
       period_end: p.period_end,
     })),
   };
@@ -234,12 +235,16 @@ export async function recordEvents(
   pool: pg.Pool,
   userId: string,
   events: AnalyticsEvent[],
-): Promise<void> {
+): Promise<number> {
+  // Respect consent: only players who accepted the Privacy Policy are counted.
+  const consent = await pool.query(`SELECT 1 FROM user_consents WHERE user_id = $1 AND document = 'privacy'`, [userId]);
+  if (!consent.rowCount) return 0;
   for (const event of events) {
     await pool.query(
       'INSERT INTO analytics_events (user_id, name, props, client_at) VALUES ($1, $2, $3, $4)',
       [userId, event.name, event.props ?? {}, new Date(event.at_ms)],
     );
   }
+  return events.length;
 }
 

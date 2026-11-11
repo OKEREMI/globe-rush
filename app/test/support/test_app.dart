@@ -125,7 +125,7 @@ Future<(AppServices, InMemoryTokenStore)> buildServices(
         pollEvery: Duration.zero,
       ),
       boosts: BoostStore(auth),
-      wallet: WalletStore(auth),
+      wallet: WalletStore(auth, prefs),
       referrals: ReferralStore(auth, prefs, installReferrer ?? NoInstallReferrer()),
       prizes: PrizeStore(auth),
       notices: NoticesStore(auth, prefs),

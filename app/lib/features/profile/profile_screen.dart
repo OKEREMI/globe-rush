@@ -11,6 +11,8 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_messages.dart';
 import '../auth/welcome_screen.dart';
+import '../help/help_screen.dart';
+import '../help/privacy_screen.dart';
 import '../home/home_screen.dart';
 import '../home/home_store.dart';
 import '../tutorial/tutorial_screen.dart';
@@ -23,9 +25,12 @@ class ProfileScreen extends StatelessWidget {
 
   final AppServices services;
 
-  void _comingSoon(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
+  /// Privacy can ask to delete the account; the same flow as the button below.
+  Future<void> _openPrivacy(BuildContext context) async {
+    final action = await Navigator.of(context).push<PrivacyAction>(
+      MaterialPageRoute<PrivacyAction>(builder: (_) => PrivacyScreen(services: services)),
+    );
+    if (action == PrivacyAction.deleteAccount && context.mounted) await _deleteAccount(context);
   }
 
   void _replayTutorial(BuildContext context) {
@@ -89,6 +94,7 @@ class ProfileScreen extends StatelessWidget {
     services.boosts.clear();
     services.referrals.clear();
     services.notices.clear();
+    await services.wallet.clear();
   }
 
   Future<bool?> _confirmLoss(BuildContext context, int waiting) {
@@ -173,7 +179,8 @@ class ProfileScreen extends StatelessWidget {
                       ? l10n.versionOnly(_appVersion)
                       : l10n.versionLine(_appVersion, data.phoneLast4),
                   textAlign: TextAlign.center,
-                  style: AppText.fine,
+                  // 12 px medium: 11 px thin text is too faint for older eyes.
+                  style: AppText.fine.copyWith(fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w500),
                 ),
               ],
             );
@@ -189,6 +196,7 @@ class ProfileScreen extends StatelessWidget {
         Semantics(
           button: true,
           label: l10n.back,
+          onTap: withTap(() => Navigator.of(context).pop()),
           excludeSemantics: true,
           child: GestureDetector(
             key: const Key('profile-back'),
@@ -414,21 +422,26 @@ class ProfileScreen extends StatelessWidget {
             key: const Key('replay-tutorial'),
           ),
           _divider(),
+          // English only in v1: a plain line, no picker (decision M7b).
           _link(
             AppIcons.globe,
             l10n.language,
             AppColors.tintBlue,
             AppColors.brandBlue,
-            () => _comingSoon(context),
+            null,
             subtitle: l10n.languageEnglish,
+            key: const Key('profile-language'),
           ),
           _divider(),
+          // Not built yet: said honestly, not a button that leads nowhere.
           _link(
             AppIcons.trophy,
             l10n.avatarsBadges,
             AppColors.tintOrange,
             AppColors.cashOutOrange,
-            () => _comingSoon(context),
+            null,
+            subtitle: l10n.comingSoon,
+            key: const Key('profile-avatars'),
           ),
           _divider(),
           _link(
@@ -436,7 +449,8 @@ class ProfileScreen extends StatelessWidget {
             l10n.privacyData,
             AppColors.tintBlue,
             AppColors.brandBlue,
-            () => _comingSoon(context),
+            () => _openPrivacy(context),
+            key: const Key('profile-privacy'),
           ),
           _divider(),
           _link(
@@ -444,7 +458,8 @@ class ProfileScreen extends StatelessWidget {
             l10n.helpFaq,
             AppColors.tintBlue,
             AppColors.brandBlue,
-            () => _comingSoon(context),
+            () => HelpScreen.open(context, services),
+            key: const Key('profile-help'),
           ),
         ],
       ),
@@ -494,6 +509,7 @@ class ProfileScreen extends StatelessWidget {
     return Semantics(
       toggled: value,
       label: title,
+      onTap: withTap(() => onChanged(!value)),
       excludeSemantics: true,
       child: InkWell(
         key: Key('toggle-$id'),
@@ -519,25 +535,24 @@ class ProfileScreen extends StatelessWidget {
     String title,
     Color tint,
     Color color,
-    VoidCallback onTap, {
+    VoidCallback? onTap, {
     String? subtitle,
     Key? key,
   }) {
-    return InkWell(
-      key: key,
-      onTap: withTap(onTap),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            _iconTile(icon, tint, color),
-            const SizedBox(width: AppSpace.s3),
-            _rowText(title, subtitle),
-            const StrokeIcon(AppIcons.chevronRight, size: 18, color: AppColors.inkMuted),
-          ],
-        ),
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          _iconTile(icon, tint, color),
+          const SizedBox(width: AppSpace.s3),
+          _rowText(title, subtitle),
+          if (onTap != null) const StrokeIcon(AppIcons.chevronRight, size: 18, color: AppColors.inkMuted),
+        ],
       ),
     );
+    // Without an action it is a plain line of information: no chevron, not a button.
+    if (onTap == null) return MergeSemantics(key: key, child: row);
+    return InkWell(key: key, onTap: withTap(onTap), child: row);
   }
 
   Widget _signOutButton(BuildContext context, AppLocalizations l10n) {

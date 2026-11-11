@@ -80,6 +80,8 @@ export interface CountryConfig {
       network_retention_days: number;
     };
   };
+  /** Shown in the app's Help screen. */
+  support: { email: string; whatsapp: string | null };
   rate_limits: {
     round_starts_per_minute: number;
     round_submits_per_minute: number;
@@ -233,6 +235,10 @@ export const countryConfigSchema = strictObject({
       shared_network_hours: { type: 'integer', minimum: 1 },
       network_retention_days: { type: 'integer', minimum: 1, maximum: 365 },
     }),
+  }),
+  support: strictObject({
+    email: { type: 'string', pattern: '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$', maxLength: 200 },
+    whatsapp: { type: ['string', 'null'], pattern: '^\\+[0-9]{8,15}$' },
   }),
   rate_limits: strictObject({
     round_starts_per_minute: { type: 'integer', minimum: 1 },

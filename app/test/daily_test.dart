@@ -118,7 +118,7 @@ void main() {
   group('share text', () {
     const grid = ['fast', 'slow', 'wrong', 'fast', 'fast', 'fast', 'fast', 'fast', 'fast', 'fast', 'fast', 'fast', 'fast', 'fast', 'wrong'];
     String text() => shareText(
-      number: 142,
+      title: 'Globe Rush #142',
       grid: grid,
       rankTimeMs: 72000,
       correct: 13,

@@ -8,6 +8,8 @@ import { authenticatedUserId } from '../auth/auth.routes.js';
 import { AuthError } from '../auth/auth.errors.js';
 import { configForUser } from '../config/config.service.js';
 import type { StaffGuard } from '../staff/staff.routes.js';
+import { NotAvailableIdentityProvider } from '../../providers/identity/identity.provider.js';
+import { checkIdentity, identityStatus } from './identity.service.js';
 import { addBankDestination, airtimeDestination, legalNameOf, listDestinations } from './destinations.service.js';
 import { financeSummary, recordAdIncome,
   editAdIncome, recordSponsorPayment } from './finance.service.js';
@@ -90,6 +92,44 @@ export function registerPayoutRoutes(app: FastifyInstance, deps: PayoutRouteDeps
         bankCode: body.bank_code,
         accountNumber: body.account_number,
         legalName: body.legal_name,
+      });
+    },
+  );
+
+  // Verify identity (screen 18). Until a provider is chosen, "available" is
+  // false and a check answers 503 identity_unavailable.
+  const identity = deps.payouts.identity ?? new NotAvailableIdentityProvider();
+
+  app.get('/v1/identity', async (request) => {
+    const userId = await authenticatedUserId(request, jwtSecret);
+    return identityStatus(pool, identity, userId);
+  });
+
+  app.post<{ Body: { id_type: 'bvn' | 'nin'; id_number: string } }>(
+    '/v1/identity/check',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['id_type', 'id_number'],
+          properties: {
+            id_type: { type: 'string', enum: ['bvn', 'nin'] },
+            // BVN and NIN are both 11 digits.
+            id_number: { type: 'string', pattern: '^[0-9]{11}$' },
+          },
+        },
+      },
+    },
+    async (request) => {
+      const userId = await authenticatedUserId(request, jwtSecret);
+      const config = await configForUser(pool, userId);
+      await enforceLimit(request, { name: 'identity-check', subject: userId, max: config.rate_limits.payout_checks_per_hour, windowSeconds: 3600 });
+      return checkIdentity(pool, { provider: identity, payoutKey: deps.payouts.payoutKey }, {
+        userId,
+        idType: request.body.id_type,
+        idNumber: request.body.id_number,
+        nowMs: now(),
       });
     },
   );

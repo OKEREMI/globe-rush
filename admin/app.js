@@ -63,6 +63,7 @@ const pages = {
   pools: { title: 'Prize pools', role: 'viewer', render: poolsPage },
   sponsors: { title: 'Sponsors', role: 'viewer', render: sponsorsPage },
   finance: { title: 'Money in and out', role: 'viewer', render: financePage },
+  metrics: { title: 'Metrics', role: 'viewer', render: metricsPage },
   adjustments: { title: 'Adjustments', role: 'viewer', render: adjustmentsPage },
   config: { title: 'Country config', role: 'viewer', render: configPage },
   daily: { title: 'Daily Puzzle', role: 'viewer', render: dailyPage },
@@ -775,6 +776,57 @@ function editIncome(editor, d) {
   );
   editor.replaceChildren(h('div', { class: 'card' }, h('h2', { class: 'flush' }, `Correct AdMob income for ${d.day}`), form));
   editor.scrollIntoView?.({ block: 'nearest' });
+}
+
+// ---------------------------------------------------------------- metrics
+
+/** A share in basis points as a percentage ("—" when there is nothing to divide). */
+const share = (bp) => (bp === null || bp === undefined ? '—' : `${(bp / 100).toFixed(1)}%`);
+
+/**
+ * Daily metrics (prompt 20, docs/analytics-plan.md). First-party only; money
+ * figures come from server records, never from the app.
+ */
+async function metricsPage(_arg, params) {
+  const range = new URLSearchParams({ country: 'NG' });
+  for (const name of ['from', 'to']) if (params.get(name)) range.set(name, params.get(name));
+  const m = await api('GET', `/admin/metrics?${range}`);
+  const t = m.totals;
+  const over = t.payout_ratio_bp !== null && t.payout_ratio_bp > 4000;
+  const stat = (label, value, warn) => h('div', { class: `stat ${warn ? 'warn' : ''}` }, h('div', { class: 'k' }, label), h('div', { class: 'v' }, value));
+  page(
+    'Metrics',
+    h('p', { class: 'muted' }, 'Counted from our own records only: no outside analytics. Money comes from server records (ad income you enter, verified ad callbacks, the ledger and paid withdrawals), never from the app.'),
+    h('h2', {}, `${day(m.from)} to ${day(m.to)}`),
+    toolbar({ params, dates: 'Show days' }),
+    h('div', { class: 'stats' },
+      stat('Payout ratio (target 40% or less)', share(t.payout_ratio_bp), over),
+      stat('Ad income per active player a day', naira(t.ad_income_per_active_day_kobo)),
+      stat('Rewarded videos per active player a day', t.rewarded_views_per_active_day_x100 === null ? '—' : (t.rewarded_views_per_active_day_x100 / 100).toFixed(2)),
+      stat('Sponsor money (kept separate)', naira(t.sponsor_kobo)),
+      stat('Day 1 return', share(t.d1_bp)),
+      stat('Day 30 return', share(t.d30_bp)),
+      stat('Day 30 return, never withdrew', share(t.d30_never_withdrew_bp)),
+      stat('Invites that qualified', share(t.referral_qualified_bp)),
+      stat('Ad-free pass', 'Not in v1')),
+    over ? h('div', { class: 'msg err' }, 'Payouts are over 40% of ad income for these days.') : '',
+    h('h2', {}, 'Each day'),
+    table(['Day', '#Active players', '#New', '#Rounds', '#Rewarded videos', '#RP earned', '#Ad income', '#Per active player', '#Payouts paid', '#Invites joined', '#Qualified', '#Blocked'],
+      m.days.map((d) => h('tr', {},
+        h('td', {}, d.day), h('td', { class: 'num' }, num(d.active_players)), h('td', { class: 'num' }, num(d.new_players)),
+        h('td', { class: 'num' }, num(d.rounds)), h('td', { class: 'num' }, num(d.rewarded_views)), h('td', { class: 'num' }, num(d.rp_earned)),
+        h('td', { class: 'num' }, naira(d.ad_income_kobo)), h('td', { class: 'num' }, naira(d.ad_income_per_active_kobo)),
+        h('td', { class: 'num' }, naira(d.payouts_kobo)), h('td', { class: 'num' }, num(d.referrals_joined)),
+        h('td', { class: 'num' }, num(d.referrals_qualified)), h('td', { class: 'num' }, num(d.referrals_blocked))))),
+    h('h2', {}, 'Return by sign-up day'),
+    h('p', { class: 'muted' }, 'Players who signed up on a day and came back exactly 1, 7 or 30 days later (opened the app or played). Day 30 shows once 30 days have passed.'),
+    table(['Signed up', '#Players', '#Day 1', '#Day 7', '#Day 30', '#Never withdrew', '#Day 30, never withdrew'],
+      m.cohorts.map((c) => h('tr', {},
+        h('td', {}, c.cohort), h('td', { class: 'num' }, num(c.players)), h('td', { class: 'num' }, num(c.d1)), h('td', { class: 'num' }, num(c.d7)),
+        h('td', { class: 'num' }, c.d30_complete ? num(c.d30) : 'not yet'), h('td', { class: 'num' }, num(c.never_withdrew)),
+        h('td', { class: 'num' }, c.d30_complete ? num(c.d30_never_withdrew) : 'not yet'))),
+      'No sign-ups in these days.'),
+  );
 }
 
 // ---------------------------------------------------------------- adjustments

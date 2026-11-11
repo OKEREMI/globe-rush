@@ -196,4 +196,72 @@ Globe Rush is a free-to-play mobile puzzle game launching in Nigeria (Android). 
 18. When a player deletes their account with points below the minimum payout, we warn them and the points are forfeited (recorded in our ledger). At or above the minimum we offer "Withdraw first". Is forfeiting a small balance on deletion allowed, and what must the warning say?
 19. In the bank picker, may we show each bank's logo beside its name (OPay, PalmPay, Moniepoint, Kuda, GTBank, Access Bank, Zenith Bank, First Bank, UBA), so players pick the right bank to be paid into? The logos are the banks' trademarks; we would show them only to identify where the player's money goes, never to suggest a partnership. Do we need each bank's written permission, and must the logo files come from the bank (brand kit) rather than its website? Until you answer, every bank shows a coloured circle with its initials (flag `bank_logos`, off).
 
+20. Please review the player-facing Help & FAQ and Privacy summary below (draft wording, in the app now). Is anything inaccurate, missing or risky under the Nigeria Data Protection Act or consumer rules? In particular: is the privacy summary enough until the full Privacy Policy is ready, may we say "as the law requires" about keeping payment records after deletion, and how quickly must we answer a request for a copy of a player's data? The numbers shown come from our settings and can change (daily cap 300 RP, review 24 hours, first withdrawal 72 hours, network records 90 days).
+
+```text
+HELP & FAQ
+
+Quick answers to common questions. Tap a question to see the answer.
+
+Q: How do I earn Reward Points?
+A: You earn a few RP from rounds, streaks and challenges, up to 300 RP a day. Prize pool wins are extra and don't count toward this limit.
+
+Q: Why are my points pending?
+A: New RP waits 24 hours while we check it, then you can withdraw it. Your very first withdrawal also waits 72 hours. This keeps everyone's points safe.
+
+Q: Do videos give me points?
+A: No. Watching a video gives you a boost, like +10 seconds or a hint, or a new look. A round where you use a boost earns XP, not RP, and doesn't count for prizes.
+
+Q: How do I cash out?
+A: Open Wallet and tap Cash out. You can get a bank transfer (OPay and PalmPay count as banks) or airtime. Airtime only goes to the phone number you signed up with. Bank transfer has a higher minimum.
+
+Q: My withdrawal was returned. What now?
+A: If a payment can't be completed, your RP goes back to your wallet by itself. Check your account details and try again.
+
+Q: Why is RP worth different amounts in other countries?
+A: What RP is worth follows what advertisers pay in each country, so it can be very different from place to place, sometimes ten times different. Your wallet always shows what your RP is worth in naira.
+
+Q: My account is being reviewed. What does that mean?
+A: Sometimes we take a closer look at an account to keep things fair for everyone. You can keep playing and earning XP. A person checks, usually within a day or two, and then everything carries on as normal.
+
+Q: Can I play without internet?
+A: Yes. Quick Rounds work offline. Your XP shows straight away, and anything else is added once you're back online and your rounds are checked. Offline rounds don't count for prizes.
+
+Q: What is the Daily Puzzle?
+A: One puzzle for everyone in the world, new every day at 1:00 am Nigeria time. You get one scored try, and the fastest correct answers rank highest.
+
+Q: Who can win cash and prizes?
+A: Cash rewards and prizes are for players aged 18 and over. Younger players play for XP and fun, and have no wallet.
+
+Q: Can I make the game easier to read or calmer?
+A: Yes. In Profile, turn on Large text for bigger words and buttons, or Calm mode to practise without a timer, with softer effects and fewer ads.
+
+Still need help? Email us and we'll reply as soon as we can. Tell us the last 4 digits of your phone number so we can find your account. (support@playgloberush.com)
+We will never ask for your PIN, password or SMS code. Never share them with anyone.
+
+PRIVACY AND DATA
+
+A short, plain summary of what Globe Rush keeps about you, and why.
+
+What we keep:
+- Your phone number: To sign you in with a code by SMS, and to send airtime only to you.
+- Your age: To decide whether cash rewards and prizes are on for you. Under 18, they are always off.
+- How you play: Your rounds, answers and timings, so our server can score them and keep the game fair.
+- Fair-play checks: A scrambled code for your phone and for your internet address, so one person can't run many accounts. Address codes are deleted after 90 days.
+- Payout details: Only when you add a bank account. We check the account name with your bank, and the app shows only the last 4 digits.
+- Simple counts: A few events, like "round finished", sent only to our own server, with no names or phone numbers. We use no other analytics companies.
+- Ads: Google AdMob shows the ads and may use your phone's advertising ID. Players under 18 only get family-friendly ads that are not personalised.
+
+What we never do:
+- We never sell your data.
+- We never ask for your contacts, photos, camera, microphone or location.
+- We never show your phone number to other players. Leaderboards show only the name you choose.
+
+Your choices:
+- A copy of your data: Email us to ask for a copy of your data, or to correct it.
+- Delete your account: This removes your name and phone number. Records of points and payments are kept without them, as the law requires.
+
+This is a short summary. The full Privacy Policy will be added here before launch.
+```
+
 When the answers come back, update rows S1, S2, E2, E4 and E8 and `TBD_MIN_AGE` in `decisions.md` and `CLAUDE.md`, and the Regulation risk in `prd.md`.

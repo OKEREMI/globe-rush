@@ -10,7 +10,7 @@ String formatClock(int milliseconds) {
 /// The shared result. It carries only speed and right-or-wrong per item, so it
 /// can never reveal an answer.
 String shareText({
-  required int number,
+  required String title,
   required List<String> grid,
   required int rankTimeMs,
   required int correct,
@@ -23,7 +23,7 @@ String shareText({
     rows.add(grid.sublist(start, end).map((mark) => _marks[mark]!).join());
   }
   return [
-    'Globe Rush #$number',
+    title,
     ...rows,
     '${formatClock(rankTimeMs)} · $correct/${grid.length} · $streakLine',
     link,

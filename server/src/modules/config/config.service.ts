@@ -122,6 +122,9 @@ export function toPublicConfig(config: CountryConfig) {
       min_correct: config.rewards.xp_min_correct,
     },
     flags: config.flags,
+    support: config.support,
+    // For the Privacy screen: how long network records are kept (the rest of risk stays private).
+    network_retention_days: config.risk.accounts.network_retention_days,
   };
 }
 

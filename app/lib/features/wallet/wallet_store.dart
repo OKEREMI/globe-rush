@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../core/network/api_client.dart';
 import '../auth/auth_controller.dart';
 import '../rounds/engine/generators.dart' show Json;
@@ -40,12 +44,14 @@ class PrizePoolLine {
       sponsor = json['sponsor'] as String,
       title = json['title'] as String,
       totalRp = json['total_rp'] as int,
+      periodStart = json['period_start'] == null ? null : DateTime.parse(json['period_start'] as String),
       periodEnd = DateTime.parse(json['period_end'] as String);
 
   final String id;
   final String sponsor;
   final String title;
   final int totalRp;
+  final DateTime? periodStart;
   final DateTime periodEnd;
 }
 
@@ -154,12 +160,52 @@ DateTime? _date(Object? value) => value == null ? null : DateTime.parse(value as
 
 /// Talks to the wallet and payout endpoints. The server decides everything;
 /// this only carries requests (rule 2).
+/// Verify identity (screen 18): the check status and whether checks exist yet.
+class IdentityStatus {
+  IdentityStatus.fromJson(Json json)
+    : status = json['status'] as String,
+      requiredAboveKobo = json['required_above_kobo'] as int?,
+      available = json['available'] as bool;
+
+  /// none, pending, passed or failed.
+  final String status;
+
+  /// Withdrawals at or above this need a passed check; null means never.
+  final int? requiredAboveKobo;
+
+  /// False until a checking service is set up (decision S2).
+  final bool available;
+}
+
 class WalletStore {
-  WalletStore(this._auth);
+  WalletStore(this._auth, [this._prefs]);
 
   final AuthController _auth;
 
-  Future<WalletData> wallet() async => WalletData.fromJson((await _auth.authorizedGet('/v1/wallet'))!);
+  /// Keeps the last balance so the wallet can show it offline (never acted on:
+  /// Withdraw stays disabled until the server answers again).
+  final SharedPreferences? _prefs;
+  static const _cacheKey = 'wallet_cache';
+
+  Future<WalletData> wallet() async {
+    final body = (await _auth.authorizedGet('/v1/wallet'))!;
+    await _prefs?.setString(_cacheKey, jsonEncode({'saved_ms': DateTime.now().millisecondsSinceEpoch, 'body': body}));
+    return WalletData.fromJson(body);
+  }
+
+  /// The last balance kept on the phone, with when it was saved.
+  (WalletData, DateTime)? cachedWallet() {
+    final text = _prefs?.getString(_cacheKey);
+    if (text == null) return null;
+    final saved = jsonDecode(text) as Json;
+    return (
+      WalletData.fromJson(saved['body'] as Json),
+      DateTime.fromMillisecondsSinceEpoch(saved['saved_ms'] as int),
+    );
+  }
+
+  /// Forgets the kept balance (sign-out and account deletion).
+  Future<void> clear() async => _prefs?.remove(_cacheKey);
 
   Future<List<ActivityItem>> activity() async {
     final body = await _auth.authorizedGet('/v1/wallet/activity');
@@ -205,6 +251,12 @@ class WalletStore {
     });
     return Withdrawal.fromJson(body!);
   }
+
+  Future<IdentityStatus> identity() async => IdentityStatus.fromJson((await _auth.authorizedGet('/v1/identity'))!);
+
+  /// Sends the BVN or NIN for one check. The number is never kept on the phone.
+  Future<IdentityStatus> checkIdentity({required String idType, required String idNumber}) async =>
+      IdentityStatus.fromJson((await _auth.authorizedPost('/v1/identity/check', {'id_type': idType, 'id_number': idNumber}))!);
 
   Future<Withdrawal> withdrawal(String id) async =>
       Withdrawal.fromJson((await _auth.authorizedGet('/v1/withdrawals/$id'))!);

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
+import type { IdentityProvider } from '../../providers/identity/identity.provider.js';
 import { withTransaction } from '../../db/postgres.js';
 import { AuthError } from '../auth/auth.errors.js';
 import type { CountryConfig } from '../config/config.schema.js';
@@ -23,6 +24,8 @@ export interface PayoutDeps extends DestinationKeys {
   providers: Record<string, PayoutProvider>;
   /** Cached bank lists (24 hours, last good copy kept). One is made if missing. */
   banks?: BankDirectory;
+  /** BVN/NIN checks above a set amount (S2); "not available" when missing. */
+  identity?: IdentityProvider;
 }
 
 export type WithdrawalStatus =

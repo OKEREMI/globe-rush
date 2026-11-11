@@ -104,7 +104,13 @@ class _PrizeDetailsScreenState extends State<PrizeDetailsScreen> {
                 Text(pool.title, style: AppText.heading),
                 const SizedBox(height: 8),
                 Text(l10n.prizePoolTotal(formatRp(pool.totalRp)), style: AppText.bodyStrong),
-                Text(l10n.prizeEnds(shortDateTime(pool.periodEnd)), style: AppText.rowName.copyWith(color: const Color(0xFF6B3300))),
+                Text(
+                  pool.notStartedAt(DateTime.now())
+                      ? l10n.prizeNotStarted(shortDateTime(pool.periodStart!))
+                      : l10n.prizeEnds(shortDateTime(pool.periodEnd)),
+                  key: const Key('prize-period'),
+                  style: AppText.rowName.copyWith(color: const Color(0xFF6B3300)),
+                ),
               ],
             ),
           ),

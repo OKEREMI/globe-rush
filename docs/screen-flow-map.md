@@ -50,6 +50,8 @@ The bottom nav (Home, Play, Ranks, Wallet) jumps to the top of each path.
 | 20 | Profile & settings | Name, age status, large text, calm mode, sound, haptics, language, cosmetics, referrals (P1), sign out, delete account | Home avatar | Needed |
 | 21 | Help & FAQ | How points work, payout times, contact support | Profile, Wallet, error messages | Needed |
 
+**Added in M7b.** Help & FAQ (21) and Verify identity (18) are built without mockups, styled like Profile, Wallet and Withdraw. Profile also opens a **Privacy and data** screen (what we keep and why, ask for a copy by email, delete account). Help and Privacy wording is a draft until the lawyer answers (outreach pack question 20).
+
 **Added in M5.** A **Referral invite** bottom sheet (mockup `Referral.png`) over the dimmed Result screen, also reached from "Invite friends" in Profile and on the Wallet tab. That entry opens an **Invite progress** list (invited, joined, verified, paid; no mockup). Sign-up gets an optional **invite code** field as a fallback to the Play Store link. The pop-up shows only after a new personal best or 3-star Result, after the Daily Puzzle, or after a payout arrives; never during play or right after an ad, not in the first 2 days, at most once every 3 days, always with "Not now".
 
 **Added in M4.** A **Game Over** screen in Quick Rounds (0 lives, time left): the puzzle is hidden, the clock stops, and it offers "Watch a video for +2 lives" or "No thanks" (offline: No thanks only). No mockup; it follows the Round and Result style.

@@ -8,6 +8,7 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../help/support_contact.dart';
 import 'auth_controller.dart';
 import 'auth_messages.dart';
 import 'code_screen.dart';
@@ -77,7 +78,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       if (error.code == 'otp_cooldown') {
         _openCodeScreen(phone);
       } else if (mounted) {
-        setState(() => _error = authErrorMessage(l10n, error));
+        final email = SupportContact.fromConfig(widget.services.config.current?.values).email;
+        setState(() => _error = authErrorMessage(l10n, error, supportEmail: email));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -317,6 +319,7 @@ class _ConsentBox extends StatelessWidget {
     return Semantics(
       checked: checked,
       label: label,
+      onTap: withTap(() => onChanged(!checked)),
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: 20,

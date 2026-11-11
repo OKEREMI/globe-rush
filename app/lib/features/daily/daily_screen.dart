@@ -165,6 +165,7 @@ class _DailyScreenState extends State<DailyScreen> with PlaysMusic {
         Semantics(
           button: true,
           label: l10n.back,
+          onTap: withTap(() => Navigator.of(context).pop()),
           excludeSemantics: true,
           child: GestureDetector(
             onTap: withTap(() => Navigator.of(context).pop()),

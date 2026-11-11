@@ -50,7 +50,7 @@ class _DailyResultScreenState extends State<DailyResultScreen> {
     final link = widget.services.config.current?.values['share_url'];
     final result = widget.result;
     return shareText(
-      number: result.number,
+      title: l10n.shareTitle(result.number),
       grid: result.grid,
       rankTimeMs: result.rankTimeMs,
       correct: result.correct,
@@ -166,6 +166,7 @@ class _DailyResultScreenState extends State<DailyResultScreen> {
     return Semantics(
       button: true,
       label: label,
+      onTap: withTap(onTap),
       excludeSemantics: true,
       child: Material(
         color: const Color(0x29FFFFFF),
@@ -222,7 +223,7 @@ class ShareCard extends StatelessWidget {
                 color: AppColors.brandBlue,
               ),
               const SizedBox(width: AppSpace.s2),
-              Text('Globe Rush #${result.number}', style: AppText.shareTitle),
+              Text(AppLocalizations.of(context).shareTitle(result.number), style: AppText.shareTitle),
             ],
           ),
           const SizedBox(height: 14),

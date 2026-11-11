@@ -8,6 +8,7 @@ import { ADULT, NOT_YET_ADULT, appPool, insertUser } from '../../test/db.js';
 import { staffHeaders, TEST_STAFF_KEY } from '../../test/staff.js';
 import { getLiveConfig, publishConfig } from '../config/config.service.js';
 import { prizeAmounts, settleDuePools, settlePool } from './prizes.service.js';
+import { walletFor } from '../profile/profile.service.js';
 
 const secret = randomBytes(32);
 const up = async () => {};
@@ -266,6 +267,17 @@ describe('players and staff', () => {
     expect(minorView.pools[0].you).toBeNull();
     const details = (await app.inject({ method: 'GET', url: `/v1/prizes/${id}`, headers: await auth(adult) })).json();
     expect(details.top[0]).toMatchObject({ rank: 1, score: 800, is_you: true });
+  });
+
+  it('the wallet lists live pools with their start, so a prize that has not started can say when (M7b states)', async () => {
+    const country = await freshCountry();
+    const adult = await player(country);
+    const start = new Date(AFTER + 86400_000).toISOString();
+    const id = await newPool(country, { period_start: start, period_end: new Date(AFTER + 7 * 86400_000).toISOString() });
+    const wallet = await walletFor(pool, { userId: adult, nowMs: AFTER });
+    const line = wallet.prize_pools.find((p) => p.id === id);
+    expect(line).toBeDefined();
+    expect(new Date(line!.period_start).toISOString()).toBe(start);
   });
 
   it('winners see a notice on Home', async () => {

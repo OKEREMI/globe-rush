@@ -9,6 +9,7 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../help/support_contact.dart';
 import '../home/home_screen.dart';
 import 'age_screen.dart';
 import 'auth_messages.dart';
@@ -95,7 +96,11 @@ class _CodeScreenState extends State<CodeScreen> {
   void _showError(ApiException error) {
     if (!mounted) return;
     setState(() {
-      _error = authErrorMessage(AppLocalizations.of(context), error);
+      _error = authErrorMessage(
+        AppLocalizations.of(context),
+        error,
+        supportEmail: SupportContact.fromConfig(widget.services.config.current?.values).email,
+      );
     });
   }
 

@@ -87,8 +87,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t start the game. Check your connection and try again.';
 
   @override
-  String get accountBanned =>
-      'This account can\'t be used. Please contact support.';
+  String accountBanned(String email) {
+    return 'This account can\'t be used. For help, email $email.';
+  }
 
   @override
   String get phoneInvalid =>
@@ -496,12 +497,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get practiceBody => 'No timer and no scores. Nothing is counted.';
 
   @override
-  String get walletAvailable => 'Available';
-
-  @override
-  String get withdrawalsComingSoon => 'Withdrawals are coming soon';
-
-  @override
   String pendingReady(String amount, int hours) {
     return '$amount RP pending · ready in $hours h';
   }
@@ -587,7 +582,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get language => 'Language';
 
   @override
-  String get languageEnglish => 'English';
+  String get languageEnglish => 'English (more languages later)';
 
   @override
   String get avatarsBadges => 'Avatars and badges';
@@ -600,6 +595,339 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comingSoon => 'Coming soon';
+
+  @override
+  String get helpIntro =>
+      'Quick answers to common questions. Tap a question to see the answer.';
+
+  @override
+  String get helpSectionMoney => 'Points and cash';
+
+  @override
+  String get helpSectionPlay => 'Playing';
+
+  @override
+  String get helpSectionContact => 'Still need help?';
+
+  @override
+  String get faqEarnQ => 'How do I earn Reward Points?';
+
+  @override
+  String faqEarnA(int cap) {
+    return 'You earn a few RP from rounds, streaks and challenges, up to $cap RP a day. Prize pool wins are extra and don\'t count toward this limit.';
+  }
+
+  @override
+  String get faqEarnANoCap =>
+      'You earn a few RP from rounds, streaks and challenges, up to a daily limit. Prize pool wins are extra and don\'t count toward this limit.';
+
+  @override
+  String get faqPendingQ => 'Why are my points pending?';
+
+  @override
+  String faqPendingA(int hours, int firstHours) {
+    return 'New RP waits $hours hours while we check it, then you can withdraw it. Your very first withdrawal also waits $firstHours hours. This keeps everyone\'s points safe.';
+  }
+
+  @override
+  String get faqPendingANoHours =>
+      'New RP waits a short time while we check it, then you can withdraw it. Your very first withdrawal waits a little longer. This keeps everyone\'s points safe.';
+
+  @override
+  String get faqVideosQ => 'Do videos give me points?';
+
+  @override
+  String get faqVideosA =>
+      'No. Watching a video gives you a boost, like +10 seconds or a hint, or a new look. A round where you use a boost earns XP, not RP, and doesn\'t count for prizes.';
+
+  @override
+  String get faqCashOutQ => 'How do I cash out?';
+
+  @override
+  String get faqCashOutA =>
+      'Open Wallet and tap Cash out. You can get a bank transfer (OPay and PalmPay count as banks) or airtime. Airtime only goes to the phone number you signed up with. Bank transfer has a higher minimum.';
+
+  @override
+  String get faqReturnedQ => 'My withdrawal was returned. What now?';
+
+  @override
+  String get faqReturnedA =>
+      'If a payment can\'t be completed, your RP goes back to your wallet by itself. Check your account details and try again.';
+
+  @override
+  String get faqRatesQ =>
+      'Why is RP worth different amounts in other countries?';
+
+  @override
+  String get faqRatesA =>
+      'What RP is worth follows what advertisers pay in each country, so it can be very different from place to place, sometimes ten times different. Your wallet always shows what your RP is worth in naira.';
+
+  @override
+  String get faqReviewQ => 'My account is being reviewed. What does that mean?';
+
+  @override
+  String get faqReviewA =>
+      'Sometimes we take a closer look at an account to keep things fair for everyone. You can keep playing and earning XP. A person checks, usually within a day or two, and then everything carries on as normal.';
+
+  @override
+  String get faqOfflineQ => 'Can I play without internet?';
+
+  @override
+  String get faqOfflineA =>
+      'Yes. Quick Rounds work offline. Your XP shows straight away, and anything else is added once you\'re back online and your rounds are checked. Offline rounds don\'t count for prizes.';
+
+  @override
+  String get faqDailyQ => 'What is the Daily Puzzle?';
+
+  @override
+  String get faqDailyA =>
+      'One puzzle for everyone in the world, new every day at 1:00 am Nigeria time. You get one scored try, and the fastest correct answers rank highest.';
+
+  @override
+  String get faqAgeQ => 'Who can win cash and prizes?';
+
+  @override
+  String get faqAgeA =>
+      'Cash rewards and prizes are for players aged 18 and over. Younger players play for XP and fun, and have no wallet.';
+
+  @override
+  String get faqComfortQ => 'Can I make the game easier to read or calmer?';
+
+  @override
+  String get faqComfortA =>
+      'Yes. In Profile, turn on Large text for bigger words and buttons, or Calm mode to practise without a timer, with softer effects and fewer ads.';
+
+  @override
+  String get helpContactBody =>
+      'Email us and we\'ll reply as soon as we can. Tell us the last 4 digits of your phone number so we can find your account.';
+
+  @override
+  String get copyEmail => 'Copy email address';
+
+  @override
+  String get emailCopied => 'Email address copied';
+
+  @override
+  String get copyWhatsapp => 'Copy WhatsApp number';
+
+  @override
+  String get numberCopied => 'Number copied';
+
+  @override
+  String get helpNeverAsk =>
+      'We will never ask for your PIN, password or SMS code. Never share them with anyone.';
+
+  @override
+  String get helpLink => 'Questions? See Help and FAQ';
+
+  @override
+  String get privacyIntro =>
+      'A short, plain summary of what Globe Rush keeps about you, and why.';
+
+  @override
+  String get privacyKeepTitle => 'What we keep';
+
+  @override
+  String get privacyPhoneTitle => 'Your phone number';
+
+  @override
+  String get privacyPhoneBody =>
+      'To sign you in with a code by SMS, and to send airtime only to you.';
+
+  @override
+  String get privacyAgeTitle => 'Your age';
+
+  @override
+  String get privacyAgeBody =>
+      'To decide whether cash rewards and prizes are on for you. Under 18, they are always off.';
+
+  @override
+  String get privacyPlayTitle => 'How you play';
+
+  @override
+  String get privacyPlayBody =>
+      'Your rounds, answers and timings, so our server can score them and keep the game fair.';
+
+  @override
+  String get privacyChecksTitle => 'Fair-play checks';
+
+  @override
+  String privacyChecksBody(int days) {
+    return 'A scrambled code for your phone and for your internet address, so one person can\'t run many accounts. Address codes are deleted after $days days.';
+  }
+
+  @override
+  String get privacyChecksBodyNoDays =>
+      'A scrambled code for your phone and for your internet address, so one person can\'t run many accounts. Address codes are deleted after a short time.';
+
+  @override
+  String get privacyPayoutTitle => 'Payout details';
+
+  @override
+  String get privacyPayoutBody =>
+      'Only when you add a bank account. We check the account name with your bank, and the app shows only the last 4 digits.';
+
+  @override
+  String get privacyEventsTitle => 'Simple counts';
+
+  @override
+  String get privacyEventsBody =>
+      'A few events, like \"round finished\", sent only to our own server, with no names or phone numbers. We use no other analytics companies.';
+
+  @override
+  String get privacyAdsTitle => 'Ads';
+
+  @override
+  String get privacyAdsBody =>
+      'Google AdMob shows the ads and may use your phone\'s advertising ID. Players under 18 only get family-friendly ads that are not personalised.';
+
+  @override
+  String get privacyNeverTitle => 'What we never do';
+
+  @override
+  String get privacyNeverSell => 'We never sell your data.';
+
+  @override
+  String get privacyNeverPermissions =>
+      'We never ask for your contacts, photos, camera, microphone or location.';
+
+  @override
+  String get privacyNeverShare =>
+      'We never show your phone number to other players. Leaderboards show only the name you choose.';
+
+  @override
+  String get privacyChoicesTitle => 'Your choices';
+
+  @override
+  String get privacyCopyTitle => 'A copy of your data';
+
+  @override
+  String get privacyCopyBody =>
+      'Email us to ask for a copy of your data, or to correct it.';
+
+  @override
+  String get privacyDeleteTitle => 'Delete your account';
+
+  @override
+  String get privacyDeleteBody =>
+      'This removes your name and phone number. Records of points and payments are kept without them, as the law requires.';
+
+  @override
+  String get privacyDraftNote =>
+      'This is a short summary. The full Privacy Policy will be added here before launch.';
+
+  @override
+  String get verifyIdentityTitle => 'Verify identity';
+
+  @override
+  String idWhy(String amount) {
+    return 'Withdrawals of ₦$amount or more need one extra check of your identity, to keep your money safe.';
+  }
+
+  @override
+  String get idWhyNoAmount =>
+      'Larger withdrawals need one extra check of your identity, to keep your money safe.';
+
+  @override
+  String get idNotReadyTitle => 'This check isn\'t ready yet';
+
+  @override
+  String get idNotReadyBody =>
+      'We\'re still setting it up. You can withdraw a smaller amount now.';
+
+  @override
+  String get idSmallerAmount => 'Withdraw a smaller amount';
+
+  @override
+  String get idTypeLabel => 'Check with';
+
+  @override
+  String get idTypeBvn => 'BVN';
+
+  @override
+  String get idTypeNin => 'NIN';
+
+  @override
+  String get idNumberBvn => 'Your 11-digit BVN';
+
+  @override
+  String get idNumberNin => 'Your 11-digit NIN';
+
+  @override
+  String get idPrivacyNote =>
+      'We send this number only to the checking service, once. We never keep it.';
+
+  @override
+  String get idCheckButton => 'Check my identity';
+
+  @override
+  String get idChecking => 'Checking';
+
+  @override
+  String get idFailedBody =>
+      'We couldn\'t confirm your details. Check the number and that your bank name matches, then try again. If it still doesn\'t work, contact support.';
+
+  @override
+  String get idCheckTryLater =>
+      'The check didn\'t finish. Please try again in a few minutes.';
+
+  @override
+  String get idPassedTitle => 'You\'re verified';
+
+  @override
+  String get idPassedBody => 'Thanks. You can now make larger withdrawals.';
+
+  @override
+  String get idBackToWithdraw => 'Back to withdraw';
+
+  @override
+  String get idPendingTitle => 'We\'re checking';
+
+  @override
+  String get idPendingBody =>
+      'This can take a few minutes. Come back to withdraw once it\'s done.';
+
+  @override
+  String shareTitle(int number) {
+    return 'Globe Rush #$number';
+  }
+
+  @override
+  String pendingSoon(String rp) {
+    return '$rp RP pending · ready soon';
+  }
+
+  @override
+  String walletSavedAt(String time) {
+    return 'Saved $time. Pull down to refresh when you\'re back online.';
+  }
+
+  @override
+  String get withdrawOffline =>
+      'You\'re offline. Connect to the internet to withdraw.';
+
+  @override
+  String get walletEmpty =>
+      'No points yet. Play rounds, keep your streak and win prizes to earn points.';
+
+  @override
+  String get capReached =>
+      'You\'ve reached today\'s limit. Prize wins still count, and the limit resets at midnight.';
+
+  @override
+  String boardLastUpdated(String time) {
+    return 'You\'re offline. Last updated $time.';
+  }
+
+  @override
+  String prizePoolLineStarts(String sponsor, String total, String date) {
+    return '$sponsor · $total RP · starts $date';
+  }
+
+  @override
+  String prizeNotStarted(String date) {
+    return 'This prize starts $date. Play then to get a place.';
+  }
 
   @override
   String get signOut => 'Sign out';
@@ -855,9 +1183,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityReferral => 'Invite reward';
 
   @override
-  String get activityWithdrawal => 'Withdrawal';
-
-  @override
   String get activityReversal => 'Returned to your wallet';
 
   @override
@@ -943,10 +1268,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get safetyNote =>
       'Every withdrawal is checked for safety before it is sent. This usually takes up to 24 hours.';
-
-  @override
-  String get firstHoldNote =>
-      'Your first withdrawal waits 72 hours, to keep accounts safe.';
 
   @override
   String get confirmWithdrawal => 'Confirm withdrawal';

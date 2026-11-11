@@ -24,6 +24,7 @@ class PrizePool {
       mode = json['mode'] as String,
       title = json['title'] as String,
       rules = json['rules'] as String,
+      periodStart = json['period_start'] == null ? null : DateTime.parse(json['period_start'] as String),
       periodEnd = DateTime.parse(json['period_end'] as String),
       totalRp = json['total_rp'] as int,
       winnersCount = json['winners_count'] as int,
@@ -39,7 +40,11 @@ class PrizePool {
   final String mode;
   final String title;
   final String rules;
+  final DateTime? periodStart;
   final DateTime periodEnd;
+
+  /// A prize that is published but hasn't started yet ("Starts [date]").
+  bool notStartedAt(DateTime now) => periodStart != null && periodStart!.isAfter(now);
   final int totalRp;
   final int winnersCount;
   final List<int> prizes;

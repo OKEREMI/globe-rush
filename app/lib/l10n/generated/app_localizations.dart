@@ -235,8 +235,8 @@ abstract class AppLocalizations {
   /// No description provided for @accountBanned.
   ///
   /// In en, this message translates to:
-  /// **'This account can\'t be used. Please contact support.'**
-  String get accountBanned;
+  /// **'This account can\'t be used. For help, email {email}.'**
+  String accountBanned(String email);
 
   /// No description provided for @phoneInvalid.
   ///
@@ -916,18 +916,6 @@ abstract class AppLocalizations {
   /// **'No timer and no scores. Nothing is counted.'**
   String get practiceBody;
 
-  /// No description provided for @walletAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Available'**
-  String get walletAvailable;
-
-  /// No description provided for @withdrawalsComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Withdrawals are coming soon'**
-  String get withdrawalsComingSoon;
-
   /// No description provided for @pendingReady.
   ///
   /// In en, this message translates to:
@@ -1087,7 +1075,7 @@ abstract class AppLocalizations {
   /// No description provided for @languageEnglish.
   ///
   /// In en, this message translates to:
-  /// **'English'**
+  /// **'English (more languages later)'**
   String get languageEnglish;
 
   /// No description provided for @avatarsBadges.
@@ -1113,6 +1101,558 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Coming soon'**
   String get comingSoon;
+
+  /// No description provided for @helpIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick answers to common questions. Tap a question to see the answer.'**
+  String get helpIntro;
+
+  /// No description provided for @helpSectionMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Points and cash'**
+  String get helpSectionMoney;
+
+  /// No description provided for @helpSectionPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get helpSectionPlay;
+
+  /// No description provided for @helpSectionContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Still need help?'**
+  String get helpSectionContact;
+
+  /// No description provided for @faqEarnQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I earn Reward Points?'**
+  String get faqEarnQ;
+
+  /// No description provided for @faqEarnA.
+  ///
+  /// In en, this message translates to:
+  /// **'You earn a few RP from rounds, streaks and challenges, up to {cap} RP a day. Prize pool wins are extra and don\'t count toward this limit.'**
+  String faqEarnA(int cap);
+
+  /// No description provided for @faqEarnANoCap.
+  ///
+  /// In en, this message translates to:
+  /// **'You earn a few RP from rounds, streaks and challenges, up to a daily limit. Prize pool wins are extra and don\'t count toward this limit.'**
+  String get faqEarnANoCap;
+
+  /// No description provided for @faqPendingQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are my points pending?'**
+  String get faqPendingQ;
+
+  /// No description provided for @faqPendingA.
+  ///
+  /// In en, this message translates to:
+  /// **'New RP waits {hours} hours while we check it, then you can withdraw it. Your very first withdrawal also waits {firstHours} hours. This keeps everyone\'s points safe.'**
+  String faqPendingA(int hours, int firstHours);
+
+  /// No description provided for @faqPendingANoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'New RP waits a short time while we check it, then you can withdraw it. Your very first withdrawal waits a little longer. This keeps everyone\'s points safe.'**
+  String get faqPendingANoHours;
+
+  /// No description provided for @faqVideosQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Do videos give me points?'**
+  String get faqVideosQ;
+
+  /// No description provided for @faqVideosA.
+  ///
+  /// In en, this message translates to:
+  /// **'No. Watching a video gives you a boost, like +10 seconds or a hint, or a new look. A round where you use a boost earns XP, not RP, and doesn\'t count for prizes.'**
+  String get faqVideosA;
+
+  /// No description provided for @faqCashOutQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I cash out?'**
+  String get faqCashOutQ;
+
+  /// No description provided for @faqCashOutA.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Wallet and tap Cash out. You can get a bank transfer (OPay and PalmPay count as banks) or airtime. Airtime only goes to the phone number you signed up with. Bank transfer has a higher minimum.'**
+  String get faqCashOutA;
+
+  /// No description provided for @faqReturnedQ.
+  ///
+  /// In en, this message translates to:
+  /// **'My withdrawal was returned. What now?'**
+  String get faqReturnedQ;
+
+  /// No description provided for @faqReturnedA.
+  ///
+  /// In en, this message translates to:
+  /// **'If a payment can\'t be completed, your RP goes back to your wallet by itself. Check your account details and try again.'**
+  String get faqReturnedA;
+
+  /// No description provided for @faqRatesQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Why is RP worth different amounts in other countries?'**
+  String get faqRatesQ;
+
+  /// No description provided for @faqRatesA.
+  ///
+  /// In en, this message translates to:
+  /// **'What RP is worth follows what advertisers pay in each country, so it can be very different from place to place, sometimes ten times different. Your wallet always shows what your RP is worth in naira.'**
+  String get faqRatesA;
+
+  /// No description provided for @faqReviewQ.
+  ///
+  /// In en, this message translates to:
+  /// **'My account is being reviewed. What does that mean?'**
+  String get faqReviewQ;
+
+  /// No description provided for @faqReviewA.
+  ///
+  /// In en, this message translates to:
+  /// **'Sometimes we take a closer look at an account to keep things fair for everyone. You can keep playing and earning XP. A person checks, usually within a day or two, and then everything carries on as normal.'**
+  String get faqReviewA;
+
+  /// No description provided for @faqOfflineQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I play without internet?'**
+  String get faqOfflineQ;
+
+  /// No description provided for @faqOfflineA.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes. Quick Rounds work offline. Your XP shows straight away, and anything else is added once you\'re back online and your rounds are checked. Offline rounds don\'t count for prizes.'**
+  String get faqOfflineA;
+
+  /// No description provided for @faqDailyQ.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the Daily Puzzle?'**
+  String get faqDailyQ;
+
+  /// No description provided for @faqDailyA.
+  ///
+  /// In en, this message translates to:
+  /// **'One puzzle for everyone in the world, new every day at 1:00 am Nigeria time. You get one scored try, and the fastest correct answers rank highest.'**
+  String get faqDailyA;
+
+  /// No description provided for @faqAgeQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can win cash and prizes?'**
+  String get faqAgeQ;
+
+  /// No description provided for @faqAgeA.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash rewards and prizes are for players aged 18 and over. Younger players play for XP and fun, and have no wallet.'**
+  String get faqAgeA;
+
+  /// No description provided for @faqComfortQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I make the game easier to read or calmer?'**
+  String get faqComfortQ;
+
+  /// No description provided for @faqComfortA.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes. In Profile, turn on Large text for bigger words and buttons, or Calm mode to practise without a timer, with softer effects and fewer ads.'**
+  String get faqComfortA;
+
+  /// No description provided for @helpContactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Email us and we\'ll reply as soon as we can. Tell us the last 4 digits of your phone number so we can find your account.'**
+  String get helpContactBody;
+
+  /// No description provided for @copyEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy email address'**
+  String get copyEmail;
+
+  /// No description provided for @emailCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address copied'**
+  String get emailCopied;
+
+  /// No description provided for @copyWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy WhatsApp number'**
+  String get copyWhatsapp;
+
+  /// No description provided for @numberCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Number copied'**
+  String get numberCopied;
+
+  /// No description provided for @helpNeverAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'We will never ask for your PIN, password or SMS code. Never share them with anyone.'**
+  String get helpNeverAsk;
+
+  /// No description provided for @helpLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions? See Help and FAQ'**
+  String get helpLink;
+
+  /// No description provided for @privacyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A short, plain summary of what Globe Rush keeps about you, and why.'**
+  String get privacyIntro;
+
+  /// No description provided for @privacyKeepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What we keep'**
+  String get privacyKeepTitle;
+
+  /// No description provided for @privacyPhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone number'**
+  String get privacyPhoneTitle;
+
+  /// No description provided for @privacyPhoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To sign you in with a code by SMS, and to send airtime only to you.'**
+  String get privacyPhoneBody;
+
+  /// No description provided for @privacyAgeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your age'**
+  String get privacyAgeTitle;
+
+  /// No description provided for @privacyAgeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To decide whether cash rewards and prizes are on for you. Under 18, they are always off.'**
+  String get privacyAgeBody;
+
+  /// No description provided for @privacyPlayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How you play'**
+  String get privacyPlayTitle;
+
+  /// No description provided for @privacyPlayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rounds, answers and timings, so our server can score them and keep the game fair.'**
+  String get privacyPlayBody;
+
+  /// No description provided for @privacyChecksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair-play checks'**
+  String get privacyChecksTitle;
+
+  /// No description provided for @privacyChecksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A scrambled code for your phone and for your internet address, so one person can\'t run many accounts. Address codes are deleted after {days} days.'**
+  String privacyChecksBody(int days);
+
+  /// No description provided for @privacyChecksBodyNoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'A scrambled code for your phone and for your internet address, so one person can\'t run many accounts. Address codes are deleted after a short time.'**
+  String get privacyChecksBodyNoDays;
+
+  /// No description provided for @privacyPayoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout details'**
+  String get privacyPayoutTitle;
+
+  /// No description provided for @privacyPayoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only when you add a bank account. We check the account name with your bank, and the app shows only the last 4 digits.'**
+  String get privacyPayoutBody;
+
+  /// No description provided for @privacyEventsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple counts'**
+  String get privacyEventsTitle;
+
+  /// No description provided for @privacyEventsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A few events, like \"round finished\", sent only to our own server, with no names or phone numbers. We use no other analytics companies.'**
+  String get privacyEventsBody;
+
+  /// No description provided for @privacyAdsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ads'**
+  String get privacyAdsTitle;
+
+  /// No description provided for @privacyAdsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Google AdMob shows the ads and may use your phone\'s advertising ID. Players under 18 only get family-friendly ads that are not personalised.'**
+  String get privacyAdsBody;
+
+  /// No description provided for @privacyNeverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What we never do'**
+  String get privacyNeverTitle;
+
+  /// No description provided for @privacyNeverSell.
+  ///
+  /// In en, this message translates to:
+  /// **'We never sell your data.'**
+  String get privacyNeverSell;
+
+  /// No description provided for @privacyNeverPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'We never ask for your contacts, photos, camera, microphone or location.'**
+  String get privacyNeverPermissions;
+
+  /// No description provided for @privacyNeverShare.
+  ///
+  /// In en, this message translates to:
+  /// **'We never show your phone number to other players. Leaderboards show only the name you choose.'**
+  String get privacyNeverShare;
+
+  /// No description provided for @privacyChoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choices'**
+  String get privacyChoicesTitle;
+
+  /// No description provided for @privacyCopyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy of your data'**
+  String get privacyCopyTitle;
+
+  /// No description provided for @privacyCopyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Email us to ask for a copy of your data, or to correct it.'**
+  String get privacyCopyBody;
+
+  /// No description provided for @privacyDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account'**
+  String get privacyDeleteTitle;
+
+  /// No description provided for @privacyDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes your name and phone number. Records of points and payments are kept without them, as the law requires.'**
+  String get privacyDeleteBody;
+
+  /// No description provided for @privacyDraftNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a short summary. The full Privacy Policy will be added here before launch.'**
+  String get privacyDraftNote;
+
+  /// No description provided for @verifyIdentityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify identity'**
+  String get verifyIdentityTitle;
+
+  /// No description provided for @idWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals of ₦{amount} or more need one extra check of your identity, to keep your money safe.'**
+  String idWhy(String amount);
+
+  /// No description provided for @idWhyNoAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger withdrawals need one extra check of your identity, to keep your money safe.'**
+  String get idWhyNoAmount;
+
+  /// No description provided for @idNotReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This check isn\'t ready yet'**
+  String get idNotReadyTitle;
+
+  /// No description provided for @idNotReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re still setting it up. You can withdraw a smaller amount now.'**
+  String get idNotReadyBody;
+
+  /// No description provided for @idSmallerAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw a smaller amount'**
+  String get idSmallerAmount;
+
+  /// No description provided for @idTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check with'**
+  String get idTypeLabel;
+
+  /// No description provided for @idTypeBvn.
+  ///
+  /// In en, this message translates to:
+  /// **'BVN'**
+  String get idTypeBvn;
+
+  /// No description provided for @idTypeNin.
+  ///
+  /// In en, this message translates to:
+  /// **'NIN'**
+  String get idTypeNin;
+
+  /// No description provided for @idNumberBvn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your 11-digit BVN'**
+  String get idNumberBvn;
+
+  /// No description provided for @idNumberNin.
+  ///
+  /// In en, this message translates to:
+  /// **'Your 11-digit NIN'**
+  String get idNumberNin;
+
+  /// No description provided for @idPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We send this number only to the checking service, once. We never keep it.'**
+  String get idPrivacyNote;
+
+  /// No description provided for @idCheckButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check my identity'**
+  String get idCheckButton;
+
+  /// No description provided for @idChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking'**
+  String get idChecking;
+
+  /// No description provided for @idFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t confirm your details. Check the number and that your bank name matches, then try again. If it still doesn\'t work, contact support.'**
+  String get idFailedBody;
+
+  /// No description provided for @idCheckTryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'The check didn\'t finish. Please try again in a few minutes.'**
+  String get idCheckTryLater;
+
+  /// No description provided for @idPassedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re verified'**
+  String get idPassedTitle;
+
+  /// No description provided for @idPassedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. You can now make larger withdrawals.'**
+  String get idPassedBody;
+
+  /// No description provided for @idBackToWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to withdraw'**
+  String get idBackToWithdraw;
+
+  /// No description provided for @idPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re checking'**
+  String get idPendingTitle;
+
+  /// No description provided for @idPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This can take a few minutes. Come back to withdraw once it\'s done.'**
+  String get idPendingBody;
+
+  /// No description provided for @shareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe Rush #{number}'**
+  String shareTitle(int number);
+
+  /// No description provided for @pendingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'{rp} RP pending · ready soon'**
+  String pendingSoon(String rp);
+
+  /// No description provided for @walletSavedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {time}. Pull down to refresh when you\'re back online.'**
+  String walletSavedAt(String time);
+
+  /// No description provided for @withdrawOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Connect to the internet to withdraw.'**
+  String get withdrawOffline;
+
+  /// No description provided for @walletEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No points yet. Play rounds, keep your streak and win prizes to earn points.'**
+  String get walletEmpty;
+
+  /// No description provided for @capReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached today\'s limit. Prize wins still count, and the limit resets at midnight.'**
+  String get capReached;
+
+  /// No description provided for @boardLastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Last updated {time}.'**
+  String boardLastUpdated(String time);
+
+  /// No description provided for @prizePoolLineStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'{sponsor} · {total} RP · starts {date}'**
+  String prizePoolLineStarts(String sponsor, String total, String date);
+
+  /// No description provided for @prizeNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'This prize starts {date}. Play then to get a place.'**
+  String prizeNotStarted(String date);
 
   /// No description provided for @signOut.
   ///
@@ -1522,12 +2062,6 @@ abstract class AppLocalizations {
   /// **'Invite reward'**
   String get activityReferral;
 
-  /// No description provided for @activityWithdrawal.
-  ///
-  /// In en, this message translates to:
-  /// **'Withdrawal'**
-  String get activityWithdrawal;
-
   /// No description provided for @activityReversal.
   ///
   /// In en, this message translates to:
@@ -1683,12 +2217,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every withdrawal is checked for safety before it is sent. This usually takes up to 24 hours.'**
   String get safetyNote;
-
-  /// No description provided for @firstHoldNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Your first withdrawal waits 72 hours, to keep accounts safe.'**
-  String get firstHoldNote;
 
   /// No description provided for @confirmWithdrawal.
   ///

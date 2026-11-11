@@ -153,6 +153,7 @@ class _BottomNav extends StatelessWidget {
       button: true,
       selected: active,
       label: label,
+      onTap: withTap(() => onSelect(tab)),
       excludeSemantics: true,
       child: InkWell(
         key: Key('tab-${tab.name}'),

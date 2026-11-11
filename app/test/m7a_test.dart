@@ -363,11 +363,16 @@ void main() {
       expect(find.text('Mama Tolu'), findsOneWidget);
     });
 
-    testWidgets('placeholders say Coming soon', (tester) async {
+    testWidgets('Language and Avatars are honest lines, not buttons that lead nowhere (M7b step 7)', (tester) async {
       await open(tester);
-      await tester.tap(find.text('Help and FAQ'));
-      await tester.pump();
+      expect(find.text('English (more languages later)'), findsOneWidget);
       expect(find.text('Coming soon'), findsOneWidget);
+      for (final key in ['profile-language', 'profile-avatars']) {
+        expect(find.descendant(of: find.byKey(Key(key)), matching: find.byType(InkWell)), findsNothing);
+      }
+      await tester.tap(find.text('Avatars and badges'));
+      await tester.pump();
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('Replay tutorial opens the tutorial and returns', (tester) async {

@@ -16,7 +16,7 @@ Globe Rush is a language-free mobile puzzle game: one game gives a grandmother i
 - **Wallet and withdrawals:** Reward Points cash out by bank transfer or airtime in Nigeria (OPay and PalmPay count as banks). Mobile money is for later countries.
 - **Later phases (do not build in v1):** Live Arena (5 min, twice daily, sponsor prizes), Family Room (5 players), country leaderboards, squads of 10 with weekly seasons, 8-week ranking seasons, kids mode (cosmetics only, guardian account), regional ad-free pass.
 
-Reference docs (read the ones the task needs): `docs/prd.md`, `docs/decisions.md`, `docs/technical-spec.md`, `docs/puzzle-spec.md`, `docs/screen-flow-map.md`, `docs/build-plan.md`, `docs/prompt-pack.md`, `docs/design/README.md`, `docs/design/tokens.json`, mockups in `docs/design/screens/`.
+Reference docs (read the ones the task needs): `docs/prd.md`, `docs/decisions.md`, `docs/technical-spec.md`, `docs/puzzle-spec.md`, `docs/screen-flow-map.md`, `docs/build-plan.md`, `docs/prompt-pack.md`, `docs/analytics-plan.md`, `docs/design/README.md`, `docs/design/tokens.json`, mockups in `docs/design/screens/`.
 
 ## Rules that must never break
 

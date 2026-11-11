@@ -144,10 +144,11 @@ class _HomeTabState extends State<HomeTab> {
                 ..._banners(l10n, data, store),
                 NoticesCard(services: services),
                 if (data != null)
-                  ..._summary(l10n, data)
+                  ..._summary(l10n, data, offline: store.offline)
                 else
                   ..._skeleton(store.loading),
                 StreakSaveCard(services: services, onSaved: _refresh),
+                // The Daily card has its own offline state (button off, a short note).
                 DailyCard(
                   today: _today,
                   onPlay: _openDaily,
@@ -217,14 +218,17 @@ class _HomeTabState extends State<HomeTab> {
     return hour < 17 ? l10n.greetingAfternoon : l10n.greetingEvening;
   }
 
-  List<Widget> _summary(AppLocalizations l10n, HomeData data) {
+  List<Widget> _summary(AppLocalizations l10n, HomeData data, {required bool offline}) {
     return [
       _header(l10n, data),
       const SizedBox(height: AppSpace.s4),
       _xpBar(l10n, data),
       const SizedBox(height: AppSpace.s4),
       if (data.isAdult) ...[
-        _RewardCard(points: data.available ?? 0, onOpen: widget.onOpenWallet),
+        OfflineDim(
+          offline: offline,
+          child: _RewardCard(points: data.available ?? 0, onOpen: widget.onOpenWallet),
+        ),
         const SizedBox(height: AppSpace.s4),
       ],
     ];
@@ -237,6 +241,7 @@ class _HomeTabState extends State<HomeTab> {
         Semantics(
           button: true,
           label: l10n.profileTitle,
+          onTap: withTap(() => _open(ProfileScreen(services: services))),
           excludeSemantics: true,
           child: GestureDetector(
             key: const Key('profile-button'),
@@ -555,6 +560,26 @@ class SyncIndicator extends StatelessWidget {
             Flexible(child: Text(text, style: style)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Offline, the wallet needs the server: its card is greyed and not tappable
+/// (screen-flow map), while Quick Rounds keep working.
+class OfflineDim extends StatelessWidget {
+  const OfflineDim({required this.offline, required this.child, super.key});
+
+  final bool offline;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!offline) return child;
+    return Semantics(
+      enabled: false,
+      child: IgnorePointer(
+        child: Opacity(key: const Key('offline-dim'), opacity: 0.45, child: child),
       ),
     );
   }

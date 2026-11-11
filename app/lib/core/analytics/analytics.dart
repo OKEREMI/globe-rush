@@ -41,8 +41,12 @@ class Analytics {
     try {
       await _auth.authorizedPost('/v1/events', {'events': batch});
       await _prefs.setString(_queueKey, jsonEncode(queue.skip(batch.length).toList()));
-    } on ApiException {
-      // Kept for the next try.
+    } on ApiException catch (error) {
+      // A batch the server refuses as invalid can never be accepted: drop it
+      // so it doesn't block every later event. Anything else is kept.
+      if (error.status == 400) {
+        await _prefs.setString(_queueKey, jsonEncode(queue.skip(batch.length).toList()));
+      }
     }
   }
 }

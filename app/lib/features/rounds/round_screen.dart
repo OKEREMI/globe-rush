@@ -468,6 +468,7 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
         Semantics(
           button: true,
           label: AppLocalizations.of(context).quitRound,
+          onTap: withTap(() => Navigator.of(context).pop()),
           excludeSemantics: true,
           child: GestureDetector(
             onTap: withTap(() => Navigator.of(context).pop()),
@@ -576,6 +577,7 @@ class _RoundScreenState extends State<RoundScreen> with PlaysMusic {
     return Semantics(
       button: true,
       label: AppLocalizations.of(context).useHint,
+      onTap: withTap(_useHint),
       excludeSemantics: true,
       child: GestureDetector(
         key: const Key('use-hint'),

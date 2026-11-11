@@ -95,6 +95,7 @@ class BlueTopBar extends StatelessWidget {
           Semantics(
             button: true,
             label: AppLocalizations.of(context).back,
+            onTap: withTap(() => Navigator.of(context).pop()),
             excludeSemantics: true,
             child: GestureDetector(
               onTap: withTap(() => Navigator.of(context).pop()),
