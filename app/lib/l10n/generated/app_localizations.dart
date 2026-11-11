@@ -526,6 +526,18 @@ abstract class AppLocalizations {
   /// **'Puzzles are resting right now. Please try again later.'**
   String get noPuzzleTypes;
 
+  /// No description provided for @updateOnPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Update on Google Play'**
+  String get updateOnPlay;
+
+  /// No description provided for @storeNotOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Google Play. Please update Globe Rush from the Play Store.'**
+  String get storeNotOpened;
+
   /// No description provided for @updateRequired.
   ///
   /// In en, this message translates to:

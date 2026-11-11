@@ -102,6 +102,8 @@
   "roundRejected": "This round couldn't be counted. Play again — it won't affect your rank.",
   "noRoundsCached": "Connect to get more rounds",
   "noPuzzleTypes": "Puzzles are resting right now. Please try again later.",
+  "updateOnPlay": "Update on Google Play",
+  "storeNotOpened": "Couldn't open Google Play. Please update Globe Rush from the Play Store.",
   "updateRequired": "A new version is ready. Update to keep playing.",
   "roundsWaiting": "{count, plural, =1{1 round waiting to sync} other{{count} rounds waiting to sync}}",
   "@roundsWaiting": {

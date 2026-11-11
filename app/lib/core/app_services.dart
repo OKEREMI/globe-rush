@@ -13,6 +13,7 @@ import 'analytics/analytics.dart';
 import 'audio/game_sounds.dart';
 import 'config/config_repository.dart';
 import 'settings/app_settings.dart';
+import 'platform/link_opener.dart';
 import 'platform/share_service.dart';
 
 /// The app's long-lived objects, built once in `main`.
@@ -34,6 +35,7 @@ class AppServices {
     required this.referrals,
     required this.prizes,
     required this.notices,
+    this.links = const NoLinkOpener(),
   });
 
   final ConfigRepository config;
@@ -52,4 +54,7 @@ class AppServices {
   final ReferralStore referrals;
   final PrizeStore prizes;
   final NoticesStore notices;
+
+  /// Opens the Play Store or a web page outside the app.
+  final LinkOpener links;
 }

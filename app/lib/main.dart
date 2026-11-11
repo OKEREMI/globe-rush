@@ -56,6 +56,7 @@ Future<void> main() async {
         sync: RoundSync(rounds),
         daily: DailyRepository(auth, prefs),
         share: createShareService(),
+        links: createLinkOpener(),
         settings: settings,
         home: home,
         analytics: analytics,

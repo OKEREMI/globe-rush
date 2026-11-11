@@ -254,6 +254,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Puzzles are resting right now. Please try again later.';
 
   @override
+  String get updateOnPlay => 'Update on Google Play';
+
+  @override
+  String get storeNotOpened =>
+      'Couldn\'t open Google Play. Please update Globe Rush from the Play Store.';
+
+  @override
   String get updateRequired =>
       'A new version is ready. Update to keep playing.';
 

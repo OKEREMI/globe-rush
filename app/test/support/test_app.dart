@@ -4,6 +4,7 @@ import 'package:app/core/analytics/analytics.dart';
 import 'package:app/core/app_services.dart';
 import 'package:app/core/audio/game_sounds.dart';
 import 'package:app/core/config/config_repository.dart';
+import 'package:app/core/platform/link_opener.dart';
 import 'package:app/core/network/api_client.dart';
 import 'package:app/core/platform/game_audio.dart';
 import 'package:app/core/platform/share_service.dart';
@@ -86,6 +87,7 @@ Future<(AppServices, InMemoryTokenStore)> buildServices(
   AdProvider? ads,
   NetworkType? network,
   InstallReferrer? installReferrer,
+  LinkOpener? links,
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final api = ApiClient(server.client, baseUrl: 'http://test');
@@ -129,6 +131,7 @@ Future<(AppServices, InMemoryTokenStore)> buildServices(
       referrals: ReferralStore(auth, prefs, installReferrer ?? NoInstallReferrer()),
       prizes: PrizeStore(auth),
       notices: NoticesStore(auth, prefs),
+      links: links ?? const NoLinkOpener(),
     ),
     store,
   );
