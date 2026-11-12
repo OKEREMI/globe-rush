@@ -25,10 +25,16 @@ for name, value in params:
         files[parts[0]] = value
     elif len(parts) == 2 and parts[0] == 'tls':
         files[f"tls/{parts[1]}"] = value
+# Files read inside a container by a non-root user belong to that user's id
+# (still mode 600, so nobody else can read them): pgBackRest runs as the
+# postgres user, id 999 in the postgres image. Everything else stays root-only.
+OWNERS = {'pgbackrest.conf': (int(os.environ.get('PG_UID', '999')), int(os.environ.get('PG_GID', '999')))}
 for target, content in files.items():
     path = os.path.join(config, target)
     with open(path, 'w') as fh:
         fh.write('\n'.join(content) + '\n' if isinstance(content, list) else content.rstrip('\n') + '\n')
     os.chmod(path, 0o600)
+    if target in OWNERS:
+        os.chown(path, *OWNERS[target])
 print(f"wrote {len(files)} config files from {len(params)} parameters (values not shown)")
 PY

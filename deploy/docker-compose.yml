@@ -40,6 +40,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - pgspool:/var/spool/pgbackrest
+      # Owned by the container's postgres user (999), mode 600: render-config.sh sets it.
       - ${GR_CONFIG_DIR:-/etc/globe-rush}/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
     networks: [backend]
     shm_size: 256m
