@@ -100,6 +100,8 @@ Tip: start a fresh session for each milestone so earlier conversation doesn't cr
 
 Release APKs, split per chip type (`flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64`). The limit is 30 MB. Measure again whenever a large dependency is added.
 
+**Before handing out any release APK, open it once on an emulator or phone:** `app/tool/release_smoke.sh <apk>` installs it, opens it and fails if it crashes or stops within 25 seconds (CI's `release-smoke` job does this for every push). Release builds shrink code with R8, so they can crash where debug and profile builds don't: on 12 Nov 2026 the staging APK crashed at launch because R8 removed a constructor WorkManager's database needs (fixed by the keep rule in `app/android/app/proguard-rules.pro`). Staging APKs are built with `--dart-define=API_BASE_URL=https://playgloberush.duckdns.org --dart-define-from-file=config/ads.json`.
+
 | When | Commit | arm64-v8a | armeabi-v7a |
 | --- | --- | --- | --- |
 | M4, before the ads SDK | `5ee4f06` | 20.0 MB (20,014,829 bytes) | 17.6 MB (17,581,637 bytes) |

@@ -68,6 +68,8 @@ android {
 
     buildTypes {
         release {
+            // Our keep rules on top of Flutter's and the libraries' own.
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (keyPropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }

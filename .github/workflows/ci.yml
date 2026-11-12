@@ -82,6 +82,50 @@ jobs:
       - name: Build the Android APK
         run: flutter build apk --debug --target-platform android-arm,android-arm64
 
+  release-smoke:
+    # Opens a real release build on an Android emulator and fails if it
+    # crashes at startup (code shrinking, keep rules, start-up providers):
+    # the 12 Nov 2026 crash passed every other check.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Build a release APK (x86_64 for the emulator; same shrinking as the phone builds)
+        run: |
+          # Google's public sample AdMob app id (documented by Google, not a secret):
+          # an empty id would crash the ads SDK at launch for a CI-only reason.
+          echo "admob.appId=ca-app-pub-3940256099942544~3347511713" > android/admob.properties
+          flutter pub get
+          flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL=https://example.invalid
+      - name: Start an Android 12 emulator
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$sdk/sdkmanager" --install emulator "system-images;android-31;google_apis;x86_64" > /dev/null
+          echo no | "$sdk/avdmanager" create avd -n smoke -k "system-images;android-31;google_apis;x86_64" -d pixel_4
+          nohup "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$adb" wait-for-device
+          for i in $(seq 1 120); do [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 5; done
+          for i in $(seq 1 30); do "$adb" shell pm path android > /dev/null 2>&1 && break; sleep 3; done
+          sleep 20
+      - name: Open the release app and check it keeps running
+        run: ADB="$ANDROID_HOME/platform-tools/adb" bash tool/release_smoke.sh build/app/outputs/flutter-apk/app-release.apk
+
   images:
     runs-on: ubuntu-latest
     steps:
