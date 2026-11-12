@@ -12,10 +12,19 @@ Everything runs on one server (`architecture.md`). Commands on the server are ru
 
 ## Deploy
 
-1. Merge to `main`; CI must be green.
-2. GitHub → **Actions → Deploy → Run workflow** → environment → **Run**.
-3. The workflow builds the API image (tagged with the commit), pushes it to ECR and runs `deploy/scripts/deploy.sh` on the server: pull, **migrations** (forward-only, written so the previous version keeps working), swap the API container, wait for `/health`. If the new version isn't healthy within a minute, it **goes back to the previous image by itself** and the workflow fails.
-4. Check: `https://api.playgloberush.com/health` shows `{"status":"ok",...}`; the console signs in.
+**Normal way: pull deploys (option A).** From your computer, on `main` with CI green:
+
+```bash
+git tag v0.1.1 && git push origin v0.1.1
+```
+
+Within 5 minutes the server (`globe-rush-pull-deploy.timer`) sees the newest `v*` tag and runs that tag's `deploy.sh`: fresh config from SSM, build, migrations (forward-only), swap the API, refresh Caddy, wait for `/health`, record the release. If the new version isn't healthy within a minute, it goes back to the previous image by itself and you get an email. Watch it: `journalctl -u globe-rush-pull-deploy -f` on the server.
+
+**By hand (option C):** on the server, `/opt/globe-rush/deploy/scripts/deploy.sh <tag, branch or commit>`.
+
+Check afterwards: `https://playgloberush.duckdns.org/health` shows `{"status":"ok",...}`; the console signs in through the tunnel.
+
+(The GitHub Actions deploy workflow needs GitHub OIDC, which this free-plan account doesn't allow; it stays for after a possible move to the paid plan with advanced features.)
 
 ## Rollback
 

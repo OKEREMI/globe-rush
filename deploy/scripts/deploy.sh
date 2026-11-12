@@ -24,6 +24,8 @@ IMAGE="globe-rush-api:$SHA"
 mkdir -p "$RELEASES"
 compose() { API_IMAGE="$1" docker compose --project-directory "$REPO/deploy" -f "$REPO/deploy/docker-compose.yml" "${@:2}"; }
 
+# Fresh config from SSM on every deploy (secrets or settings changed there take effect).
+"$REPO/deploy/scripts/render-config.sh" "${GR_ENV:-staging}"
 docker build -q -f server/Dockerfile -t "$IMAGE" . >/dev/null
 compose "$IMAGE" build -q postgres
 compose "$IMAGE" up -d postgres redis
