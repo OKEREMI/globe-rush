@@ -45,6 +45,8 @@ Nothing is opened in the firewall: the laptop talks to AWS, AWS talks to the ser
 
 ## Opening 443 for phone testing (only when the owner says yes)
 
+**Opened on 12 Nov 2026 with the owner's yes:** Caddy running with `API_HOST=playgloberush.duckdns.org`, security group `globe-rush-web` allows TCP 443 from 0.0.0.0/0 and ::/0. Checked: `/health` 200 over a Let's Encrypt certificate (valid to 10 Feb 2027, renewed by Caddy), `/admin-ui` and `/admin/*` 404, ports 80 and 3000 closed.
+
 Until then the security group allows 443 from Cloudflare only (unused), so nothing on the server is reachable from the internet. When the owner approves:
 
 1. The DuckDNS name resolves to `13.51.192.233` (`getent hosts playgloberush.duckdns.org`).
