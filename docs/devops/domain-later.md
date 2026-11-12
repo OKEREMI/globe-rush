@@ -4,12 +4,12 @@ The owner buys `playgloberush.com` **after the pilot**. Until then:
 
 | Who | Reaches what | How |
 | --- | --- | --- |
-| Players' and testers' phones | The API only | `https://globerush.duckdns.org` → the Elastic IP `13.51.192.233`, HTTPS from Caddy with a Let's Encrypt certificate |
+| Players' and testers' phones | The API only | `https://playgloberush.duckdns.org` → the Elastic IP `13.51.192.233`, HTTPS from Caddy with a Let's Encrypt certificate |
 | The owner's laptop | The admin console and the API | **Session Manager port forwarding** only (below). The console is never public |
 
 ## The free hostname: DuckDNS (recommended) vs sslip.io
 
-| | DuckDNS (`globerush.duckdns.org`) | sslip.io (`13-51-192-233.sslip.io`) |
+| | DuckDNS (`playgloberush.duckdns.org`) | sslip.io (`13-51-192-233.sslip.io`) |
 | --- | --- | --- |
 | Sign-up | Free account (sign in with GitHub or Google), choose the name, type the IP once | None |
 | If the server's IP ever changes | Change it in DuckDNS; **the app keeps working** | The hostname changes; **the app must be rebuilt** |
@@ -19,7 +19,7 @@ The owner buys `playgloberush.com` **after the pilot**. Until then:
 
 **Recommendation: DuckDNS.** The name stays the same even if the server moves, so the app is built once for the whole pilot. The Elastic IP is fixed, so no updater runs on the server and no DuckDNS token is stored anywhere.
 
-**Owner, once (5 minutes):** go to <https://www.duckdns.org>, sign in with GitHub or Google, add the subdomain `globerush` (or another free name), set **current ip** to `13.51.192.233`, **update ip**. Tell Claude the name. Keep the DuckDNS account; nothing else is needed.
+**Owner, once (5 minutes):** go to <https://www.duckdns.org>, sign in with GitHub or Google, add the subdomain `playgloberush` (done 12 Nov 2026), set **current ip** to `13.51.192.233`, **update ip**. Tell Claude the name. Keep the DuckDNS account; nothing else is needed.
 
 ## The admin console from the laptop: Session Manager port forwarding
 
@@ -47,10 +47,10 @@ Nothing is opened in the firewall: the laptop talks to AWS, AWS talks to the ser
 
 Until then the security group allows 443 from Cloudflare only (unused), so nothing on the server is reachable from the internet. When the owner approves:
 
-1. The DuckDNS name resolves to `13.51.192.233` (`getent hosts globerush.duckdns.org`).
-2. On the server: `cd /opt/globe-rush/deploy && API_HOST=globerush.duckdns.org docker compose --profile public up -d caddy`. Caddy requests the certificate on first use (TLS-ALPN on 443, so **port 80 stays closed**).
+1. The DuckDNS name resolves to `13.51.192.233` (`getent hosts playgloberush.duckdns.org`).
+2. On the server: `cd /opt/globe-rush/deploy && API_HOST=playgloberush.duckdns.org docker compose --profile public up -d caddy`. Caddy requests the certificate on first use (TLS-ALPN on 443, so **port 80 stays closed**).
 3. Claude adds to `globe-rush-web`: **TCP 443 from 0.0.0.0/0 and ::/0** (the Cloudflare rules can stay; they cover a subset). Nothing else is opened.
-4. Check from a phone on mobile data: `https://globerush.duckdns.org/health` shows `{"status":"ok"}`, and `https://globerush.duckdns.org/admin-ui` shows **404**.
+4. Check from a phone on mobile data: `https://playgloberush.duckdns.org/health` shows `{"status":"ok"}`, and `https://playgloberush.duckdns.org/admin-ui` shows **404**.
 5. Check real addresses: in the server's API log (`docker compose logs api | tail`), requests show the phone's carrier address, not Caddy's (172.28.0.x) and not a made-up `X-Forwarded-For`.
 
 Rate limits stay on (Redis, per player and per address). TRUST_PROXY is the Docker network, so the API trusts only Caddy, and Caddy (which trusts no one in this mode) always takes the address of the real connection.
@@ -59,7 +59,7 @@ To close it again: Claude removes the 0.0.0.0/0 and ::/0 rules; Caddy can keep r
 
 ## The app
 
-The app's API address is set at build time (`--dart-define=API_BASE_URL=https://globerush.duckdns.org`). Build the pilot APK/bundle with that; it never changes during the pilot.
+The app's API address is set at build time (`--dart-define=API_BASE_URL=https://playgloberush.duckdns.org`). Build the pilot APK/bundle with that; it never changes during the pilot.
 
 ## After the pilot: the domain switch (one step, in this order)
 
@@ -69,5 +69,5 @@ The app's API address is set at build time (`--dart-define=API_BASE_URL=https://
 4. On the server: `render-config.sh staging`, then `CADDYFILE=Caddyfile docker compose --profile public up -d caddy` (Cloudflare mode: origin certificate, real address from Cloudflare only).
 5. Security group: remove 0.0.0.0/0 and ::/0; keep 443 from Cloudflare's ranges only.
 6. Flutterwave dashboard: webhook URL → `https://api.playgloberush.com/v1/callbacks/payouts/flutterwave`. AdMob SSV callback URL → `https://api.playgloberush.com/v1/callbacks/ads/admob`.
-7. App: a new build with `API_BASE_URL=https://api.playgloberush.com`, released through Play. Keep the DuckDNS name pointing at the server for a month so phones that haven't updated keep working (add `globerush.duckdns.org` back as a second site in the Cloudflare-mode Caddyfile for that month).
+7. App: a new build with `API_BASE_URL=https://api.playgloberush.com`, released through Play. Keep the DuckDNS name pointing at the server for a month so phones that haven't updated keep working (add `playgloberush.duckdns.org` back as a second site in the Cloudflare-mode Caddyfile for that month).
 8. Support email on the domain (`support@playgloberush.com`), and the privacy page on the domain if wanted.
