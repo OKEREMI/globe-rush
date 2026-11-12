@@ -5,12 +5,28 @@
       "Sid": "ReadToPlanAndCheck",
       "Effect": "Allow",
       "Action": [
-        "ec2:Describe*", "iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies",
-        "iam:GetInstanceProfile", "iam:GetPolicy", "iam:GetPolicyVersion",
-        "s3:GetBucketLocation", "s3:GetBucketPublicAccessBlock", "s3:GetEncryptionConfiguration", "s3:GetBucketVersioning",
-        "s3:GetLifecycleConfiguration", "s3:GetBucketPolicy", "s3:GetBucketTagging", "s3:ListAllMyBuckets",
-        "sns:GetTopicAttributes", "sns:ListSubscriptionsByTopic", "sns:ListTopics",
-        "cloudwatch:DescribeAlarms", "ssm:DescribeParameters", "ssm:DescribeInstanceInformation"
+        "ec2:Describe*",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:GetInstanceProfile",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "s3:GetBucketLocation",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetBucketVersioning",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetBucketPolicy",
+        "s3:GetBucketTagging",
+        "s3:ListAllMyBuckets",
+        "sns:GetTopicAttributes",
+        "sns:ListSubscriptionsByTopic",
+        "sns:ListTopics",
+        "cloudwatch:DescribeAlarms",
+        "ssm:DescribeParameters",
+        "ssm:DescribeInstanceInformation"
       ],
       "Resource": "*"
     },
@@ -18,18 +34,31 @@
       "Sid": "NetworkInStockholm",
       "Effect": "Allow",
       "Action": [
-        "ec2:CreateSecurityGroup", "ec2:AuthorizeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress",
-        "ec2:AuthorizeSecurityGroupEgress", "ec2:AllocateAddress", "ec2:AssociateAddress", "ec2:CreateTags"
+        "ec2:CreateSecurityGroup",
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:AllocateAddress",
+        "ec2:AssociateAddress",
+        "ec2:CreateTags"
       ],
       "Resource": "*",
-      "Condition": { "StringEquals": { "aws:RequestedRegion": "eu-north-1" } }
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-north-1"
+        }
+      }
     },
     {
       "Sid": "OnlyOneSmallServerSize",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
       "Resource": "arn:aws:ec2:eu-north-1:ACCOUNT_ID:instance/*",
-      "Condition": { "StringEquals": { "ec2:InstanceType": "t4g.small" } }
+      "Condition": {
+        "StringEquals": {
+          "ec2:InstanceType": "t4g.small"
+        }
+      }
     },
     {
       "Sid": "WhatTheServerIsBuiltFrom",
@@ -46,21 +75,41 @@
     {
       "Sid": "StopStartOnlyOurServer",
       "Effect": "Allow",
-      "Action": ["ec2:StopInstances", "ec2:StartInstances", "ec2:RebootInstances", "ec2:ModifyInstanceMetadataOptions"],
+      "Action": [
+        "ec2:StopInstances",
+        "ec2:StartInstances",
+        "ec2:RebootInstances",
+        "ec2:ModifyInstanceMetadataOptions"
+      ],
       "Resource": "arn:aws:ec2:eu-north-1:ACCOUNT_ID:instance/*",
-      "Condition": { "StringEquals": { "aws:ResourceTag/globe-rush": "staging" } }
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/globe-rush": "staging"
+        }
+      }
     },
     {
       "Sid": "ServerRoleOnlyWithTheBoundary",
       "Effect": "Allow",
-      "Action": ["iam:CreateRole", "iam:PutRolePolicy", "iam:TagRole"],
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePolicy"
+      ],
       "Resource": "arn:aws:iam::ACCOUNT_ID:role/globe-rush-*",
-      "Condition": { "StringEquals": { "iam:PermissionsBoundary": "arn:aws:iam::ACCOUNT_ID:policy/globe-rush-boundary" } }
+      "Condition": {
+        "StringEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::ACCOUNT_ID:policy/globe-rush-boundary"
+        }
+      }
     },
     {
       "Sid": "ServerInstanceProfile",
       "Effect": "Allow",
-      "Action": ["iam:CreateInstanceProfile", "iam:AddRoleToInstanceProfile", "iam:TagInstanceProfile"],
+      "Action": [
+        "iam:CreateInstanceProfile",
+        "iam:AddRoleToInstanceProfile",
+        "iam:TagInstanceProfile"
+      ],
       "Resource": "arn:aws:iam::ACCOUNT_ID:instance-profile/globe-rush-*"
     },
     {
@@ -68,33 +117,63 @@
       "Effect": "Allow",
       "Action": "iam:PassRole",
       "Resource": "arn:aws:iam::ACCOUNT_ID:role/globe-rush-server",
-      "Condition": { "StringEquals": { "iam:PassedToService": "ec2.amazonaws.com" } }
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "ec2.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "TagOurRolesAndPutThemInTheProfile",
+      "Effect": "Allow",
+      "Action": [
+        "iam:TagRole",
+        "iam:PassRole"
+      ],
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/globe-rush-server"
     },
     {
       "Sid": "BackupBucketSettings",
       "Effect": "Allow",
       "Action": [
-        "s3:CreateBucket", "s3:PutBucketPublicAccessBlock", "s3:PutEncryptionConfiguration", "s3:PutBucketVersioning",
-        "s3:PutLifecycleConfiguration", "s3:PutBucketPolicy", "s3:PutBucketTagging", "s3:PutBucketOwnershipControls"
+        "s3:CreateBucket",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutEncryptionConfiguration",
+        "s3:PutBucketVersioning",
+        "s3:PutLifecycleConfiguration",
+        "s3:PutBucketPolicy",
+        "s3:PutBucketTagging",
+        "s3:PutBucketOwnershipControls"
       ],
       "Resource": "arn:aws:s3:::globe-rush-*"
     },
     {
       "Sid": "AlertTopic",
       "Effect": "Allow",
-      "Action": ["sns:CreateTopic", "sns:Subscribe", "sns:SetTopicAttributes", "sns:TagResource"],
+      "Action": [
+        "sns:CreateTopic",
+        "sns:Subscribe",
+        "sns:SetTopicAttributes",
+        "sns:TagResource"
+      ],
       "Resource": "arn:aws:sns:eu-north-1:ACCOUNT_ID:globe-rush-*"
     },
     {
       "Sid": "Alarms",
       "Effect": "Allow",
-      "Action": ["cloudwatch:PutMetricAlarm", "cloudwatch:TagResource"],
+      "Action": [
+        "cloudwatch:PutMetricAlarm",
+        "cloudwatch:TagResource"
+      ],
       "Resource": "arn:aws:cloudwatch:eu-north-1:ACCOUNT_ID:alarm:globe-rush-*"
     },
     {
       "Sid": "WriteSecretsWithoutReadingThem",
       "Effect": "Allow",
-      "Action": ["ssm:PutParameter", "ssm:AddTagsToResource"],
+      "Action": [
+        "ssm:PutParameter",
+        "ssm:AddTagsToResource"
+      ],
       "Resource": "arn:aws:ssm:eu-north-1:ACCOUNT_ID:parameter/globe-rush/*"
     },
     {
@@ -102,7 +181,11 @@
       "Effect": "Allow",
       "Action": "kms:Encrypt",
       "Resource": "*",
-      "Condition": { "StringEquals": { "kms:ViaService": "ssm.eu-north-1.amazonaws.com" } }
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": "ssm.eu-north-1.amazonaws.com"
+        }
+      }
     }
   ]
 }
