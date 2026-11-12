@@ -5,7 +5,7 @@
 - The free plan ends on the **earlier** of **11 May 2027** (6 months after the account opened) or when the **credits run out**. Then AWS **closes the account** unless it has been upgraded to the paid plan. ([AWS Free Tier FAQs](https://aws.amazon.com/free/free-tier-faqs/))
 - Some services are blocked on the free plan; upgrading removes the limits. AWS doesn't charge the card until the upgrade.
 - **Never, without the owner's approval:** AWS Organizations (creating or joining), Control Tower, IAM Identity Center, "activate advanced features", opt-in Regions (for example Cape Town). They upgrade the account, end the credits, or both.
-- A $10 budget alert is set. At ~$22 a month (`costs.md`), $100 lasts about 4½ months, so **the credits would run out around late March 2027**, before 11 May.
+- A $10 budget alert is set. **Check whether it is a plain alert or the account's spend limit** (AWS Settings): a $10 spend limit would block the server (~$20.5 a month) from being created or restarted. At ~$20.5 a month (`costs.md`), $100 lasts about 5 months, so **the credits would run out around mid-April 2027**, before 11 May.
 
 ## How the sandbox works (found 12 Nov 2026)
 
