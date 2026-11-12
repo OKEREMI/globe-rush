@@ -11,7 +11,7 @@ CONFIG=${GR_CONFIG_DIR:-/etc/globe-rush}
 cd "$(dirname "$0")/.."
 # shellcheck disable=SC1091
 source "$CONFIG/ops.env"   # BACKUP_BUCKET, ALERT_TOPIC_ARN, AWS_REGION
-compose() { docker compose -f docker-compose.yml "$@"; }
+compose() { docker compose --project-directory "$PWD" -f docker-compose.yml "$@"; }
 br() { compose exec -T -u postgres postgres pgbackrest --stanza=globerush "$@"; }
 
 case "${1:-}" in
@@ -31,6 +31,8 @@ case "${1:-}" in
     age=$(( $(date +%s) - newest ))
     if [ "$age" -gt $((26 * 3600)) ]; then echo "newest backup is $((age / 3600)) hours old"; exit 1; fi
     echo "archiving works; newest backup $((age / 3600)) hours old"
+    # Heartbeat: the "backup check missing" alarm fires if this stops arriving.
+    aws cloudwatch put-metric-data --region "$AWS_REGION" --namespace GlobeRush --metric-name BackupCheckOk --value 1 >/dev/null
     ;;
   *)
     echo "usage: backup.sh full|diff|dump|check" >&2; exit 2

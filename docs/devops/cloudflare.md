@@ -1,4 +1,6 @@
-# Cloudflare: DNS, HTTPS and Access for the console
+# Cloudflare: DNS, HTTPS and Access for the console (after the pilot)
+
+**Not used until the domain is bought after the pilot** (`domain-later.md`). Until then: a DuckDNS hostname with Let's Encrypt for the API, and the console only through Session Manager port forwarding.
 
 Cloudflare (free plan) sits in front of the server for both hosts. The admin console is behind **Cloudflare Access** with an **email one-time PIN for the owner only**, on top of the console's own password and authenticator code. No IP allow-list (Nigerian mobile addresses change often).
 

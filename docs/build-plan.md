@@ -232,7 +232,10 @@ All boxes ticked before the first real payout.
 - [ ] **Decide option D before the pilot**: upgrade to the paid plan, and whether to activate advanced features (irreversible; needed for GitHub OIDC or another Region). Claude reminds the owner with the trade-offs (`docs/devops/free-plan.md`, "Deploying")
 - [x] Free-plan spend limit raised to $30 a month (owner, 12 Nov 2026; above the ~$20 estimate)
 - [ ] Restore drill on AWS passed within the last month (`docs/devops/recovery.md`)
-- [ ] Admin console behind Cloudflare Access (owner's email, one-time PIN) and not reachable on the api host (`docs/devops/cloudflare.md`)
+- [ ] Pilot API address: DuckDNS name → Elastic IP, Let's Encrypt from Caddy; 443 opened to the internet **only with the owner's yes**; admin console only through Session Manager port forwarding (`docs/devops/domain-later.md`)
+- [ ] Privacy policy page published at a stable free URL for Google Play (Cloudflare Pages recommended; GitHub Pages needs a public repository); the page is prepared in `docs/privacy-policy/index.html` and gets the lawyer's full policy before the pilot
+- [ ] **Emails before the pilot (Claude reminds):** an interim support address (the app and privacy page show `support@playgloberush.com`, which needs the domain; change `support.email` in config, no app update needed); alert emails (subscribed 12 Nov 2026)
+- [ ] After the pilot: the domain switch as one step (DNS, Cloudflare, Cloudflare Access for the console, Flutterwave webhook and AdMob SSV URLs, app API address) (`docs/devops/domain-later.md`)
 - [ ] Gate 2 passed: lawyer's written answers received; terms, prize rules and privacy policy live in the app
 - [ ] Privacy policy covers the legal name collected at the first bank withdrawal (decision S12) and account deletion (S11)
 - [ ] Privacy policy covers fair-play checks: keyed hashes of network addresses kept 90 days, device and play-pattern checks, and that a person reviews every hold (decisions S14–S17)

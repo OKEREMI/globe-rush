@@ -81,6 +81,10 @@ services:
       HOST: 0.0.0.0
       PORT: "3000"
       TRUST_PROXY: 172.28.0.0/24
+    # Only on the server itself: staff reach the console through Session
+    # Manager port forwarding (never public; the security group has no 3000).
+    ports:
+      - "127.0.0.1:3000:3000"
     networks: [backend]
     depends_on:
       postgres:
@@ -91,13 +95,17 @@ services:
   caddy:
     image: caddy:2.11.9-alpine@sha256:0bbb055bda6793c999bde78b1b5ce3e89f829fb031af2cf50056ea1246559fee
     restart: unless-stopped
+    # Started only when the owner approves opening 443 (docs/devops/domain-later.md).
+    profiles: [public]
     environment:
       DOMAIN: ${DOMAIN:-playgloberush.com}
+      API_HOST: ${API_HOST:-}
     ports:
-      - "80:80"
       - "443:443"
     volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Caddyfile.direct (DuckDNS + Let's Encrypt) until the domain exists,
+      # then Caddyfile (Cloudflare in front).
+      - ./caddy/${CADDYFILE:-Caddyfile.direct}:/etc/caddy/Caddyfile:ro
       - ${GR_CONFIG_DIR:-/etc/globe-rush}/tls:/etc/caddy/tls:ro
       - caddydata:/data
     networks: [backend]

@@ -1,6 +1,6 @@
 # Architecture (staging and pilot, v1)
 
-One small server in **AWS Stockholm (eu-north-1)**, behind **Cloudflare**. Chosen because it is simple to run, fits the free-plan credits, and can grow later (a managed database, a second server) without changing the app.
+One small server in **AWS Stockholm (eu-north-1)**. **Until the pilot ends there is no domain** (`domain-later.md`): phones reach the API at a free DuckDNS hostname with Let's Encrypt HTTPS from Caddy, and the console is reached only through Session Manager port forwarding. After the pilot, Cloudflare goes in front as drawn below. Chosen because it is simple to run, fits the free-plan credits, and can grow later (a managed database, a second server) without changing the app.
 
 ```mermaid
 flowchart LR

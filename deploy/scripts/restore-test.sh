@@ -6,15 +6,26 @@
 #     database with the same row count.
 # Backups go to a local folder here; on AWS the same commands use S3.
 set -euo pipefail
+# Mode: "local" (default; a folder repository, used on this machine and in CI)
+# or "s3" (on the server: the real bucket and cipher settings, but a separate,
+# dated test folder and a throwaway database; the folder is deleted at the end).
+MODE=${1:-local}
 cd "$(dirname "$0")/.."
 DIR=$(mktemp -d)
 export GR_CONFIG_DIR="$DIR"
 PROJECT=globe-rush-restore
-compose() { docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.local.yml "$@"; }
+FILES=(-f docker-compose.yml)
+[ "$MODE" = local ] && FILES+=(-f docker-compose.local.yml)
+compose() { docker compose -p "$PROJECT" "${FILES[@]}" "$@"; }
+TESTPATH="/restore-test-$(date -u +%Y%m%dT%H%M%SZ)"
 # Backup files belong to the container's postgres user: remove them from a
 # container, so cleanup also works where this script isn't root (CI).
 cleanup() {
   compose down -v --remove-orphans >/dev/null 2>&1 || true
+  if [ "$MODE" = s3 ]; then
+    bucket=$(sed -n 's/^repo1-s3-bucket=//p' /etc/globe-rush/pgbackrest.conf)
+    aws s3 rm --recursive --quiet "s3://${bucket}${TESTPATH}/" --region eu-north-1 || true
+  fi
   docker run --rm -v "$DIR:/scratch" --entrypoint sh globe-rush-postgres:17 -c 'rm -rf /scratch/* /scratch/.[!.]*' >/dev/null 2>&1 || true
   rm -rf "$DIR" 2>/dev/null || true
 }
@@ -22,6 +33,11 @@ trap cleanup EXIT
 pw() { openssl rand -hex 16; }
 mkdir -p "$DIR/backups" && chmod 777 "$DIR/backups"
 printf 'POSTGRES_PASSWORD=%s\nGLOBERUSH_OWNER_PASSWORD=%s\nGLOBERUSH_APP_PASSWORD=%s\n' "$(pw)" "$(pw)" "$(pw)" > "$DIR/postgres.env"
+if [ "$MODE" = s3 ]; then
+  # The real S3 settings and passphrase, pointed at a separate test folder.
+  sed "s#^repo1-path=.*#repo1-path=${TESTPATH}#; s#^archive-async=.*#archive-async=n#" /etc/globe-rush/pgbackrest.conf > "$DIR/pgbackrest.conf"
+  echo "testing against s3 (folder ${TESTPATH}, deleted afterwards)"
+else
 cat > "$DIR/pgbackrest.conf" <<CONF
 [global]
 repo1-type=posix
@@ -33,6 +49,8 @@ log-level-console=warn
 [globerush]
 pg1-path=/var/lib/postgresql/data
 CONF
+fi
+chmod 644 "$DIR/pgbackrest.conf"
 openssl rand -hex 32 > "$DIR/dump-passphrase"
 sql() { compose exec -T -u postgres postgres psql -X -q -t -A -d globerush -c "$1"; }
 br() { compose exec -T -u postgres postgres pgbackrest --stanza=globerush "$@"; }
