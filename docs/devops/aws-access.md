@@ -1,105 +1,78 @@
 # AWS access (D0)
 
-Goal: day-to-day work doesn't use root; Claude gets **short-lived, read-only** access that **can't read secrets**; nothing ends the free plan.
+Goal: day-to-day work doesn't use root; Claude gets **read-only** access that **can't read secrets**; nothing ends the free plan.
 
-## What we learned on this free-plan account (11 Nov 2026)
+## What we learned on this free-plan account (11–12 Nov 2026)
 
-- **IAM users get access keys only.** `enoch-admin` (AdministratorAccess) shows Access keys, API keys, SSH keys and Git credentials, but **no console sign-in and no MFA** section. So the console is used as **root** (with root MFA) and the CLI uses enoch-admin's access key.
-- `aws configure --profile globerush` holds that key on this computer (`~/.aws/credentials`, readable only by its owner). **Claude never uses `globerush` directly, never prints, copies or logs the key.** Claude only uses the `claude-readonly` role, which `globerush` assumes.
-- Avoid on the free plan: **Root access management** (needs AWS Organizations), **IAM Identity Center**, **Organizations**, **Control Tower**, anything saying **"activate advanced features"**, opt-in Regions. They upgrade the account or end the credits ([AWS Free Tier FAQs](https://aws.amazon.com/free/free-tier-faqs/)).
+- **The account sits in an AWS-managed organization ("project" account).** AWS applies service control policies (SCPs) and a resource control policy (RCP) that we can't see or change ([AWS: SCPs and RCPs for projects](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html)). From inside the account, `organizations:DescribeOrganization` and `DescribePolicy` are denied.
+- **One Region only: Stockholm (eu-north-1).** EC2 answers only there; every other Region returns "explicit deny in a service control policy" (checked with harmless read-only calls). All our tools and docs use eu-north-1.
+- **IAM users get access keys only.** No console password (`iam:*LoginProfile*` is denied), so no console sign-in or MFA for IAM users. The console is used as root (with root MFA).
+- **Identity providers can't be created** (`iam:*Provider*` is denied on the free and paid plans), so **GitHub OIDC deploys aren't possible** as things stand. Deploy options are in `free-plan.md`.
+- **Assuming a role failed** with an SCP deny. Likely cause: the `globerush` profile's Region was eu-west-1, so the request went to STS in a blocked Region. A test in eu-north-1 is below.
 
-## The access key: rules and the plan to remove it
+## Profiles on this computer
 
-The key is long-lived and has no MFA, so it is the most sensitive thing in this setup.
+| Profile | Who | Used by | Key |
+| --- | --- | --- | --- |
+| `globerush` | `enoch-admin` (AdministratorAccess) | **The owner only.** Claude never uses it | Access key, no MFA possible |
+| `claude-readonly` | `claude-readonly-user` (ViewOnlyAccess + `claude-no-secrets`) | **Claude only** | Access key |
 
-- Only on this computer, in `~/.aws/credentials` (mode 600). Never in git, chat, screenshots or `.env` files.
-- **Delete it as soon as GitHub OIDC deploys work** (the deploy role needs no stored keys). After that, changes go through CloudShell as root, or a new short-lived key made for one session and deleted the same day.
-- **If setup takes longer than 30 days: rotate it by 11 December 2026.** Create a second key, `aws configure --profile globerush` with the new one, check `aws sts get-caller-identity --profile globerush`, then deactivate and delete the old key (IAM → IAM users → enoch-admin → Security credentials → Access keys).
-- Check now and then: IAM → IAM users → enoch-admin → **Last activity** for the key; CloudTrail **Event history** (free, 90 days) for anything unexpected.
+Both keys are in `~/.aws/credentials` (mode 600). Never in git, chat, screenshots or `.env` files; Claude never prints, copies or logs them. Set both profiles' `region = eu-north-1` (`aws configure set region eu-north-1 --profile <name>`).
 
-Both are checklist items in `docs/build-plan.md`.
+`claude-no-secrets` denies reading SSM parameters and Secrets Manager values, KMS decrypt, S3 object downloads, EC2 user data and passwords, and Lambda code. Claude can see what exists, not what's inside.
+
+## Rotate or delete the keys (checklist items in build-plan.md)
+
+| Key | Plan |
+| --- | --- |
+| `enoch-admin` (admin, no MFA) | Delete once deploys no longer need it (see `free-plan.md`, "Deploying"). Until then **rotate every 30 days: first by 11 December 2026** |
+| `claude-readonly-user` | Delete when the read-only work ends or a role works (below). Until then **rotate every 90 days: first by 10 February 2027** |
+
+To rotate: create a second key (IAM → IAM users → user → Security credentials → Create access key), `aws configure --profile <name>` with it, check `aws sts get-caller-identity --profile <name>`, then deactivate and delete the old one. Check use now and then: each key's **Last activity**, and CloudTrail **Event history** (free, 90 days).
+
+## The unused `claude-readonly` role: test in Stockholm, then keep or delete
+
+A role gives Claude short-lived credentials instead of a stored key, so it's worth one test. Owner, in the terminal:
+
+```bash
+ACCOUNT=$(aws sts get-caller-identity --profile globerush --region eu-north-1 --query Account --output text)
+aws sts assume-role --profile globerush --region eu-north-1 \
+  --role-arn "arn:aws:iam::${ACCOUNT}:role/claude-readonly" --role-session-name test \
+  --query AssumedRoleUser.Arn --output text
+```
+
+It prints only the session's name (no keys).
+
+- **If it prints `...assumed-role/claude-readonly/test`:** the role works in Stockholm. Change the `[profile claude-readonly]` section in `~/.aws/config` to the role form below, tell Claude, then delete `claude-readonly-user`'s key.
+
+  ```ini
+  [profile claude-readonly]
+  role_arn = arn:aws:iam::<ACCOUNT_ID>:role/claude-readonly
+  source_profile = globerush
+  region = eu-north-1
+  duration_seconds = 3600
+  role_session_name = claude
+  ```
+
+- **If it is still denied:** delete the role (the `claude-no-secrets` policy stays, the user needs it):
+
+  ```bash
+  aws iam detach-role-policy --profile globerush --role-name claude-readonly \
+    --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess
+  aws iam detach-role-policy --profile globerush --role-name claude-readonly \
+    --policy-arn "arn:aws:iam::${ACCOUNT}:policy/claude-no-secrets"
+  aws iam delete-role --profile globerush --role-name claude-readonly
+  ```
 
 ## Root MFA (console, as root)
 
-AWS requires MFA on the root user for every account type, so turning it on is safe and doesn't touch the plan ([AWS IAM: MFA for the root user](https://docs.aws.amazon.com/IAM/latest/UserGuide/enable-mfa-for-root.html)). It **can't** be done from the CLI.
+AWS requires MFA on the root user for every account type, so turning it on is safe ([AWS IAM: MFA for the root user](https://docs.aws.amazon.com/IAM/latest/UserGuide/enable-mfa-for-root.html)); it can't be done from the CLI.
 
-1. Sign in as root. **Top right, click your account name** (not the IAM left menu) → **Security credentials**. This is root's own page, "My security credentials".
-2. **Multi-factor authentication (MFA)** → **Assign MFA device** → name `root-phone` → **Authenticator app** (or a passkey) → scan with Microsoft Authenticator → two codes → **Add MFA**.
-3. If that page shows the MFA device already listed, it was set at sign-up: nothing to do.
-4. If it shows **"Feature unavailable, activate advanced features"**, **don't activate anything**. That message most likely comes from IAM's *Root access management* page (an Organizations feature), not root's own page. Check you opened it from the **account name menu**. If root's own page still refuses, open a free **Account and billing** case in AWS Support ("I can't assign MFA to the root user of my free-plan account") rather than upgrading.
-5. Sign out and back in to check it asks for a code.
+1. Sign in as root. **Top right, click your account name** (not the IAM left menu) → **Security credentials**.
+2. **Multi-factor authentication (MFA)** → **Assign MFA device** → **Authenticator app** (or a passkey) → scan with Microsoft Authenticator → two codes → **Add MFA**.
+3. If a device is already listed, it was set at sign-up: nothing to do.
+4. If it says **"Feature unavailable, activate advanced features"**: **don't activate** (it is irreversible and changes the plan). Open a free **Account and billing** case in AWS Support instead.
 
-## The read-only role for Claude (in this Ubuntu terminal, with your `globerush` profile)
+## Avoid on the free plan
 
-You run these yourself; they create no keys and contain no secrets. Copy each block as it is.
-
-```bash
-# 1. Your account id, kept in a shell variable (not printed or stored).
-ACCOUNT=$(aws sts get-caller-identity --profile globerush --query Account --output text)
-
-# 2. The policy that stops Claude reading secrets, decrypting, or downloading backups.
-cat > /tmp/claude-no-secrets.json <<'EOF'
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "NoSecretsForClaude",
-      "Effect": "Deny",
-      "Action": [
-        "ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath", "ssm:GetParameterHistory",
-        "secretsmanager:GetSecretValue", "secretsmanager:BatchGetSecretValue",
-        "kms:Decrypt", "kms:GenerateDataKey",
-        "s3:GetObject", "s3:GetObjectVersion",
-        "ec2:GetPasswordData", "ec2:DescribeInstanceAttribute",
-        "lambda:GetFunction"
-      ],
-      "Resource": "*"
-    }
-  ]
-}
-EOF
-aws iam create-policy --profile globerush --policy-name claude-no-secrets \
-  --policy-document file:///tmp/claude-no-secrets.json --query Policy.Arn --output text
-
-# 3. The role: only enoch-admin may use it; sessions last at most 1 hour.
-cat > /tmp/claude-trust.json <<EOF
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    { "Effect": "Allow", "Principal": { "AWS": "arn:aws:iam::${ACCOUNT}:user/enoch-admin" }, "Action": "sts:AssumeRole" }
-  ]
-}
-EOF
-aws iam create-role --profile globerush --role-name claude-readonly \
-  --assume-role-policy-document file:///tmp/claude-trust.json \
-  --max-session-duration 3600 --description "Read-only for Claude; cannot read secrets" \
-  --query Role.Arn --output text
-
-# 4. What the role can see: what exists (ViewOnlyAccess), minus anything secret.
-aws iam attach-role-policy --profile globerush --role-name claude-readonly \
-  --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess
-aws iam attach-role-policy --profile globerush --role-name claude-readonly \
-  --policy-arn "arn:aws:iam::${ACCOUNT}:policy/claude-no-secrets"
-
-# 5. Tidy up the two small files.
-rm -f /tmp/claude-no-secrets.json /tmp/claude-trust.json
-```
-
-Then add Claude's profile to `~/.aws/config` (`nano ~/.aws/config`, paste at the end, put your 12-digit account id in place of `<ACCOUNT_ID>`):
-
-```ini
-[profile claude-readonly]
-role_arn = arn:aws:iam::<ACCOUNT_ID>:role/claude-readonly
-source_profile = globerush
-region = eu-west-1
-duration_seconds = 3600
-role_session_name = claude
-```
-
-Optional but recommended: remove the old `[default]` sections from `~/.aws/credentials` and `~/.aws/config` (they hold expired temporary keys), so no tool picks them up by accident.
-
-Tell Claude "AWS read-only is ready". Claude checks with `aws sts get-caller-identity --profile claude-readonly` (it should show `assumed-role/claude-readonly/claude`) and from then on uses only `--profile claude-readonly`. Every Claude session shows as `claude` in CloudTrail.
-
-## Later: building the server
-
-Creating resources needs write access. When you approve that step, Claude gives you either commands to run yourself (as above), or the JSON for a narrowly scoped `claude-builder` role that you allow for that session only. Anything that costs beyond the credits, or is public-facing, is confirmed with you first.
+**Root access management**, **IAM Identity Center**, **Organizations**, **Control Tower**, **"activate advanced features"** (irreversible), other Regions. They upgrade the account, end the credits, or both ([AWS Free Tier FAQs](https://aws.amazon.com/free/free-tier-faqs/)).

@@ -11,7 +11,7 @@ RELEASES=/opt/globe-rush/releases
 mkdir -p "$RELEASES"
 compose() { API_IMAGE="$IMAGE" docker compose -f docker-compose.yml "$@"; }
 registry=${IMAGE%%/*}
-aws ecr get-login-password --region "${AWS_REGION:-eu-west-1}" | docker login --username AWS --password-stdin "$registry" >/dev/null
+aws ecr get-login-password --region "${AWS_REGION:-eu-north-1}" | docker login --username AWS --password-stdin "$registry" >/dev/null
 docker pull -q "$IMAGE" >/dev/null
 compose run --rm migrate
 compose up -d --no-deps api

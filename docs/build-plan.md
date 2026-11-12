@@ -59,7 +59,7 @@ Built on branch m7b: Help & FAQ (screen 21) with the support contact from config
 
 ## DevOps phase (AWS)
 
-On branch `devops`: one server in AWS Ireland behind Cloudflare (`docs/devops/architecture.md`), Docker images for the API and PostgreSQL 17 with pgBackRest, continuous WAL archiving plus daily encrypted dumps with a tested restore (`docs/devops/recovery.md`), deploy and rollback through GitHub Actions and SSM (`docs/devops/runbook.md`), the session check on every request (S19), the cost estimate (`docs/devops/costs.md`), AWS access and free-plan limits (`docs/devops/aws-access.md`, `docs/devops/free-plan.md`) and Cloudflare Access for the console (`docs/devops/cloudflare.md`). Creating anything on AWS waits for the owner's D0 setup and approval.
+On branch `devops`: one server in AWS Stockholm (eu-north-1, the only Region this free-plan account may use) behind Cloudflare (`docs/devops/architecture.md`), Docker images for the API and PostgreSQL 17 with pgBackRest, continuous WAL archiving plus daily encrypted dumps with a tested restore (`docs/devops/recovery.md`), deploy and rollback through GitHub Actions and SSM (`docs/devops/runbook.md`), the session check on every request (S19), the cost estimate (`docs/devops/costs.md`), AWS access and free-plan limits (`docs/devops/aws-access.md`, `docs/devops/free-plan.md`) and Cloudflare Access for the console (`docs/devops/cloudflare.md`). Creating anything on AWS waits for the owner's D0 setup and approval.
 
 ## Before you start
 
@@ -226,8 +226,10 @@ All boxes ticked before the first real payout.
 - [ ] Account-deletion web link published (a page with the support email) and added in Play Console
 - [ ] Play Integrity verifier built once the app is in Play Console (decision S17)
 - [ ] AWS account upgraded to the **paid plan**, with the owner's approval, before the pilot and at least two weeks before the free-plan credits run out (the account closes otherwise; `docs/devops/free-plan.md`)
-- [ ] enoch-admin's access key (no MFA possible on this free plan) **deleted once GitHub OIDC deploys work**; if setup runs past 30 days, **rotated by 11 December 2026** (`docs/devops/aws-access.md`)
+- [ ] enoch-admin's access key (no MFA possible on this free plan) **deleted once GitHub OIDC deploys work**; until then **rotated every 30 days, first by 11 December 2026** (`docs/devops/aws-access.md`)
 - [ ] Root MFA on (account name menu → Security credentials; never "activate advanced features")
+- [ ] `claude-readonly-user`'s access key deleted when the read-only work ends or the `claude-readonly` role works in eu-north-1; until then rotated every 90 days (first by 10 February 2027)
+- [ ] Free-plan spend limit (AWS Settings) set above ~$25 a month before the server is created (`docs/devops/costs.md`)
 - [ ] Restore drill on AWS passed within the last month (`docs/devops/recovery.md`)
 - [ ] Admin console behind Cloudflare Access (owner's email, one-time PIN) and not reachable on the api host (`docs/devops/cloudflare.md`)
 - [ ] Gate 2 passed: lawyer's written answers received; terms, prize rules and privacy policy live in the app

@@ -5,7 +5,7 @@
 set -euo pipefail
 ENVNAME=${1:?usage: render-config.sh <env>}
 CONFIG=${GR_CONFIG_DIR:-/etc/globe-rush}
-REGION=${AWS_REGION:-eu-west-1}
+REGION=${AWS_REGION:-eu-north-1}
 umask 077
 mkdir -p "$CONFIG/tls"
 tmp=$(mktemp)

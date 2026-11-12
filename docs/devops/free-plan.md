@@ -7,6 +7,27 @@
 - **Never, without the owner's approval:** AWS Organizations (creating or joining), Control Tower, IAM Identity Center, "activate advanced features", opt-in Regions (for example Cape Town). They upgrade the account, end the credits, or both.
 - A $10 budget alert is set. At ~$22 a month (`costs.md`), $100 lasts about 4½ months, so **the credits would run out around late March 2027**, before 11 May.
 
+## How the sandbox works (found 12 Nov 2026)
+
+This account is a free-plan **project account** inside an AWS-managed organization. AWS's policies ([SCPs and RCPs for projects](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html)) mean:
+
+- **One Region: Stockholm (eu-north-1)**, plus a few global services in us-east-1/us-west-2.
+- **Allowed services** are an allow-list (EC2, S3, ECR, SNS, IAM, STS, SSM and others we need are on it). Security services such as GuardDuty are not.
+- **No console passwords for IAM users** and **no identity providers** (`iam:*Provider*` denied, also on the paid plan), so **no GitHub OIDC**.
+- **A spend limit:** as spending nears it, a policy blocks creating or starting EC2, volumes, RDS, Lambda and more. Check it in **AWS Settings**; it must be **above ~$25 a month** before the server is created (`costs.md`).
+- **Upgrading to the paid plan** removes the spend limit and the free-tier allow-list, but the account **stays** in the AWS-managed organization. **Activating advanced features** (only after upgrading, **irreversible**) lets you change the organization's policies, for example to allow other Regions or identity providers.
+
+## Deploying (D6): options, since GitHub OIDC is blocked
+
+| Option | How | Stored credentials | Cost | Trade-offs |
+| --- | --- | --- | --- | --- |
+| **A. Pull deploys** (recommended for now) | A timer on the server checks GitHub for a new **release tag** and deploys it with `deploy.sh`; images in GitHub's registry (ghcr.io) or built on the server. The server reaches AWS (S3, SSM) with its **instance role** | **No AWS keys outside AWS.** One read-only, fine-grained GitHub token in SSM (can read this repo and its packages, nothing else) | $0 (GitHub Packages free allowance) | Deploys start within ~5 minutes of tagging, not instantly; rollback = tag the previous release or run `rollback.sh` |
+| **B. Deploy-only IAM user** (temporary) | GitHub Actions uses an access key for a user that can only push to one ECR repository and run one SSM command on the tagged server | One long-lived AWS key in GitHub's encrypted secrets | $0 | Simple and instant; a leaked key could deploy code (not read data). Rotate every 90 days; delete when OIDC becomes possible |
+| **C. Manual** | The owner runs `deploy.sh` from SSM Session Manager | None | $0 | Safest and slowest; fine for the first deploys |
+| **D. Paid plan + advanced features** | Upgrade, activate advanced features, allow the OIDC provider, then the existing OIDC workflow works | None | The plan itself costs nothing, but usage is billed once the credits are gone; **irreversible**; the spend limit goes away (keep budgets and alerts) | The cleanest long-term setup; do it before the pilot, with the owner's approval |
+
+The owner chooses; nothing is built until then.
+
 ## Before the pilot (checklist item in build-plan.md)
 
 - [ ] **Upgrade to the paid plan, with the owner's approval**: Billing → **Upgrade plan** → review → **Upgrade account**. Remaining credits keep applying. Do it at least two weeks before the credits run out, and before the pilot whatever happens.

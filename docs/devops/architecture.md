@@ -1,6 +1,6 @@
 # Architecture (staging and pilot, v1)
 
-One small server in **AWS Ireland (eu-west-1)**, behind **Cloudflare**. Chosen because it is simple to run, fits the free-plan credits, and can grow later (a managed database, a second server) without changing the app.
+One small server in **AWS Stockholm (eu-north-1)**, behind **Cloudflare**. Chosen because it is simple to run, fits the free-plan credits, and can grow later (a managed database, a second server) without changing the app.
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,7 @@ flowchart LR
     DNS["DNS + proxy<br/>api.playgloberush.com"]
     Access["Cloudflare Access<br/>admin.playgloberush.com<br/>email one-time PIN (owner only)"]
   end
-  subgraph AWS["AWS eu-west-1 (one account, free plan)"]
+  subgraph AWS["AWS eu-north-1 (one account, free plan)"]
     subgraph EC2["EC2 t4g.small (Amazon Linux 2023)<br/>security group: 443 from Cloudflare only, no SSH"]
       Caddy["Caddy<br/>HTTPS (Cloudflare origin certificate)"]
       API["API + jobs<br/>(Node 26)"]
@@ -56,6 +56,6 @@ flowchart LR
 
 ## Choices and why
 
-- **Region: Ireland.** Measured from this connection in Nigeria (connect time to each Region's EC2 endpoint, 40 samples each, interleaved): London best 108 ms / medians 124–198 ms; Ireland best 118 ms / medians 160–199 ms. Mobile jitter dominates and the two are about equal, so the cheaper one (Ireland, about 4–5% less) won, as agreed. Cape Town is an opt-in Region: not used without the owner's approval.
+- **Region: Stockholm (eu-north-1), because it is the only one allowed.** This free-plan account sits in an AWS-managed organization whose service control policy locks it to one selected Region; read-only checks on 12 Nov 2026 showed EC2 answering only in eu-north-1 (every other Region: explicit SCP deny). Latency from this connection in Nigeria: Stockholm median 151 ms (best 138), Ireland 131 ms (best 116), about 20 ms more, which is fine for a puzzle game. Stockholm is also slightly cheaper. Moving Regions would need "advanced features" (irreversible), so we stay. (Our earlier pick of Ireland, about equal to London, is recorded in git history.)
 - **One server, PostgreSQL in Docker** instead of RDS: about half the cost; RDS comes with the paid plan before the public launch if needed. Continuous WAL archiving keeps the data-loss window to about a minute.
 - **No Organizations, Control Tower, Identity Center or "advanced features"**: on the free plan they upgrade the account or end the credits (`docs/devops/free-plan.md`).

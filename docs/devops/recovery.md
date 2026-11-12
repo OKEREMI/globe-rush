@@ -1,6 +1,6 @@
 # Recovery runbook (plain English)
 
-What to do if the database is lost, damaged, or something bad was written to it. The ledger holds players' money, so we keep **two independent kinds of backup** in S3 (Ireland), both encrypted:
+What to do if the database is lost, damaged, or something bad was written to it. The ledger holds players' money, so we keep **two independent kinds of backup** in S3 (Stockholm), both encrypted:
 
 | Backup | How often | Lets us | Kept |
 | --- | --- | --- | --- |

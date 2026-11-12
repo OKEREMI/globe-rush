@@ -4,8 +4,8 @@
 [global]
 repo1-type=s3
 repo1-s3-bucket=<backup bucket>
-repo1-s3-region=eu-west-1
-repo1-s3-endpoint=s3.eu-west-1.amazonaws.com
+repo1-s3-region=eu-north-1
+repo1-s3-endpoint=s3.eu-north-1.amazonaws.com
 repo1-s3-key-type=auto
 repo1-path=/pgbackrest
 repo1-cipher-type=aes-256-cbc
