@@ -86,6 +86,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test the laptop tools (gr-admin, release) with fake AWS and GitHub
+        run: bash deploy/scripts/test-tools.sh
       - name: Build the server images, run the stack and the backup restore test
         run: |
           docker build -q -f server/Dockerfile -t globe-rush-api:latest .

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import cookie from '@fastify/cookie';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
+import type { LoginCodeBook } from './login-codes.js';
 import {
   createStaff,
   listStaff,
@@ -48,6 +49,8 @@ export interface AdminDeps {
   /** Folder with the console's index.html, app.js and style.css (repo /admin). */
   uiDir?: string;
   now?: () => number;
+  /** Staging only (SMS_PROVIDER=dev): recent login codes for the console. Absent everywhere else. */
+  loginCodes?: LoginCodeBook;
 }
 
 export type StaffGuard = (role: StaffRole) => (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
@@ -141,7 +144,14 @@ export function registerStaffRoutes(app: FastifyInstance, deps: AdminDeps, guard
 
   app.get('/admin/auth/me', { preHandler: guard('viewer') }, async (request) => {
     const session = await sessionFor(pool, request.cookies[STAFF_COOKIE], now());
-    return { ...request.staff, csrf: session?.csrf_token, idle_minutes: IDLE_MINUTES, must_change_password: session?.must_change_password ?? false };
+    return {
+      ...request.staff,
+      csrf: session?.csrf_token,
+      idle_minutes: IDLE_MINUTES,
+      must_change_password: session?.must_change_password ?? false,
+      // The console shows "Login codes" only when the server has the page.
+      login_codes: Boolean(deps.loginCodes),
+    };
   });
 
   app.post<{ Body: { current_password: string; new_password: string; code: string } }>(

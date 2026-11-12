@@ -6,6 +6,8 @@ import { ensureDailyPuzzles } from './modules/puzzles/daily.service.js';
 import { AdmobKeyStore, DevSsvSigner, fetchAdmobKeys } from './modules/ads/ssv.js';
 import { DevSmsProvider } from './providers/sms/sms.provider.js';
 import { InfobipSmsProvider } from './providers/sms/infobip.provider.js';
+import { RedisLoginCodeBook, stagingLoginCodesEnabled } from './modules/staff/login-codes.js';
+import { OTP_TTL_SECONDS } from './modules/auth/otp.service.js';
 import { FlutterwaveProvider } from './providers/payout/flutterwave.provider.js';
 import { MockPayoutProvider } from './providers/payout/mock.provider.js';
 import type { PayoutProvider } from './providers/payout/payout.provider.js';
@@ -46,6 +48,9 @@ const payoutDeps = {
   providers: { flutterwave },
 };
 
+// Staging without an SMS provider: the console's "Login codes" page (never in production).
+const loginCodes = stagingLoginCodesEnabled(config) ? new RedisLoginCodeBook(redis) : undefined;
+
 const app = buildApp({
   // Every player request is checked against its session (decision S19).
   sessionPool: pool,
@@ -63,6 +68,7 @@ const app = buildApp({
     secureCookies: config.appEnv !== 'development',
     phoneHashKey: config.phoneHashKey,
     uiDir: new URL('../../admin', import.meta.url).pathname,
+    loginCodes,
   },
   rounds: { pool, redis, jwtSecret: config.jwtSecret, phoneEncryptionKey: config.phoneEncryptionKey },
   ads: {
@@ -83,7 +89,7 @@ const app = buildApp({
     pool,
     redis,
     // Infobip once its keys and sender id exist; until then codes go to the log.
-    sms: config.infobip ? new InfobipSmsProvider(config.infobip) : new DevSmsProvider(),
+    sms: config.infobip ? new InfobipSmsProvider(config.infobip) : new DevSmsProvider(console.info, loginCodes, OTP_TTL_SECONDS),
     // WhatsApp (up to 4 s) then SMS (up to 5 s) need longer than the dev log.
     smsTimeoutMs: config.infobip ? 10_000 : undefined,
     secrets: {

@@ -34,14 +34,23 @@ Nothing is opened in the firewall: the laptop talks to AWS, AWS talks to the ser
    ```
 
    (If you ever run the AWS CLI in Windows itself instead, install the Windows plugin from AWS's "Install the Session Manager plugin on Windows" page.) Ports forwarded inside WSL open on Windows too, so the browser on Windows reaches `localhost:3300`.
-2. Each time, start the tunnel (leave it running):
+2. **The shortcut: `gr-admin`.** Once, add it to your shell (the plugin from step 1 must be installed):
+
+   ```bash
+   echo "alias gr-admin='/root/apps/globe-rush/deploy/scripts/gr-admin.sh'" >> ~/.zshrc
+   source ~/.zshrc
+   ```
+
+   Then each time just type **`gr-admin`**. It opens the tunnel with your `globerush` profile, waits until the console answers on port 3300, opens <http://localhost:3300/admin-ui> in your Windows browser, and stays open until you press **Ctrl+C**, which closes the tunnel. If something is wrong (expired keys, port 3300 already used by another tunnel, plugin missing) it says so in one line. Steps 3 to 5 below are the same thing by hand.
+
+3. By hand, each time, start the tunnel (leave it running):
 
    ```bash
    aws ssm start-session --profile globerush --region eu-north-1 --target i-0e16817a8ed5b9ec9 \
      --document-name AWS-StartPortForwardingSession --parameters '{"portNumber":["3000"],"localPortNumber":["3300"]}'
    ```
-3. In the browser on the laptop: **<http://localhost:3300/admin-ui>** (the console: password, then authenticator code). The API's health is at <http://localhost:3300/health>.
-4. Close the tunnel with **Ctrl+C**. Only someone with the owner's AWS access can open it.
+4. In the browser on the laptop: **<http://localhost:3300/admin-ui>** (the console: password, then authenticator code). The API's health is at <http://localhost:3300/health>.
+5. Close the tunnel with **Ctrl+C**. Only someone with the owner's AWS access can open it.
 
 ## Opening 443 for phone testing (only when the owner says yes)
 

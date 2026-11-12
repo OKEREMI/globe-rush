@@ -139,6 +139,24 @@ The temporary password and authenticator key go only into that file
 terminal or server session logs. Change the password at the first sign-in,
 then delete the file.
 
+## Login codes (staging only)
+
+While there is no SMS provider, the staging server prints each login code
+in its log instead of sending it. **Login codes** lists the codes sent in the
+last 15 minutes (masked phone, code, time sent, expiry; newest first,
+refreshed every 10 seconds) so you can read a code to a pilot tester.
+
+- Reviewers and admins only. Every view is written to the audit log
+  (`view_login_codes`).
+- Only phones are masked (e.g. `0803•••4521`); full numbers are never stored
+  for this page. Codes are kept in Redis for 15 minutes, at most 100.
+- The page and its route exist only when `APP_ENV=staging` **and** the
+  SMS provider is the dev one (no Infobip key). In production, or once the
+  Infobip key is set, the route is never registered and the menu item never
+  appears (tested in `login-codes.test.ts`).
+- Check the tester's number before you read out a code: ask them for the
+  last four digits.
+
 ## Screenshots
 
 `tools/make-screens.sh <folder under /mnt/c/...>` renders every page with

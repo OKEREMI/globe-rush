@@ -7,9 +7,10 @@
   const screen = new URLSearchParams(location.search).get('screen') || '';
   const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString();
   const hours = (offset) => new Date(Date.now() + offset * 3600000).toISOString();
+  const minutes = (offset) => new Date(Date.now() + offset * 60000).toISOString();
   const id = (n) => `${String(n).repeat(8).slice(0, 8)}-aaaa-4bbb-8ccc-${String(n).repeat(12).slice(0, 12)}`;
   const paged = (rows, total = rows.length) => ({ rows, total, page: 1, page_size: 25 });
-  const me = { id: id(1), email: 'ops@globerush.test', role: 'admin', csrf: 'x', idle_minutes: 15 };
+  const me = { id: id(1), email: 'ops@globerush.test', role: 'admin', csrf: 'x', idle_minutes: 15, login_codes: true };
 
   const withdrawals = [
     { id: id(2), user_id: id(7), method: 'airtime', amount_rp: 2000, amount_kobo: 200000, status: 'in_review', reason: null, hold_until: null, created_at: hours(-3), account_last4: '5678' },
@@ -114,6 +115,11 @@
     'GET /admin/config/NG': [200, { version: 9, config: { currency: 'NGN', timezone: 'Africa/Lagos', daily_rp_cap: 300, daily_rewarded_views: 10, rp_to_minor_unit_rate: null, min_payout: { bank: null, airtime: null }, review_window_hours: 24, first_withdrawal_hold_hours: 72, payout_guardrail_pct: 40, flags: { referrals: false, sponsored_videos: false, bank_logos: false } } }],
     'GET /admin/daily-puzzles': [200, [0, 1, 2, 3, 4].map((i) => ({ date: day(i).slice(0, 10), number: 142 + i, generator: 1, rules_version: 2 }))],
     'GET /admin/payouts/status': [200, { providers: [{ name: 'flutterwave', kind: 'FlutterwaveProvider' }], withdrawals: { in_review: 4, held: 1, approved: 2, paid: 37, failed: 2 }, webhooks: [{ provider: 'flutterwave', last: hours(-2), total: 41 }] }],
+    'GET /admin/staging/login-codes': [200, { window_minutes: 15, codes: [
+      { phone: '0905•••7731', code: '482913', sent_at: minutes(-1), expires_at: minutes(4) },
+      { phone: '0803•••4521', code: '157204', sent_at: minutes(-3), expires_at: minutes(2) },
+      { phone: '0816•••0098', code: '930661', sent_at: minutes(-9), expires_at: minutes(-4) },
+    ] }],
     'GET /admin/audit': [200, paged([
       { at: hours(-1), actor: 'staff:ops@globerush.test', action: 'export', entity: 'export', entity_id: 'withdrawals', after: { format: 'xlsx', filters: { status: 'paid' }, rows: 37 } },
       { at: hours(-2), actor: 'staff:ops@globerush.test', action: 'approve', entity: 'withdrawal', entity_id: id(4), after: {} },

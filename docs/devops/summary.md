@@ -4,7 +4,7 @@
 
 **How phones reach it:** `https://playgloberush.duckdns.org`, a free hostname pointing at a fixed IP, with a Let's Encrypt certificate that renews by itself. Only HTTPS (port 443) is open; no SSH, no port 80. The domain `playgloberush.com` and Cloudflare come after the pilot, as one documented switch.
 
-**The admin console is never public.** Staff reach it only through an encrypted AWS Session Manager tunnel from their laptop, then sign in with a password and an authenticator code.
+**The admin console is never public.** Staff reach it only through an encrypted AWS Session Manager tunnel from their laptop, then sign in with a password and an authenticator code. One word on the laptop (`gr-admin`) opens the tunnel and the console.
 
 **Data safety for the money ledger:**
 - Every database change is copied to S3 within about **a minute** (continuous WAL archiving), plus weekly full and daily backups, and a separate daily encrypted dump. All encrypted, in a private, versioned bucket.
@@ -17,7 +17,7 @@
 - Player addresses for rate limits and fair-play checks come only from Caddy; a forged address header is ignored (tested).
 - The server's AWS permissions are capped by a boundary policy; the build role can't delete anything or read secrets; the read-only role can't read secrets.
 
-**Deploys:** push a release tag (for example `v0.1.0`); within 5 minutes the server fetches it with a read-only deploy key, builds it, runs migrations, swaps the API and checks health, and goes back by itself if the new version is unhealthy. Rollback is one command. No AWS keys are stored outside AWS.
+**Deploys:** `./deploy/scripts/release.sh patch` checks main and CI, then pushes the next release tag (for example `v0.1.0`); within 5 minutes the server fetches it with a read-only deploy key, builds it, runs migrations, swaps the API and checks health, and goes back by itself if the new version is unhealthy. Rollback is one command. No AWS keys are stored outside AWS.
 
 **Alerts by email:** server status, CPU, disk, memory and a missed backup check.
 
