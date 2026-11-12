@@ -8,11 +8,16 @@
 #  5. records the release so rollback.sh can go back one
 # If the new version isn't healthy within a minute, it goes back by itself.
 set -euo pipefail
-REF=${1:?usage: deploy.sh <git tag or commit>}
+REF=${1:?usage: deploy.sh <git tag, branch (origin/devops) or commit>}
 REPO=/opt/globe-rush
 RELEASES=$REPO/releases
 cd "$REPO"
-git fetch --quiet --tags origin
+# shellcheck disable=SC1091
+source "$REPO/deploy/scripts/git-ssh.sh"
+# One deploy at a time (manual and pull deploys share this lock).
+exec 9>/run/globe-rush-deploy.lock
+flock -n 9 || { echo "another deploy is running" >&2; exit 1; }
+git fetch --quiet --tags --prune origin
 git checkout --quiet --detach "$REF"
 SHA=$(git rev-parse --short=12 HEAD)
 IMAGE="globe-rush-api:$SHA"
@@ -28,6 +33,7 @@ for _ in $(seq 1 30); do
   if curl -fsS http://127.0.0.1:3000/health >/dev/null 2>&1; then
     [ -f "$RELEASES/current" ] && cp "$RELEASES/current" "$RELEASES/previous"
     echo "$IMAGE" > "$RELEASES/current"
+    echo "$REF" > "$RELEASES/current-ref"
     # Keep the three newest API images for rollback.
     docker images --format '{{.Repository}}:{{.Tag}}' globe-rush-api | grep -v ':latest$' | tail -n +4 | xargs -r docker rmi >/dev/null 2>&1 || true
     echo "deployed $REF ($IMAGE)"

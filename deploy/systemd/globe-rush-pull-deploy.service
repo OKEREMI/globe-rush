@@ -1,0 +1,7 @@
+[Unit]
+Description=Globe Rush pull deploy (newest release tag)
+OnFailure=globe-rush-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/globe-rush/deploy/scripts/pull-deploy.sh

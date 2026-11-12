@@ -14,6 +14,14 @@ curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose \
 echo "42cfa75f51ad0ccf290bad37899e0038a8c10a0069e85233ecc1d53e3ff1347d  /usr/local/lib/docker/cli-plugins/docker-compose" | sha256sum -c -
 chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 
+# Docker buildx v0.38.1 (2026-10-20), checksum-verified. Compose 5 needs
+# buildx 0.17+; Amazon Linux ships 0.12.2. /usr/local/lib/docker/cli-plugins
+# is searched before the system folder, so this one wins.
+curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-buildx \
+  https://github.com/docker/buildx/releases/download/v0.38.1/buildx-v0.38.1.linux-arm64
+echo "3b83b3731916ba433feccaaa689fe5bcdc81c641d92c8e6c2ea865dfa141c97a  /usr/local/lib/docker/cli-plugins/docker-buildx" | sha256sum -c -
+chmod +x /usr/local/lib/docker/cli-plugins/docker-buildx
+
 # Keep container logs small.
 mkdir -p /etc/docker
 cat > /etc/docker/daemon.json <<'JSON'
