@@ -52,6 +52,8 @@ Check afterwards: `https://playgloberush.duckdns.org/health` shows `{"status":"o
 
 **Careful with changes that need both.** A new kind of puzzle, or a change to how puzzles are generated, needs both (each round records its `generator_version`, so old and new apps can be scored side by side). If a server change removes or renames something the app uses, phones with the old APK break. Ship the server change so it still accepts the old app, release the new APK, and remove the old way only once players have updated.
 
+**Test-only values on staging** (lawyer demo): `staging-test-values.md` lists them and how to put them back.
+
 ## Rollback
 
 - **Code:** on the server, `/opt/globe-rush/deploy/scripts/rollback.sh` puts the previous image back (seconds). Or rerun **Deploy** from an older commit.
