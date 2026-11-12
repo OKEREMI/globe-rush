@@ -112,6 +112,10 @@ jobs:
           echo "admob.appId=ca-app-pub-3940256099942544~3347511713" > android/admob.properties
           flutter pub get
           flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL=https://example.invalid
+      - name: Free disk space for the emulator image (tools this job doesn't use)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk"
+          df -h / | tail -1
       - name: Start an Android 12 emulator
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
