@@ -60,4 +60,13 @@ for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:3199/health >/dev/null 2>&1 
 curl -fsS http://127.0.0.1:3199/health && echo
 code=$(curl -s -o /dev/null -w '%{http_code}' -H 'authorization: Bearer not-a-real-token' http://127.0.0.1:3199/v1/home)
 [ "$code" = 401 ] && echo "made-up token refused: ok" || { echo "expected 401, got $code"; exit 1; }
+# Only Caddy may set the player's address: a forged X-Forwarded-For arriving
+# any other way (here: the published port, like the Session Manager tunnel)
+# must be ignored.
+curl -fsS -H 'X-Forwarded-For: 9.9.9.9' http://127.0.0.1:3199/health >/dev/null
+sleep 1
+if compose logs api 2>/dev/null | grep -q '"remoteAddress":"9.9.9.9"'; then
+  echo "FAILED: the API believed a forged X-Forwarded-For"; exit 1
+fi
+echo "forged X-Forwarded-For ignored: ok"
 echo "smoke test passed"

@@ -29,6 +29,12 @@ compose "$IMAGE" build -q postgres
 compose "$IMAGE" up -d postgres redis
 compose "$IMAGE" run --rm migrate
 compose "$IMAGE" up -d --no-deps api
+# Caddy, if public (opened with the owner's yes): picks up any change to its
+# config. API_HOST comes from ops.env (SSM /globe-rush/<env>/ops.env/API_HOST).
+if docker ps --format '{{.Names}}' | grep -q '^globe-rush-caddy-'; then
+  set -a; . /etc/globe-rush/ops.env; set +a
+  compose "$IMAGE" --profile public up -d --no-deps caddy
+fi
 for _ in $(seq 1 30); do
   if curl -fsS http://127.0.0.1:3000/health >/dev/null 2>&1; then
     [ -f "$RELEASES/current" ] && cp "$RELEASES/current" "$RELEASES/previous"

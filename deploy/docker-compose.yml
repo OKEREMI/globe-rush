@@ -83,7 +83,10 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: "3000"
-      TRUST_PROXY: ${GR_SUBNET:-172.28.0.0/24}
+      # Only Caddy, at its fixed address: requests from anywhere else (the
+      # Docker gateway 172.28.0.1, i.e. the Session Manager tunnel or the
+      # server itself) can't set their own X-Forwarded-For.
+      TRUST_PROXY: ${GR_CADDY_IP:-172.28.0.10}
     # Only on the server itself: staff reach the console through Session
     # Manager port forwarding (never public; the security group has no 3000).
     ports:
@@ -105,11 +108,13 @@ services:
       API_HOST: ${API_HOST:-}
     ports:
       - "443:443"
+    networks:
+      backend:
+        ipv4_address: ${GR_CADDY_IP:-172.28.0.10}
     volumes:
       # Caddyfile.direct (DuckDNS + Let's Encrypt) until the domain exists,
       # then Caddyfile (Cloudflare in front).
       - ./caddy/${CADDYFILE:-Caddyfile.direct}:/etc/caddy/Caddyfile:ro
       - ${GR_CONFIG_DIR:-/etc/globe-rush}/tls:/etc/caddy/tls:ro
       - caddydata:/data
-    networks: [backend]
     depends_on: [api]
