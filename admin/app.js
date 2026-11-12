@@ -8,6 +8,7 @@ const nav = () => document.getElementById('nav');
 
 function showLogin(why) {
   state.me = null;
+  if (typeof stopLoginCodes === 'function') stopLoginCodes();
   if (typeof closeIdleWarning === 'function') closeIdleWarning();
   nav().hidden = true;
   document.getElementById('menu').hidden = true;
@@ -69,6 +70,7 @@ const pages = {
   daily: { title: 'Daily Puzzle', role: 'viewer', render: dailyPage },
   payouts: { title: 'Payout provider', role: 'viewer', render: providerPage },
   audit: { title: 'Audit log', role: 'viewer', render: auditPage },
+  'login-codes': { title: 'Login codes', role: 'reviewer', render: loginCodesPage, only: () => Boolean(state.me && state.me.login_codes) },
   staff: { title: 'Staff', role: 'admin', render: staffPage },
   password: { title: 'Change password', role: 'viewer', render: passwordPage },
 };
@@ -102,24 +104,28 @@ function drawNav(current) {
   nav().hidden = false;
   nav().replaceChildren(
     ...Object.entries(pages)
-      .filter(([, p]) => can(p.role))
+      .filter(([, p]) => can(p.role) && available(p))
       .map(([key, p]) => h('a', { href: `#${key}`, class: key === current ? 'on' : '', 'aria-current': key === current ? 'page' : null }, p.title)),
     h('div', { class: 'sep' }),
     h('a', { href: '#', onclick: async (event) => { event.preventDefault(); await api('POST', '/admin/auth/logout').catch(() => {}); showLogin(); } }, 'Sign out'),
   );
 }
 
+/** Staging-only pages exist only when the server says so. */
+const available = (p) => !p.only || p.only();
+
 /** The page named in the address bar, e.g. #users/<id>?q=0803. */
 function currentRoute() {
   const [path, query = ''] = location.hash.slice(1).split('?');
   const [key, arg] = path.split('/');
-  return { key: pages[key] ? key : 'overview', arg: arg ? decodeURIComponent(arg) : undefined, params: new URLSearchParams(query) };
+  return { key: pages[key] && available(pages[key]) ? key : 'overview', arg: arg ? decodeURIComponent(arg) : undefined, params: new URLSearchParams(query) };
 }
 
 async function route() {
   if (!state.me) return;
   const { key, arg, params } = currentRoute();
   drawNav(key);
+  stopLoginCodes();
   if (!can(pages[key].role)) return page(pages[key].title, h('p', { class: 'muted' }, ERRORS.forbidden));
   loading();
   try {
@@ -949,6 +955,51 @@ async function auditPage(_arg, params) {
     empty: 'Nothing recorded yet.',
   });
   page('Audit log', element);
+}
+
+// ---------------------------------------------------------------- login codes (staging only)
+
+const LOGIN_CODES_REFRESH_MS = 10_000;
+let loginCodesTimer = null;
+
+function stopLoginCodes() {
+  clearInterval(loginCodesTimer);
+  loginCodesTimer = null;
+}
+
+/** Lagos time of day, e.g. 14:56 (everything on this page is under 15 minutes old). */
+const clock = (value) => new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: LAGOS });
+
+function loginCodesTable(codes) {
+  return table(['Phone', 'Code', 'Sent', 'Expires'], codes.map((c) => h('tr', {},
+    h('td', { class: 'nowrap' }, c.phone),
+    h('td', {}, h('span', { class: 'login-code' }, c.code)),
+    h('td', {}, clock(c.sent_at)),
+    h('td', {}, Date.parse(c.expires_at) <= Date.now() ? 'Expired' : clock(c.expires_at)))),
+  'No login codes in the last 15 minutes. Ask the tester to tap "Send code" again.');
+}
+
+/** Codes the dev SMS provider printed, for pilot testers while there is no SMS provider. */
+async function loginCodesPage() {
+  const result = await api('GET', '/admin/staging/login-codes');
+  const holder = h('div', {}, loginCodesTable(result.codes));
+  const updated = h('p', { class: 'hint' }, `Updated ${clock(Date.now())} (Lagos time). Refreshes every 10 seconds.`);
+  page('Login codes',
+    h('div', { class: 'msg note' }, 'Staging only. This page disappears when real SMS (Infobip) is switched on. Each view is written to the audit log. Give a code only to the tester whose number it is.'),
+    updated, holder);
+  stopLoginCodes();
+  const timer = setInterval(async () => {
+    if (currentRoute().key !== 'login-codes' || !state.me || timer !== loginCodesTimer) return clearInterval(timer);
+    try {
+      const fresh = await api('GET', '/admin/staging/login-codes');
+      holder.replaceChildren(loginCodesTable(fresh.codes));
+      updated.textContent = `Updated ${clock(Date.now())} (Lagos time). Refreshes every 10 seconds.`;
+    } catch {
+      clearInterval(timer);
+    }
+    return undefined;
+  }, LOGIN_CODES_REFRESH_MS);
+  loginCodesTimer = timer;
 }
 
 async function staffPage(_arg, params) {

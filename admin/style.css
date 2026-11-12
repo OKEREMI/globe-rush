@@ -225,3 +225,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; backgrou
 .rules { background: var(--tint-blue); color: var(--blue-deep); border-radius: 12px; padding: 10px 14px; margin: 14px 0 6px; font-size: 13px; }
 .rules ul { margin: 6px 0 0; padding-left: 18px; }
 .secret-card { border-color: var(--orange); }
+/* Staging login codes */
+.nowrap { white-space: nowrap; }
+.login-code { font-family: ui-monospace, Consolas, monospace; font-size: 16px; letter-spacing: 1px; white-space: nowrap; background: var(--tint-blue); padding: 4px 8px; border-radius: 8px; }
+.msg.note { background: var(--tint-blue); color: var(--ink); }

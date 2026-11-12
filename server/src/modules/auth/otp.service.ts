@@ -4,7 +4,7 @@ import type { SmsProvider } from '../../providers/sms/sms.provider.js';
 import { AuthError } from './auth.errors.js';
 import { keyedHash } from './phone.js';
 
-const OTP_TTL_SECONDS = 300;
+export const OTP_TTL_SECONDS = 300;
 const RESEND_COOLDOWN_SECONDS = 60;
 const MAX_ATTEMPTS = 5;
 const MAX_PER_PHONE_PER_HOUR = 5;

@@ -8,6 +8,7 @@ import { appPool } from '../../test/db.js';
 import { TEST_STAFF_KEY } from '../../test/staff.js';
 import { MockPayoutProvider } from '../../providers/payout/mock.provider.js';
 import { versionedUiFiles } from './staff.routes.js';
+import { MemoryLoginCodeBook } from './login-codes.js';
 
 const UI_DIR = '../admin';
 const SCRIPTS = ['core.js', 'table.js', 'app.js'];
@@ -29,7 +30,7 @@ beforeAll(async () => {
       payouts: { payoutKey: randomBytes(32), phoneKey: randomBytes(32), providers: { mock: new MockPayoutProvider() } },
     },
     prizes: { pool, jwtSecret: secret },
-    admin: { pool, staffKey: TEST_STAFF_KEY, secureCookies: false, phoneHashKey: randomBytes(32), uiDir: UI_DIR },
+    admin: { pool, staffKey: TEST_STAFF_KEY, secureCookies: false, phoneHashKey: randomBytes(32), uiDir: UI_DIR, loginCodes: new MemoryLoginCodeBook() }, // staging, so every page's endpoint exists
   });
   await app.ready();
 });

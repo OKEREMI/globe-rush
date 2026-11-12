@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openConsole, type FakeServer, type Reply } from '../../test/console.js';
+import { ADMIN_ME, openConsole, type FakeServer, type Reply } from '../../test/console.js';
 
 // The admin console in a fake browser (jsdom). Each test reproduces a problem
 // from the M5 test, then checks the fix.
@@ -680,5 +680,49 @@ describe('Metrics page (M7b step 6)', () => {
   it('the date range goes into the request', async () => {
     const ui = await openConsole(server({ 'GET /admin/metrics': [200, metrics] }), { hash: '#metrics?from=2026-11-01&to=2026-11-10' });
     expect(ui.calls.some((c) => c.path.includes('from=2026-11-01') && c.path.includes('to=2026-11-10'))).toBe(true);
+  });
+});
+
+describe('staging login codes page', () => {
+  const CODES = { window_minutes: 15, codes: [
+    { phone: '0905•••9999', code: '333333', sent_at: '2026-11-12T11:59:50Z', expires_at: '2026-11-12T12:04:50Z' },
+    { phone: '0803•••4521', code: '222222', sent_at: '2026-11-12T11:59:00Z', expires_at: '2026-11-12T12:04:00Z' },
+  ] };
+  const NOW = Date.parse('2026-11-12T12:00:00Z');
+
+  it('is in the menu only when the server says the page exists', async () => {
+    const without = await openConsole(server({ 'GET /admin/withdrawals': [200, { rows: [], total: 0, page: 1, page_size: 25 }] }), { hash: '#login-codes' });
+    expect(without.document.getElementById('nav')!.textContent).not.toContain('Login codes');
+    expect(without.calls.some((c) => c.path.includes('/staging/'))).toBe(false);
+
+    const viewer = await openConsole(server({}), { me: { ...ADMIN_ME, role: 'viewer', login_codes: true }, hash: '#audit' });
+    expect(viewer.document.getElementById('nav')!.textContent).not.toContain('Login codes');
+  });
+
+  it('lists codes newest first and refreshes every 10 seconds until you leave', async () => {
+    let views = 0;
+    let expired = false;
+    const ui = await openConsole(server({
+      'GET /admin/staging/login-codes': () => { views += 1; return [200, expired ? { ...CODES, codes: [] } : CODES]; },
+      'GET /admin/audit': [200, { rows: [], total: 0, page: 1, page_size: 25 }],
+    }), { me: { ...ADMIN_ME, role: 'reviewer', login_codes: true }, hash: '#audit', now: NOW });
+    const timers: Array<{ run: () => void; ms: number }> = [];
+    (ui.window as unknown as { setInterval: (f: () => void, ms: number) => number }).setInterval = (run, ms) => { timers.push({ run, ms }); return timers.length; };
+    expect(ui.document.getElementById('nav')!.textContent).toContain('Login codes');
+    await ui.go('#login-codes');
+    const rows = [...ui.document.querySelectorAll('main tbody tr')].map((r) => r.textContent);
+    expect(rows[0]).toContain('0905•••9999');
+    expect(rows[1]).toContain('0803•••4521');
+    expect(rows[1]).toContain('222222');
+    const refresh = timers.filter((t) => t.ms === 10_000).at(-1)!;
+    expired = true;
+    refresh.run();
+    await ui.settle();
+    expect(ui.text()).toContain('No login codes in the last 15 minutes');
+    await ui.go('#audit');
+    const before = views;
+    refresh.run();
+    await ui.settle();
+    expect(views).toBe(before); // left the page: no more requests
   });
 });

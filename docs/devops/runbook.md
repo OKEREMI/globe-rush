@@ -12,11 +12,15 @@ Everything runs on one server (`architecture.md`). Commands on the server are ru
 
 ## Deploy
 
-**Normal way: pull deploys (option A).** From your computer, on `main` with CI green:
+**Normal way: pull deploys (option A).** From your computer, in the repository folder:
 
 ```bash
-git tag v0.1.1 && git push origin v0.1.1
+./deploy/scripts/release.sh patch    # fixes:        v0.1.0 -> v0.1.1
+./deploy/scripts/release.sh minor    # new features: v0.1.1 -> v0.2.0
+./deploy/scripts/release.sh major    # big changes:  v0.2.0 -> v1.0.0
 ```
+
+It checks that you are on `main` with nothing unsaved, exactly up to date with GitHub, and that CI passed on that commit; then it shows the next version (the first is always **v0.1.0**), asks "push?", pushes the tag and prints how to watch the deploy. It refuses anything else and says why.
 
 Within 5 minutes the server (`globe-rush-pull-deploy.timer`) sees the newest `v*` tag and runs that tag's `deploy.sh`: fresh config from SSM, build, migrations (forward-only), swap the API, refresh Caddy, wait for `/health`, record the release. If the new version isn't healthy within a minute, it goes back to the previous image by itself and you get an email. Watch it: `journalctl -u globe-rush-pull-deploy -f` on the server.
 
@@ -25,6 +29,28 @@ Within 5 minutes the server (`globe-rush-pull-deploy.timer`) sees the newest `v*
 Check afterwards: `https://playgloberush.duckdns.org/health` shows `{"status":"ok",...}`; the console signs in through the tunnel.
 
 (The GitHub Actions deploy workflow needs GitHub OIDC, which this free-plan account doesn't allow; it stays for after a possible move to the paid plan with advanced features.)
+
+## What reaches players (server) and what needs a new APK (app)
+
+**Reaches players by itself with a release tag** (within 5 minutes, nobody updates anything). These live on the server:
+
+- Scoring and the rules of play: how rounds, the Daily Puzzle, prizes and streaks are scored and checked.
+- Money: Reward Points, caps, the review window, withdrawals, payouts, fraud checks.
+- The admin console (it is served by the server).
+- Database changes (migrations) and fixes to anything the server does.
+- **Country config** (rates, caps, minimum payouts, feature flags): this doesn't even need a release; change it in the console under **Country config** and it applies at once.
+- The Daily Puzzle of each day, prize pools and sponsors (set in the console).
+
+**Needs a new APK** (build it, then players install it; through Play once the app is there). These live inside the app on the phone:
+
+- Anything players see on a screen: layouts, colours, icons, animations, sounds.
+- App text and translations, including the wallet and help screens.
+- How puzzles are drawn and how a round feels to play (the server still decides the score).
+- The server address the app talks to (for example the switch to `api.playgloberush.com` after the pilot).
+- New phone features or plugins (notifications, ads SDK changes, Play Integrity).
+- The app's version number and name.
+
+**Careful with changes that need both.** A new kind of puzzle, or a change to how puzzles are generated, needs both (each round records its `generator_version`, so old and new apps can be scored side by side). If a server change removes or renames something the app uses, phones with the old APK break. Ship the server change so it still accepts the old app, release the new APK, and remove the old way only once players have updated.
 
 ## Rollback
 
