@@ -228,8 +228,9 @@ All boxes ticked before the first real payout.
 - [ ] AWS account upgraded to the **paid plan**, with the owner's approval, before the pilot and at least two weeks before the free-plan credits run out (the account closes otherwise; `docs/devops/free-plan.md`)
 - [ ] enoch-admin's access key (no MFA possible on this free plan) **deleted once GitHub OIDC deploys work**; until then **rotated every 30 days, first by 11 December 2026** (`docs/devops/aws-access.md`)
 - [ ] Root MFA on (account name menu → Security credentials; never "activate advanced features")
-- [ ] `claude-readonly-user`'s access key deleted when the read-only work ends or the `claude-readonly` role works in eu-north-1; until then rotated every 90 days (first by 10 February 2027)
-- [ ] Free-plan spend limit (AWS Settings) set above ~$25 a month before the server is created (`docs/devops/costs.md`)
+- [ ] `claude-readonly-user` and its access key deleted (the `claude-readonly` role works in eu-north-1 since 12 Nov 2026; `docs/devops/aws-access.md`)
+- [ ] **Decide option D before the pilot**: upgrade to the paid plan, and whether to activate advanced features (irreversible; needed for GitHub OIDC or another Region). Claude reminds the owner with the trade-offs (`docs/devops/free-plan.md`, "Deploying")
+- [x] Free-plan spend limit raised to $30 a month (owner, 12 Nov 2026; above the ~$20 estimate)
 - [ ] Restore drill on AWS passed within the last month (`docs/devops/recovery.md`)
 - [ ] Admin console behind Cloudflare Access (owner's email, one-time PIN) and not reachable on the api host (`docs/devops/cloudflare.md`)
 - [ ] Gate 2 passed: lawyer's written answers received; terms, prize rules and privacy policy live in the app

@@ -8,14 +8,15 @@ Goal: day-to-day work doesn't use root; Claude gets **read-only** access that **
 - **One Region only: Stockholm (eu-north-1).** EC2 answers only there; every other Region returns "explicit deny in a service control policy" (checked with harmless read-only calls). All our tools and docs use eu-north-1.
 - **IAM users get access keys only.** No console password (`iam:*LoginProfile*` is denied), so no console sign-in or MFA for IAM users. The console is used as root (with root MFA).
 - **Identity providers can't be created** (`iam:*Provider*` is denied on the free and paid plans), so **GitHub OIDC deploys aren't possible** as things stand. Deploy options are in `free-plan.md`.
-- **Assuming a role failed** with an SCP deny. Likely cause: the `globerush` profile's Region was eu-west-1, so the request went to STS in a blocked Region. A test in eu-north-1 is below.
+- **Roles work in Stockholm.** The first attempt failed only because the profile's Region was eu-west-1 (STS in a blocked Region). On 12 Nov 2026 the test in eu-north-1 worked and Claude's profile now assumes `claude-readonly` (short-lived credentials).
 
 ## Profiles on this computer
 
 | Profile | Who | Used by | Key |
 | --- | --- | --- | --- |
 | `globerush` | `enoch-admin` (AdministratorAccess) | **The owner only.** Claude never uses it | Access key, no MFA possible |
-| `claude-readonly` | `claude-readonly-user` (ViewOnlyAccess + `claude-no-secrets`) | **Claude only** | Access key |
+| `claude-readonly` | role `claude-readonly` (ViewOnlyAccess + `claude-no-secrets`), assumed through `globerush` | **Claude only** | None: 1-hour role credentials |
+| `claude-builder` | role `claude-builder` (`docs/devops/resources.md`), assumed through `globerush` | **Claude only, after the owner's yes** | None: 1-hour role credentials |
 
 Both keys are in `~/.aws/credentials` (mode 600). Never in git, chat, screenshots or `.env` files; Claude never prints, copies or logs them. Set both profiles' `region = eu-north-1` (`aws configure set region eu-north-1 --profile <name>`).
 
@@ -26,43 +27,31 @@ Both keys are in `~/.aws/credentials` (mode 600). Never in git, chat, screenshot
 | Key | Plan |
 | --- | --- |
 | `enoch-admin` (admin, no MFA) | Delete once deploys no longer need it (see `free-plan.md`, "Deploying"). Until then **rotate every 30 days: first by 11 December 2026** |
-| `claude-readonly-user` | Delete when the read-only work ends or a role works (below). Until then **rotate every 90 days: first by 10 February 2027** |
+| `claude-readonly-user` | **Not needed any more** (the role works): delete its key and the user (below) |
 
 To rotate: create a second key (IAM → IAM users → user → Security credentials → Create access key), `aws configure --profile <name>` with it, check `aws sts get-caller-identity --profile <name>`, then deactivate and delete the old one. Check use now and then: each key's **Last activity**, and CloudTrail **Event history** (free, 90 days).
 
-## The unused `claude-readonly` role: test in Stockholm, then keep or delete
+## Retire `claude-readonly-user` (owner)
 
-A role gives Claude short-lived credentials instead of a stored key, so it's worth one test. Owner, in the terminal:
+Claude's profile now uses the role, so the user and its key aren't needed.
 
-```bash
-ACCOUNT=$(aws sts get-caller-identity --profile globerush --region eu-north-1 --query Account --output text)
-aws sts assume-role --profile globerush --region eu-north-1 \
-  --role-arn "arn:aws:iam::${ACCOUNT}:role/claude-readonly" --role-session-name test \
-  --query AssumedRoleUser.Arn --output text
-```
+1. **Delete the key**, console (as root): IAM → **IAM users** → `claude-readonly-user` → **Security credentials** → **Access keys** → **Actions → Deactivate**, then **Actions → Delete** (type the key ID to confirm). Or in the terminal:
 
-It prints only the session's name (no keys).
+   ```bash
+   KEY=$(aws iam list-access-keys --profile globerush --user-name claude-readonly-user --query 'AccessKeyMetadata[0].AccessKeyId' --output text)
+   aws iam update-access-key --profile globerush --user-name claude-readonly-user --access-key-id "$KEY" --status Inactive
+   aws iam delete-access-key --profile globerush --user-name claude-readonly-user --access-key-id "$KEY"
+   ```
+2. **Remove its section from this computer:** `nano ~/.aws/credentials` and delete the `[claude-readonly]` block (three lines). Keep `[claude-readonly]` in `~/.aws/config`: that is the role.
+3. **Delete the user** (optional, recommended):
 
-- **If it prints `...assumed-role/claude-readonly/test`:** the role works in Stockholm. Change the `[profile claude-readonly]` section in `~/.aws/config` to the role form below, tell Claude, then delete `claude-readonly-user`'s key.
-
-  ```ini
-  [profile claude-readonly]
-  role_arn = arn:aws:iam::<ACCOUNT_ID>:role/claude-readonly
-  source_profile = globerush
-  region = eu-north-1
-  duration_seconds = 3600
-  role_session_name = claude
-  ```
-
-- **If it is still denied:** delete the role (the `claude-no-secrets` policy stays, the user needs it):
-
-  ```bash
-  aws iam detach-role-policy --profile globerush --role-name claude-readonly \
-    --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess
-  aws iam detach-role-policy --profile globerush --role-name claude-readonly \
-    --policy-arn "arn:aws:iam::${ACCOUNT}:policy/claude-no-secrets"
-  aws iam delete-role --profile globerush --role-name claude-readonly
-  ```
+   ```bash
+   ACCOUNT=$(aws sts get-caller-identity --profile globerush --query Account --output text)
+   aws iam detach-user-policy --profile globerush --user-name claude-readonly-user --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess
+   aws iam detach-user-policy --profile globerush --user-name claude-readonly-user --policy-arn "arn:aws:iam::${ACCOUNT}:policy/claude-no-secrets"
+   aws iam delete-user --profile globerush --user-name claude-readonly-user
+   ```
+4. Tell Claude; Claude checks `aws sts get-caller-identity --profile claude-readonly` still shows the role.
 
 ## Root MFA (console, as root)
 
