@@ -12,7 +12,7 @@ jobs:
         working-directory: server
     services:
       postgres:
-        image: postgres:14
+        image: postgres:17
         env:
           POSTGRES_DB: globerush_test
           POSTGRES_PASSWORD: ci-only-password
@@ -21,7 +21,7 @@ jobs:
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s --health-timeout 5s --health-retries 10
       redis:
-        image: redis:6
+        image: redis:7
         ports: ['6379:6379']
         options: >-
           --health-cmd "redis-cli ping"
@@ -36,6 +36,8 @@ jobs:
       JWT_SECRET: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       PHONE_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       PHONE_HASH_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      STAFF_SECRET_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      PAYOUT_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       SMS_PROVIDER: dev
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +58,9 @@ jobs:
     defaults:
       run:
         working-directory: app
+    env:
+      # Golden images show times in Lagos time, as players see them.
+      TZ: Africa/Lagos
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -76,3 +81,14 @@ jobs:
         run: flutter build linux --debug
       - name: Build the Android APK
         run: flutter build apk --debug --target-platform android-arm,android-arm64
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the server images, run the stack and the backup restore test
+        run: |
+          docker build -q -f server/Dockerfile -t globe-rush-api:latest .
+          docker build -q -t globe-rush-postgres:17 deploy/postgres
+          bash deploy/scripts/smoke-test.sh
+          bash deploy/scripts/restore-test.sh

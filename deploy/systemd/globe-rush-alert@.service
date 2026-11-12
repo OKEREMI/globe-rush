@@ -1,0 +1,6 @@
+[Unit]
+Description=Email the owner that %i failed
+
+[Service]
+Type=oneshot
+ExecStart=/opt/globe-rush/deploy/scripts/alert.sh %i

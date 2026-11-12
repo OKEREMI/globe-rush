@@ -1,0 +1,10 @@
+[Unit]
+Description=Globe Rush backup: weekly full (Sunday 01:00 UTC)
+
+[Timer]
+OnCalendar=Sun *-*-* 01:00:00
+Persistent=true
+Unit=globe-rush-backup@full.service
+
+[Install]
+WantedBy=timers.target

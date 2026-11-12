@@ -1,0 +1,10 @@
+[Unit]
+Description=Globe Rush pull deploy check every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=globe-rush-pull-deploy.service
+
+[Install]
+WantedBy=timers.target

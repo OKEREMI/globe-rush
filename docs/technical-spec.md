@@ -258,6 +258,7 @@ The Daily Puzzle resets at 00:00 UTC, and streaks count on that UTC day. Daily R
 
 ### Security
 
+- Every player request checks its access token's session in the database (live, not expired, account not deleted), so signing out or deleting an account takes effect at once (decision S19).
 - Play Integrity check at signup and before each withdrawal; emulators and rooted devices flagged.
 - Rate limits per user, device and IP in Redis (OTP, round submits, token requests).
 - Signatures verified on every callback; tokens single-use and short-lived.

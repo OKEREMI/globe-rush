@@ -1,0 +1,21 @@
+# Globe Rush HTTPS front door for testing and the pilot, WITHOUT a domain or
+# Cloudflare (docs/devops/domain-later.md). One free hostname (DuckDNS) points
+# at the Elastic IP; Caddy gets a Let's Encrypt certificate by itself over
+# port 443 (TLS-ALPN challenge), so port 80 stays closed.
+#
+# Real player addresses: Caddy trusts no proxy, so it takes the address of the
+# connection itself and overwrites any X-Forwarded-For a phone sends. The API
+# trusts only Caddy (TRUST_PROXY = the Docker network), so fair-play checks
+# and rate limits see the player's real address.
+#
+# The admin console is never public: blocked here; staff reach it only through
+# Session Manager port forwarding to 127.0.0.1:3000 on the server.
+{
+	admin off
+}
+
+{$API_HOST} {
+	@console path /admin /admin/* /admin-ui /admin-ui/*
+	respond @console 404
+	reverse_proxy api:3000
+}

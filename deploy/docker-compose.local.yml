@@ -1,0 +1,9 @@
+# Local testing only (smoke and restore tests): publishes the API on this
+# machine and keeps backups in a folder instead of S3. Never used on AWS.
+services:
+  api:
+    ports:
+      - "127.0.0.1:3199:3000"
+  postgres:
+    volumes:
+      - ${GR_CONFIG_DIR}/backups:/var/lib/pgbackrest

@@ -62,6 +62,21 @@ export async function verifyAccessClaims(
   }
 }
 
+/**
+ * Every request (decision S19): the access token's session must still be
+ * live (not signed out, not expired) and the account not deleted. Closes the
+ * up-to-15-minute window a signed access token would otherwise stay valid.
+ */
+export async function assertLiveSession(db: Db, userId: string, sessionId: string | null): Promise<void> {
+  if (!sessionId) throw new AuthError('unauthorized', 401);
+  const live = await db.query(
+    `SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.id = $1 AND s.user_id = $2 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status <> 'deleted'`,
+    [sessionId, userId],
+  );
+  if (!live.rowCount) throw new AuthError('unauthorized', 401);
+}
+
 export async function readUserSummary(db: Db, userId: string): Promise<UserSummary> {
   const result = await db.query<UserSummary>(
     `SELECT id,

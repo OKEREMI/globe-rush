@@ -1,0 +1,10 @@
+[Unit]
+Description=Globe Rush backup: daily encrypted pg_dump (02:00 UTC)
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+Unit=globe-rush-backup@dump.service
+
+[Install]
+WantedBy=timers.target

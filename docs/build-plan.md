@@ -57,6 +57,10 @@ Built on branch m7b: Help & FAQ (screen 21) with the support contact from config
 
 - ~~Real game sounds: our own short tones for correct, wrong, round end and button taps, played through the media volume, respecting the Sound setting and calm mode. Must work even when Android touch sounds are off.~~ Moved into M7 part 1 (branch m7a) at the owner's request: sound effects, looped music, separate Sound effects and Music switches. See `docs/design/sounds.md`.
 
+## DevOps phase (AWS)
+
+On branch `devops`: one server in AWS Stockholm (eu-north-1, the only Region this free-plan account may use) behind Cloudflare (`docs/devops/architecture.md`), Docker images for the API and PostgreSQL 17 with pgBackRest, continuous WAL archiving plus daily encrypted dumps with a tested restore (`docs/devops/recovery.md`), deploy and rollback through GitHub Actions and SSM (`docs/devops/runbook.md`), the session check on every request (S19), the cost estimate (`docs/devops/costs.md`), AWS access and free-plan limits (`docs/devops/aws-access.md`, `docs/devops/free-plan.md`) and Cloudflare Access for the console (`docs/devops/cloudflare.md`). Creating anything on AWS waits for the owner's D0 setup and approval.
+
 ## Before you start
 
 Set these up yourself; Claude Code can write the code but cannot open accounts. Items marked "before M4" or "before M5" can wait until then.
@@ -221,6 +225,18 @@ All boxes ticked before the first real payout.
 - [ ] Infobip live: API key, base URL and the CAC-registered sender id in the production `.env`, WhatsApp AUTHENTICATION template approved, `SMS_PROVIDER=infobip` (decision T7)
 - [ ] Account-deletion web link published (a page with the support email) and added in Play Console
 - [ ] Play Integrity verifier built once the app is in Play Console (decision S17)
+- [ ] AWS account upgraded to the **paid plan**, with the owner's approval, before the pilot and at least two weeks before the free-plan credits run out (the account closes otherwise; `docs/devops/free-plan.md`)
+- [ ] enoch-admin's access key (no MFA possible on this free plan) **deleted once GitHub OIDC deploys work**; until then **rotated every 30 days, first by 11 December 2026** (`docs/devops/aws-access.md`)
+- [ ] Root MFA on (account name menu → Security credentials; never "activate advanced features")
+- [ ] `claude-readonly-user` and its access key deleted (the `claude-readonly` role works in eu-north-1 since 12 Nov 2026; `docs/devops/aws-access.md`)
+- [ ] **Decide option D before the pilot**: upgrade to the paid plan, and whether to activate advanced features (irreversible; needed for GitHub OIDC or another Region). Claude reminds the owner with the trade-offs (`docs/devops/free-plan.md`, "Deploying")
+- [x] Free-plan spend limit raised to $30 a month (owner, 12 Nov 2026; above the ~$20 estimate)
+- [ ] Restore drill on AWS passed within the last month (`docs/devops/recovery.md`)
+- [x] Pilot API address: `playgloberush.duckdns.org` → Elastic IP 13.51.192.233, Let's Encrypt from Caddy; 443 opened with the owner's yes on 12 Nov 2026; admin console only through Session Manager port forwarding (`docs/devops/domain-later.md`)
+- [ ] Phone check on mobile data: `/health` OK, `/admin-ui` 404, the API log shows the carrier's address (not Caddy's, not a forged `X-Forwarded-For`)
+- [ ] Privacy policy page published at a stable free URL for Google Play (Cloudflare Pages recommended; GitHub Pages needs a public repository); the page is prepared in `docs/privacy-policy/index.html` and gets the lawyer's full policy before the pilot
+- [ ] **Emails before the pilot (Claude reminds):** an interim support address (the app and privacy page show `support@playgloberush.com`, which needs the domain; change `support.email` in config, no app update needed); alert emails (subscribed 12 Nov 2026)
+- [ ] After the pilot: the domain switch as one step (DNS, Cloudflare, Cloudflare Access for the console, Flutterwave webhook and AdMob SSV URLs, app API address) (`docs/devops/domain-later.md`)
 - [ ] Gate 2 passed: lawyer's written answers received; terms, prize rules and privacy policy live in the app
 - [ ] Privacy policy covers the legal name collected at the first bank withdrawal (decision S12) and account deletion (S11)
 - [ ] Privacy policy covers fair-play checks: keyed hashes of network addresses kept 90 days, device and play-pattern checks, and that a person reviews every hold (decisions S14–S17)
