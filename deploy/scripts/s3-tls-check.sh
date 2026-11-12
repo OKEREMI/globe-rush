@@ -11,10 +11,13 @@ out=$(docker run --rm -u postgres \
   --entrypoint pgbackrest globe-rush-postgres:17 \
   --repo1-type=s3 --repo1-s3-bucket=globe-rush-tls-check-nonexistent --repo1-s3-region=eu-north-1 \
   --repo1-s3-endpoint=s3.eu-north-1.amazonaws.com --log-level-console=error repo-ls 2>&1 || true)
-if echo "$out" | grep -q "unable to verify certificate"; then
+# Here-strings, not "echo | grep -q": with pipefail, grep -q exiting early
+# can make the pipe fail and turn a match into a miss.
+if grep -q "unable to verify certificate" <<<"$out"; then
   echo "S3 TLS check FAILED: pgBackRest can't verify S3's certificate (CA bundle missing?)"; exit 1
 fi
-if echo "$out" | grep -qE "403|InvalidAccessKeyId|SignatureDoesNotMatch"; then
+# S3 refused the fake keys: HTTP 403, often with no body ("[039] HTTP request failed with 403").
+if grep -qE "\[039\].*403|403 \(Forbidden\)|InvalidAccessKeyId|SignatureDoesNotMatch" <<<"$out"; then
   echo "S3 TLS check: ok (certificate verified; S3 refused the fake keys as expected)"; exit 0
 fi
-echo "S3 TLS check: unexpected answer:"; echo "$out" | head -3; exit 1
+echo "S3 TLS check: unexpected answer:"; head -3 <<<"$out"; exit 1

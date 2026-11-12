@@ -13,6 +13,8 @@ MODE=${1:-local}
 cd "$(dirname "$0")/.."
 DIR=$(mktemp -d)
 export GR_CONFIG_DIR="$DIR"
+# Its own network range, so it never clashes with the live stack (172.28.0.0/24).
+export GR_SUBNET=172.29.0.0/24
 PROJECT=globe-rush-restore
 FILES=(-f docker-compose.yml)
 [ "$MODE" = local ] && FILES+=(-f docker-compose.local.yml)

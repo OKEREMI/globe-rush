@@ -8,7 +8,9 @@ networks:
     ipam:
       config:
         # Fixed, so the API can trust Caddy's X-Forwarded-For (TRUST_PROXY).
-        - subnet: 172.28.0.0/24
+        # Test stacks (restore and smoke tests) use another range so they can
+        # run next to the live stack.
+        - subnet: ${GR_SUBNET:-172.28.0.0/24}
 
 volumes:
   pgdata:
@@ -81,11 +83,11 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: "3000"
-      TRUST_PROXY: 172.28.0.0/24
+      TRUST_PROXY: ${GR_SUBNET:-172.28.0.0/24}
     # Only on the server itself: staff reach the console through Session
     # Manager port forwarding (never public; the security group has no 3000).
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${GR_API_PORT:-3000}:3000"
     networks: [backend]
     depends_on:
       postgres:

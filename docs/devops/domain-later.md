@@ -25,13 +25,15 @@ The owner buys `playgloberush.com` **after the pilot**. Until then:
 
 Nothing is opened in the firewall: the laptop talks to AWS, AWS talks to the server's own localhost.
 
-1. Once, install the Session Manager plugin in Ubuntu/WSL:
+1. Once, install the Session Manager plugin where you run the AWS CLI. You use the CLI in **Ubuntu on WSL**, so install it there (most laptops are x86_64; `uname -m` says `aarch64` on an Arm laptop: then use `ubuntu_arm64` in the address):
 
    ```bash
    curl -fsSLo /tmp/session-manager-plugin.deb "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb"
    sudo dpkg -i /tmp/session-manager-plugin.deb && rm /tmp/session-manager-plugin.deb
    session-manager-plugin --version
    ```
+
+   (If you ever run the AWS CLI in Windows itself instead, install the Windows plugin from AWS's "Install the Session Manager plugin on Windows" page.) Ports forwarded inside WSL open on Windows too, so the browser on Windows reaches `localhost:3300`.
 2. Each time, start the tunnel (leave it running):
 
    ```bash

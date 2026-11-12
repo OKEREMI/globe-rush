@@ -10,4 +10,5 @@ previous=$(cat "$RELEASES/previous")
 API_IMAGE="$previous" docker compose --project-directory "$REPO/deploy" -f "$REPO/deploy/docker-compose.yml" up -d --no-deps api
 cp "$RELEASES/current" "$RELEASES/rolled-back-from"
 echo "$previous" > "$RELEASES/current"
+docker tag "$previous" globe-rush-api:latest
 echo "rolled back to $previous"

@@ -6,6 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 DIR=$(mktemp -d)
 export GR_CONFIG_DIR="$DIR"
+# Its own network range, so it never clashes with a live stack (172.28.0.0/24).
+export GR_SUBNET=172.30.0.0/24
+export GR_API_PORT=3198   # not the live API's 3000
 PROJECT=globe-rush-smoke
 compose() { docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.local.yml "$@"; }
 # Backup files belong to the container's postgres user: remove them from a

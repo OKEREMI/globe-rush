@@ -33,6 +33,8 @@ for _ in $(seq 1 30); do
   if curl -fsS http://127.0.0.1:3000/health >/dev/null 2>&1; then
     [ -f "$RELEASES/current" ] && cp "$RELEASES/current" "$RELEASES/previous"
     echo "$IMAGE" > "$RELEASES/current"
+    # "latest" always means what is running, for docker compose run (staff-create, migrate).
+    docker tag "$IMAGE" globe-rush-api:latest
     echo "$REF" > "$RELEASES/current-ref"
     # Keep the three newest API images for rollback.
     docker images --format '{{.Repository}}:{{.Tag}}' globe-rush-api | grep -v ':latest$' | tail -n +4 | xargs -r docker rmi >/dev/null 2>&1 || true

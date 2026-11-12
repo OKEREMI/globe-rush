@@ -58,13 +58,27 @@ The pull-deploy timer is copied but **not enabled** until the owner says so (`sy
 
 ## 4. Your admin login
 
+`docker compose run` uses `globe-rush-api:latest`, which `deploy.sh` (and `rollback.sh`) always point at the running version.
+
 ```bash
+cd /opt/globe-rush/deploy
 docker compose run --rm --user root -v /root:/out api node dist/cli/staff-create.js YOUR_EMAIL admin --out /out/first-admin.txt
 cat /root/first-admin.txt    # authenticator key and one-time password
 rm /root/first-admin.txt
 ```
 
 Then from the laptop, port forwarding (`domain-later.md`) → <http://localhost:3300/admin-ui>, sign in, change the password.
+
+## Updating the server's copy of the code
+
+`deploy.sh` checks out the exact version it deploys, so the clone is on a **detached HEAD** on purpose, and `git pull` doesn't apply. To get the newest scripts without deploying:
+
+```bash
+git -C /opt/globe-rush fetch --quiet origin
+git -C /opt/globe-rush checkout --quiet --detach origin/devops      # origin/main after the merge
+```
+
+To deploy, just run `deploy.sh <ref>`: it fetches and checks out by itself.
 
 ## If `ssh -T git@github.com` is denied
 
