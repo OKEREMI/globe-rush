@@ -49,6 +49,7 @@ PAYOUT_ENCRYPTION_KEY=$(key)
 SMS_PROVIDER=dev
 ENV
 
+bash scripts/s3-tls-check.sh
 compose up -d postgres redis >/dev/null
 compose run --rm migrate >/dev/null && echo "migrations: ok"
 compose up -d api >/dev/null

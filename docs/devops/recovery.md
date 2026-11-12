@@ -68,3 +68,4 @@ Money already **paid out** after the target time (Flutterwave transfers) is not 
 | --- | --- | --- |
 | 2026-11-11 | This development machine (local folder repository) | Point-in-time restore: 1,000 of 1,000 rows before the target, none after. Daily dump: 1,500 of 1,500 rows. Passed |
 | 2026-11-11 | GitHub Actions (CI) | Same test. Passed |
+| 2026-11-12 | Staging server, first `stanza-create` against S3 | **Failed**: the database image had no CA bundle, so pgBackRest couldn't verify S3's TLS certificate. Fixed by installing `ca-certificates` in the image (never by turning verification off); `s3-tls-check.sh` now guards it in every smoke test and CI run |
